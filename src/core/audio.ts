@@ -40,21 +40,21 @@ function out(pan: number, w: number, dest: AudioNode = fx): AudioNode {
   if (w) { const s = c.createGain(); s.gain.value = w * (dest === music ? settings.music : settings.sound) / 10; n.connect(s); s.connect(wet); }
   return g;
 }
-function tone(o: Tone) {
+export function tone(o: Tone) {
   if (!ctx) return;
   const c = ctx, t = now() + (o.t ?? 0), len = o.len ?? 0.3, x = c.createOscillator(), g = c.createGain();
   x.type = o.type ?? 'sine'; x.frequency.setValueAtTime(o.f, t); if (o.to) x.frequency.exponentialRampToValueAtTime(o.to, t + len);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol ?? 0.1, t + (o.at ?? 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   x.connect(g); g.connect(out(o.pan ?? 0, o.wet ?? 0.2, o.out)); x.start(t); x.stop(t + len + 0.05);
 }
-function hiss(o: { f: number; to?: number; q?: number; t?: number; len?: number; vol?: number; type?: BiquadFilterType; at?: number; pan?: number; wet?: number }) {
+export function hiss(o: { f: number; to?: number; q?: number; t?: number; len?: number; vol?: number; type?: BiquadFilterType; at?: number; pan?: number; wet?: number }) {
   if (!ctx) return;
   const c = ctx, t = now() + (o.t ?? 0), len = o.len ?? 0.1, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
   s.buffer = noise; s.loop = true; b.type = o.type ?? 'bandpass'; b.Q.value = o.q ?? 1; b.frequency.setValueAtTime(o.f, t); if (o.to) b.frequency.exponentialRampToValueAtTime(o.to, t + len);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol ?? 0.1, t + (o.at ?? 0.003)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   s.connect(b); b.connect(g); g.connect(out(o.pan ?? 0, o.wet ?? 0.15)); s.start(t, Math.random() * 2); s.stop(t + len + 0.05);
 }
-const clang = (f: number, vol: number, len: number, w = 0.3, t = 0) => { for (const [m, v, l] of [[1, 1, 1], [2.76, 0.45, 0.6], [5.4, 0.22, 0.32], [8.93, 0.1, 0.18]]) tone({ f: f * m, vol: vol * v, len: len * l, wet: w, t }); };
+export const clang = (f: number, vol: number, len: number, w = 0.3, t = 0) => { for (const [m, v, l] of [[1, 1, 1], [2.76, 0.45, 0.6], [5.4, 0.22, 0.32], [8.93, 0.1, 0.18]]) tone({ f: f * m, vol: vol * v, len: len * l, wet: w, t }); };
 
 /** the five bells, lowest first; the bird sings the same notes an octave up */
 export const NOTES = [523.25, 587.33, 659.25, 783.99, 880];
