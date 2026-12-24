@@ -51,7 +51,9 @@ export async function tap(id: string, most = 30) {
   let q = await where(id);
   const over = () => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [q.x, q.y] as const);
   // look towards it if it isn't in view, or lies under a button, as a player would
-  for (let i = 0; i < 14 && (q.x < 20 || q.x > W - 20 || q.y < 10 || q.y > H - 10 || (await over()) !== 'CANVAS'); i++) { await drag(W / 2, H * 0.4, Math.max(-W * 0.4, Math.min(W * 0.4, W / 2 - q.x)), Math.max(-120, Math.min(120, H / 2 - q.y))); await run(0.6); q = await where(id); }
+  // (a finger that lands right beside a button presses the button)
+  const near = () => p.evaluate(([x, y, r]) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => { const e = document.elementFromPoint(x + a, y + b); return !!e && e.tagName !== 'CANVAS'; }), [q.x, q.y, TOUCH ? 14 : 0] as const);
+  for (let i = 0; i < 14 && (q.x < 20 || q.x > W - 20 || q.y < 10 || q.y > H - 10 || (await near())); i++) { await drag(W / 2, H * 0.4, Math.max(-W * 0.4, Math.min(W * 0.4, W / 2 - q.x)), Math.max(-120, Math.min(120, H / 2 - q.y))); await run(0.6); q = await where(id); }
   const hit = await p.evaluate(([x, y]) => (window as any).__nov.game.touch.under(x, y, 0)?.hot.id, [q.x, q.y] as const);
   const el = await over();
   if (hit !== id) await fail(`${id} lies behind ${hit} at ${Math.round(q.x)},${Math.round(q.y)}`);

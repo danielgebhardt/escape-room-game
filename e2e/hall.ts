@@ -3,17 +3,28 @@
  *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|--to=wings: one half only] [--quick]
  */
 import { ANSWER } from '../src/puzzles/gears.ts';
+import { repairConservatory } from '../src/story/conservatory.ts';
 import { arg, back, click, finish, home, must, open, p, pic, reload, run, settle, state, store, tap, use } from './kit.ts';
 
 const DOOR = { v: 1, at: 'hall', time: 1800, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
+/** the conservatory, when it has given what it has to give */
+const GROWN = repairConservatory({ seen: true, pane: true });
 const cord = async (...l: string[]) => { for (const w of l) { await tap(`cord${['rain', 'gale', 'snow', 'noon'].indexOf(w) >= 0 ? ['rain', 'gale', 'snow', 'noon'].indexOf(w) : (await state()).hall.panes.indexOf(w) + 4}`, 60); await run(0.5); await settle(60); } };
 const far = async () => { await home(); await tap('@floor'); await tap('@far'); };
 const cords = async () => { await home(); await tap('@cords'); };
-/** the wings beyond the open doors aren't part of this run */
+/** a room beyond an open door isn't part of this run: in, and straight out again */
+const wing = async (id: string) => {
+  const at = (w: string) => p.evaluate((x) => { const g = (window as any).__nov.game; return !!g && g.s.at === x && g.free; }, w);
+  for (let i = 0; i < 60 && !(await at(id)); i++) { await run(0.5); await p.waitForTimeout(300); }
+  await must(`in the ${id}`, (s) => s.at === id); await p.evaluate(() => { void (window as any).__nov.game.house.travel('hall'); });
+  for (let i = 0; i < 60 && !(await at('hall')); i++) { await run(0.5); await p.waitForTimeout(300); }
+  await must('and in the hall again', (s) => s.at === 'hall');
+};
+/** nor is one that hasn't been built yet */
 const noWing = async () => { await p.waitForTimeout(300); if (await p.locator('.card', { hasText: 'Look around a little longer' }).count()) await click('Look around a little longer'); };
 
 if (arg('from') === 'wings') {
-  await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: { seen: true, pane: true }, conservatory: { seen: true, pane: true } });
+  await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: { seen: true, pane: true }, conservatory: GROWN });
   await open('Continue');
 } else {
   await store(DOOR); await open('Continue'); await run(8); await settle(); await must('in the hall', (s) => s.at === 'hall' && s.hall.seen);
@@ -45,10 +56,10 @@ if (arg('from') === 'wings') {
   await reload('with the balloon at the gate'); await home(); await tap('@reel'); await tap('crank', 40); await must('wound home', (s) => s.hall.balloon.at === 0);
   await cords(); await cord('noon', 'noon'); await must('up and down again', (s) => s.hall.balloon.at === 2); await cord('noon'); await must('over the gate', (s) => s.hall.balloon.at === 3); await pic('landing');
   await cord('noon'); await must('it has the key', (s) => s.hall.green === 1); await home(); await tap('@reel'); await tap('crank', 60); await must('the green key', (s) => s.has.includes('greenkey'));
-  await back(); await tap('@garden'); await tap('gdoor'); await use('greenkey', 'glock', 40); await must('the conservatory is open', (s) => s.hall.green === 3); await noWing(); await pic('conservatory');
+  await back(); await tap('@garden'); await tap('gdoor'); await use('greenkey', 'glock', 40); await must('the conservatory is open', (s) => s.hall.green === 3); await wing('conservatory');
   if (arg('to') === 'wings') await finish('the first half of the hall is solved');
   // what the wings would have given
-  await p.evaluate(() => { const g = (window as any).__nov.game; g.s.kitchen.pane = g.s.conservatory.pane = true; g.keep(); });
+  await p.evaluate((grown) => { const g = (window as any).__nov.game; g.s.kitchen.pane = true; Object.assign(g.s.conservatory, grown); g.keep(); }, GROWN);
 }
 await far(); await pic('far'); await tap('@east'); await use('tidepane', 'win5', 40); await must('the sea is back', (s) => s.hall.panes.join() === ',tide');
 await back(); await tap('@west'); await use('springpane', 'win4', 40); await must('and April', (s) => s.hall.panes.join() === 'spring,tide'); await reload('with both windows whole');

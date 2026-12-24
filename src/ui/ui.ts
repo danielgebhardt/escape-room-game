@@ -143,13 +143,17 @@ export class UI {
   }
 
   // ---- sheets
-  private veil(inner: HTMLElement, close?: () => void): () => void {
+  veil(inner: HTMLElement, close?: () => void): () => void {
     const v = el('div', { class: 'veil' }, inner);
     this.open++;
     this.say('');
     const shut = () => { if (!v.isConnected || v.classList.contains('gone')) return; v.classList.add('gone'); this.open--; removeEventListener('keydown', key, true); setTimeout(() => v.remove(), 360); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && close && v === this.root.querySelector('.veil:last-of-type')) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
     addEventListener('keydown', key, true);
+    // the tap that opened the sheet may still have its click to come: only one that began on the sheet counts
+    let begun = false;
+    v.addEventListener('pointerdown', () => { begun = true; }, true);
+    v.addEventListener('click', (e) => { if (!begun && e.detail) { e.stopPropagation(); e.preventDefault(); } }, true);
     if (close) v.addEventListener('click', (e) => { if (e.target === v) close(); });
     this.root.append(v);
     return shut;
