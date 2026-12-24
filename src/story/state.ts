@@ -116,6 +116,7 @@ export function carried(s: State): Item[] {
   if (s.at !== 'receiving') for (const i of RECEIVING_ITEMS) if (!GOES_ALONG.includes(i)) h[i] = false;
   const all: Partial<Record<Item, boolean>> = { ...h, ...carriedHall(s), ...carriedKitchen(s), ...carriedConservatory(s), ...carriedModel(s), ...carriedNursery(s), ...carriedWinding(s) };
   if (s.hall.gate) all.stairkey = false;
+  if (s.winding.wound) all.windkey = false;
   return ITEMS.filter((i) => all[i]);
 }
 export const hasEmber = (s: State) => s.has.includes('ember');
