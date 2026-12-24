@@ -1,7 +1,7 @@
 # Nothing of Value (escape-room-game): notes for Claude
 
 An original first-person puzzle adventure (Three.js, TypeScript, Vite), played in the browser and installable on a phone.
-The Receiving Room, the Hall of Other Weather (the hub), the Conservatory and the Winding Room are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
+The Receiving Room, the Hall of Other Weather (the hub), the Conservatory, the Model Room and the Winding Room are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
 
 ## Rules
 - The owner plays it without knowing the plot or the solutions: keep both out of replies, PR text, commit messages and pictures.
