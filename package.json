@@ -1,0 +1,31 @@
+{
+  "name": "nothing-of-value",
+  "version": "0.1.0",
+  "description": "Nothing of Value: an original first-person puzzle adventure in the browser",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "vite --host",
+    "check": "tsc --noEmit -p .",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "e2e": "npm run build && tsx e2e/play.ts"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/im-fell-english": "5.3.1",
+    "@fontsource/special-elite": "5.3.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.188.0",
+    "playwright": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
