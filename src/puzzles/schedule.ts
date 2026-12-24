@@ -1,0 +1,21 @@
+/** The schedule of clause nine: six lines that say what a thing did for somebody, and six empty places for its name. Right names dry in threes. */
+import type { PlaceId } from '../story/book.ts';
+
+export interface Line { room: PlaceId; text: string; lot: string; /** the entry's name in the ledger, for the last hint */ called: string }
+export const SCHEDULE: readonly Line[] = [
+  { room: 'receiving', text: 'It has kept a place in line for seven years, and has never once asked for whom.', lot: 'reception', called: 'The Receptionist' },
+  { room: 'hall', text: 'It went where nobody could follow, on nothing but good weather, and came back with what was needed.', lot: 'h-balloon', called: 'A toy balloon' },
+];
+export interface Filled { names: (string | null)[]; dry: boolean[] }
+export const blank = (): Filled => ({ names: SCHEDULE.map(() => null), dry: SCHEDULE.map(() => false) });
+export const right = (f: Filled, i: number) => f.names[i] === SCHEDULE[i].lot;
+/** Writes a name (or takes it out again), and lets three right ones dry. Says how many dried. */
+export function enter(f: Filled, i: number, lot: string | null): { f: Filled; dried: number } {
+  if (f.dry[i]) return { f, dried: 0 };
+  const names = f.names.map((n, k) => (k === i ? lot : n === lot && !f.dry[k] ? null : n)), n: Filled = { names, dry: [...f.dry] };
+  const wet = SCHEDULE.map((_, k) => k).filter((k) => right(n, k) && !n.dry[k]);
+  if (wet.length < Math.min(3, SCHEDULE.length)) return { f: n, dried: 0 };
+  for (const k of wet) n.dry[k] = true;
+  return { f: n, dried: wet.length };
+}
+export const complete = (f: Filled) => f.dry.every(Boolean);
