@@ -62,8 +62,14 @@ describe('a kept game', () => {
     }
   });
   it('a game kept before there were other rooms goes on in the first one', () => {
-    const s = fresh() as Partial<State>; for (const k of ['at', 'hall', 'kitchen', 'conservatory', 'model'] as const) delete s[k];
+    const s = fresh() as Partial<State>; for (const k of ['at', 'hall', 'kitchen', 'conservatory', 'model', 'nursery', 'winding'] as const) delete s[k];
     expect(repair({ ...s, door: true })?.at).toBe('receiving');
+  });
+  it('a table that was set before there was light to see it by still counts', () => {
+    const table = { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] };
+    expect(repair({ ...fresh(), fire: true, table })!.painted).toBe(true);
+    expect(repair({ ...fresh(), fire: false, table })!.painted).toBe(false);
+    expect(repair({ ...fresh(), fire: true, table: { ...table, clock: 255 } })!.painted).toBe(false);
   });
   it('what is carried has a use still to come, papers and the flame aside', () => {
     const s = fresh();

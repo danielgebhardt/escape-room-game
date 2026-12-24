@@ -1,6 +1,7 @@
 /** The things you carry: their models, names, pictures for the bar, and holding one up to look at it. */
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
+import { ease, tween } from '../core/tween.ts';
 import { canvasTexture, card, FELL, paperGround, write } from '../gfx/draw.ts';
 import { box, cyl, gear, Kit, piece, torus } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
@@ -15,6 +16,7 @@ import { CONSERVATORY_THINGS } from '../things/conservatory.ts';
 import { HALL_THINGS } from '../things/hall.ts';
 import { KITCHEN_THINGS } from '../things/kitchen.ts';
 import { MODEL_THINGS } from '../things/model.ts';
+import { NURSERY_THINGS } from '../things/nursery.ts';
 import type { Thing } from '../things/thing.ts';
 
 const OWN: Record<ReceivingItem, { name: string; line: string }> = {
@@ -28,7 +30,7 @@ const OWN: Record<ReceivingItem, { name: string; line: string }> = {
   note: { name: 'A note from the coat', line: '' },
   sheet: { name: 'A sheet of music', line: '' },
 };
-const REST: Record<Exclude<Item, ReceivingItem>, Thing> = { ...HALL_THINGS, ...KITCHEN_THINGS, ...CONSERVATORY_THINGS, ...MODEL_THINGS };
+const REST: Record<Exclude<Item, ReceivingItem>, Thing> = { ...HALL_THINGS, ...KITCHEN_THINGS, ...CONSERVATORY_THINGS, ...MODEL_THINGS, ...NURSERY_THINGS };
 export const THINGS: Record<Item, { name: string; line: string }> = { ...OWN, ...REST };
 /** colors of the five bells, lowest first; the same ones are on the sheet and on the bird's tail */
 export const TINT = [0x7fa0c8, 0x7fc0b0, 0xb8c878, 0xd8a860, 0xc87868];
@@ -141,6 +143,11 @@ export class Hand {
   turn(dx: number, dy: number) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.009, dx * 0.009, 0));
     this.spin.quaternion.premultiply(q);
+  }
+  /** Turns the thing back to how it was when it was picked up. */
+  upright() {
+    const a = this.spin.quaternion.clone(), [x, y, z] = POSE(this.item!), b = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+    return a.angleTo(b) < 0.02 ? Promise.resolve() : tween(0.35, (k) => { this.spin.quaternion.slerpQuaternions(a, b, k); }, ease.io);
   }
   tick(t: number) {
     if (!this.item) return;

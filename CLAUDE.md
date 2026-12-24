@@ -1,7 +1,7 @@
 # Nothing of Value (escape-room-game): notes for Claude
 
 An original first-person puzzle adventure (Three.js, TypeScript, Vite), played in the browser and installable on a phone.
-Room 1, the Receiving Room, is finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
+The Receiving Room and the Hall of Other Weather (the hub) are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
 
 ## Rules
 - The owner plays it without knowing the plot or the solutions: keep both out of replies, PR text, commit messages and pictures.
@@ -13,7 +13,8 @@ Room 1, the Receiving Room, is finished; the rest of the house is outlined in `S
 
 ## Commands
 - `npm test` (puzzle rules, hints, saves), `npm run check` (types), `npm run build`, `npx vite --port 5199 --strictPort` (dev server).
-- `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the end card. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
+- `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the door of the hall. `e2e/hall.ts` plays the hall (`--from=wings` / `--to=wings` for half). Both stand on `e2e/kit.ts` (taps, drags, clock, reloads); a new room gets a file like `hall.ts`, starting from a stored game. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
+- `npx tsx e2e/monkey.ts --room=hall --seed=1 --taps=400` pokes about in a room at random: nothing may throw or hang. `--state=` starts it from any point.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
 

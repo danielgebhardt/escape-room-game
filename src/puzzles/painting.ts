@@ -16,7 +16,8 @@ export type Thing = (typeof THINGS)[number];
 export function asPainted(t: Table): Record<Thing, boolean> {
   return {
     clock: t.clock === PAINTED.clock,
-    globe: turnOff(t.globe, PAINTED.globe) <= 14,
+    // the painter stood across the room, so from the table the same view is some twenty degrees off: both ways of matching it count
+    globe: turnOff(t.globe, PAINTED.globe - 10) <= 24,
     bust: turnOff(t.bust, PAINTED.bust) <= 5,
     candles: t.candles.every((c, i) => c === PAINTED.candles[i]),
   };

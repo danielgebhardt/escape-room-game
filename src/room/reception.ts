@@ -237,6 +237,8 @@ export function buildReception(m: Mats) {
   drawer.add(dk.build());
   const thanks = card(signs.label(['Thank you for waiting.'], 512, 110, 46), 0.2, 0.043, { rough: 0.35, metal: 0.7 });
   thanks.position.set(0, 0, 0.0185); drawer.add(thanks);
+  const held = card(canvasTexture(512, 256, (x, w, h) => { paperGround(x, w, h, '#efe3c2', '#cdb684'); write(x, ['We have been', 'holding your place.'], w / 2, 104, 54, { max: w - 50 }); }), 0.17, 0.085);
+  held.position.set(0.098, -0.036, -0.13); held.rotation.set(-1.25, 0, -0.12); drawer.add(held);
   root.add(drawer);
   root.updateMatrixWorld(true);
   return { root, lunch, arbor, plate, spring, lid, gears, drums, shutters, strip, number, ticket, slot, drawer };
