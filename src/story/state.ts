@@ -95,6 +95,8 @@ export function repair(raw: unknown): State | null {
   if (s.fitted) s.knob = true;
   if (s.ticket !== 'given') s.knob = s.fitted = s.door = false;
   s.hall = repairHall(r.hall); s.kitchen = repairKitchen(r.kitchen); s.conservatory = repairConservatory(r.conservatory); s.model = repairModel(r.model);
+  if (s.hall.panes.includes('tide')) s.kitchen.pane = true;
+  if (s.hall.panes.includes('spring')) s.conservatory.pane = true;
   s.at = s.door && PLACES.includes(r.at as PlaceId) ? (r.at as PlaceId) : 'receiving';
   s.has = carried(s);
   return s;
@@ -102,7 +104,7 @@ export function repair(raw: unknown): State | null {
 /** What must be in your pockets, going by what has happened. */
 export function carried(s: State): Item[] {
   const h: Record<ReceivingItem, boolean> = {
-    smallkey: s.pocket && !s.cabinet, note: s.pocket, ember: s.scale && s.said.includes('ember'), sheet: s.sheet, windkey: s.key, egg: s.egg && !s.eggOpen, gear: s.eggOpen && !s.gear,
+    smallkey: s.pocket && !s.cabinet, note: s.pocket, ember: s.scale && s.said.includes('ember') && !s.hall.bracket, sheet: s.sheet, windkey: s.key, egg: s.egg && !s.eggOpen, gear: s.eggOpen && !s.gear,
     ticket: s.ticket === 'held', knob: s.knob && !s.fitted,
   };
   if (s.at !== 'receiving') for (const i of RECEIVING_ITEMS) if (!GOES_ALONG.includes(i)) h[i] = false;
