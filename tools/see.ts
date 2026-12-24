@@ -23,7 +23,7 @@ for (const s of list) {
     const f = m.fresh();
     const own = JSON.parse(st || '{}'), full = { ...f, ...own, said: ['walk', 'back', 'use', ...(own.said ?? [])] };
     // a room's own part of the state may be given in part
-    for (const k of ['hall', 'kitchen', 'conservatory', 'model']) full[k] = { ...f[k], seen: true, ...own[k] };
+    for (const k of ['hall', 'kitchen', 'conservatory', 'model', 'nursery', 'winding']) full[k] = { ...f[k], seen: true, ...own[k] };
     const [room, spot2] = sp.includes(':') ? sp.split(':') : ['receiving', sp];
     if (n.game.id !== room) { let on = false; void n.enter(room, full).then(() => { on = true; }); while (!on) { n.frame(0.05, false); await new Promise((r) => setTimeout(r, 0)); } }
     g = n.game; full.at = room; g.begin(full, null);
