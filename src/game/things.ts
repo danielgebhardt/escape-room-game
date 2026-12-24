@@ -18,6 +18,7 @@ import { KITCHEN_THINGS } from '../things/kitchen.ts';
 import { MODEL_THINGS } from '../things/model.ts';
 import { NURSERY_THINGS } from '../things/nursery.ts';
 import type { Thing } from '../things/thing.ts';
+import { WINDING_THINGS } from '../things/winding.ts';
 
 const OWN: Record<ReceivingItem, { name: string; line: string }> = {
   smallkey: { name: 'A small key', line: 'Small, plain and a little apologetic. It was made for glass, not for doors.' },
@@ -30,7 +31,7 @@ const OWN: Record<ReceivingItem, { name: string; line: string }> = {
   note: { name: 'A note from the coat', line: '' },
   sheet: { name: 'A sheet of music', line: '' },
 };
-const REST: Record<Exclude<Item, ReceivingItem>, Thing> = { ...HALL_THINGS, ...KITCHEN_THINGS, ...CONSERVATORY_THINGS, ...MODEL_THINGS, ...NURSERY_THINGS };
+const REST: Record<Exclude<Item, ReceivingItem>, Thing> = { ...HALL_THINGS, ...KITCHEN_THINGS, ...CONSERVATORY_THINGS, ...MODEL_THINGS, ...NURSERY_THINGS, ...WINDING_THINGS };
 export const THINGS: Record<Item, { name: string; line: string }> = { ...OWN, ...REST };
 /** colors of the five bells, lowest first; the same ones are on the sheet and on the bird's tail */
 export const TINT = [0x7fa0c8, 0x7fc0b0, 0xb8c878, 0xd8a860, 0xc87868];

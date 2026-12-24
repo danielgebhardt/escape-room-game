@@ -53,6 +53,13 @@ What is planted, carved, buried, broken, wound or watered in one year is grown, 
 that a vine slowly turns, a pane that ice will crack in a later winter unless something is done in an earlier one, handwriting of your own on a plant label, older than it should be. Ottoline is only ever just gone: her cup is warm in the first year. Never show her.
 Lesson of the room: worth as time. Ending: something that needed all four years flowers, and in its heart is a round pane of pale green glass: **`springpane`**. "It smells of April."
 
+**As built** (`src/places/conservatory/`, rules in `src/puzzles/winters.ts`). One room in four winters, 0 to 3 (3 is tonight). Winding key on the dial on the rim of the bed wakes the four doors.
+- Beans (bench, winter 0) sown in 0, iron bar (floor, winter 2) stood in the bed in 0 or 1: a ladder tonight, and up in the roof the almanac, which turns the winters from wherever you stand.
+- Water in the stone acorn in 0 or 1: the frost of winter 2 splits it (the two clay pots show it), and tonight a tin of caps lies in it.
+- The Patient Lock: a tree whose thin buds turn fat and whose fat buds fork, thin left and fat right; a capped bud does what the other kind would do. Only one set of caps fits the plates: 0 the only bud, 1 both, 2 the one farthest right. Behind it, the bulb.
+- The lily wants warm, wet, hard, a shock: planted in 0 with the ember, ember out and bed watered in 1, the rain pipe stopped with putty in 0 or 1 so that the roof breaks and snow covers the bed in 2, and tonight the chain hooked from the weathercock to the bar. In the flower: `springpane`.
+- What was done in a winter can be undone in that same winter, so nothing can go wrong for good.
+
 ## The Model Room (`model`)
 A round attic room with an exact model of the house on a table, opened like a doll's house, and in its Model Room a model of the model. **What you put into the model turns up giant, what you take out of it is tiny**; what you move in it moves in the house. Ideas: a thimble that becomes a bath, a key too big for its lock that has to be sent down a size (or up),
 a giant spool to climb, a tiny lamp that lights a whole room, the light of a model window falling into the real one, two sizes of the same clock that must agree, a mouse who has moved in. The model shows the Receiving Room, the Hall, the Kitchen and the Conservatory; draw them as small stage sets of their own, since those rooms are built at the same time.

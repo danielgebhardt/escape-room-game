@@ -115,3 +115,23 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; bor
   #back { bottom: calc(var(--low) + 76px); }
   #caption { bottom: calc(var(--low) + 138px); }
 }
+
+/* things to fill in */
+.blank { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid #8a6a3a44; align-items: start; }
+.blank canvas { width: 42px; height: 42px; }
+.blank p { margin: 0 0 6px; }
+.paper .name { display: block; width: 100%; min-height: 44px; padding: 6px 12px; text-align: left; font-style: italic; font-size: 1.12em; color: #45558c; border: 1px dashed #8a6a3a; border-radius: 4px; background: #fff3; }
+.paper .name.none { color: #8a6a3a; }
+.paper .name.dry { color: #1d1a3a; border-color: transparent; border-bottom: 1px solid #8a6a3a88; background: none; cursor: default; }
+.paper .name.ran { color: #45558c55; text-decoration: line-through; }
+.worth .name { margin-top: 8px; text-align: center; }
+.choices { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.choices button { min-height: 48px; padding: 6px 10px; text-align: left; border-radius: 4px; background: rgba(90, 58, 22, .1); }
+.choices button:hover, .choices .on { background: rgba(90, 58, 22, .24); }
+.choices b { display: block; font-weight: 400; } .choices i { display: block; font-size: .8em; line-height: 1.2; color: #6a4c28; }
+.paper .sum { text-align: center; font-style: italic; margin: 12px 0 0; min-height: 1.4em; }
+.pad { display: block; width: 100%; aspect-ratio: 3; touch-action: none; background: #fff4; border: 1px solid #8a6a3a66; cursor: crosshair; }
+.sign .pair .close { flex: 1; } .paper .close:disabled { opacity: .4; } .paper .close.plain { border-color: transparent; background: none; margin-top: 0; }
+.card .mid { text-align: center; font-style: italic; } .card .small { color: var(--dim); font-size: .86em; margin-top: -4px; }
+.signed svg { display: block; width: min(260px, 80%); margin: 0 auto; } .signed path { fill: none; stroke: #f0d8a0; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@media (orientation: landscape) and (max-height: 560px) { .pad { width: auto; height: 42vh; margin: 0 auto; max-width: 100%; } .sign { padding: 12px 24px 8px !important; } .signed svg { width: 130px; } .card .row.sum { min-height: 34px; } .sign h2 { font-size: 1.2em; } .sign h3 { margin-bottom: .4em; padding-bottom: .2em; } }

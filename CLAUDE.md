@@ -1,7 +1,7 @@
 # Nothing of Value (escape-room-game): notes for Claude
 
 An original first-person puzzle adventure (Three.js, TypeScript, Vite), played in the browser and installable on a phone.
-The Receiving Room and the Hall of Other Weather (the hub) are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
+The Receiving Room, the Hall of Other Weather (the hub) and the Conservatory are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
 
 ## Rules
 - The owner plays it without knowing the plot or the solutions: keep both out of replies, PR text, commit messages and pictures.
@@ -14,6 +14,7 @@ The Receiving Room and the Hall of Other Weather (the hub) are finished; the res
 ## Commands
 - `npm test` (puzzle rules, hints, saves), `npm run check` (types), `npm run build`, `npx vite --port 5199 --strictPort` (dev server).
 - `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the door of the hall. `e2e/hall.ts` plays the hall (`--from=wings` / `--to=wings` for half). Both stand on `e2e/kit.ts` (taps, drags, clock, reloads); a new room gets a file like `hall.ts`, starting from a stored game. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
+- `npx tsx e2e/conservatory.ts` plays the conservatory (`--from=lock` / `--to=lock` for half), with the same options.
 - `npx tsx e2e/monkey.ts --room=hall --seed=1 --taps=400` pokes about in a room at random: nothing may throw or hang. `--state=` starts it from any point.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
@@ -24,6 +25,7 @@ The Receiving Room and the Hall of Other Weather (the hub) are finished; the res
 - `src/story/`: `state.ts` (what a game remembers, repair of a kept one, what is carried), one file per room (its own state, items, hints, ledger entries), joined in `books.ts`, where `BUILT` lists the rooms that can be entered.
 - `src/game/place.ts`: `Place`, what every room has in common (walking, looking, carrying, hints, saving). `view.ts`: the camera. `spots.ts`: how a spot is framed on any screen. `touch.ts`: invisible boxes that can be tapped or dragged (`first: true` = wins when half hidden). `things.ts` and `src/things/<room>.ts`: what can be carried.
 - `src/places/<room>/`: the other rooms, loaded when entered (`house.travel(id)`); one room is on the graphics card at a time (`gfx/discard.ts`). The first room is older: `src/places/receiving.ts` opens `src/game/game.ts` (`Game`) and `src/room/`.
+- `src/places/conservatory/`: one room in several states. `winters.ts` = light, sky, sound and age of each; `aging.ts` = rust, dust, moss and snow as numbers that every material reads, so a change of state costs nothing; `scene.ts` `dress` shows a state, `peep` draws the pictures in the doors, `reflect` the reflections; `play.ts` = what can be done.
 - `src/room/`: the first room's models, a file per piece of furniture; positions in `plan.ts`. `src/gfx/`: materials, textures, shapes. `src/core/engine.ts`: renderer and picture effects, in quality tiers. `src/core/audio.ts`: all sound and music.
 - `src/ui/`: buttons, captions, papers, ledger, menu, title. Text goes through `quotes()`, because the typeface draws straight quotes as closing ones.
 - `src/main.ts`: loading, frame pacing (60 while something moves, 30 otherwise), quality that adapts.
