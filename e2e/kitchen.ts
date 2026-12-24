@@ -48,13 +48,13 @@ if (arg('from') === 'soup') {
   await tap('card-honor'); await tap('seat9'); await tap('card-honor'); await tap('card-honor'); await must('the first card sits', (s) => s.kitchen.seats.honor === 9);
   const open_ = [1, 2, 6, 10, 11]; for (const g of LOOSE.slice(1)) { await tap(`card-${g}`); await tap(`seat${open_.shift()}`); await run(0.6); }
   await must('all sit, and nobody is happy', (s) => LOOSE.every((g) => s.kitchen.seats[g] >= 0) && s.kitchen.ladle === 'dome'); await run(1); await pic('unhappy');
-  await reload('with a supper that went wrong'); await tap('table');
+  await reload('with a supper that went wrong'); await home(); await tap('table');
   for (const g of LOOSE) if ((await state()).kitchen.seats[g] !== ANSWER[g]) { await tap(`card-${g}`); const n = ANSWER[g], s = (await state()).kitchen.seats, there = LOOSE.find((x) => x !== g && s[x] === n); await tap(there ? `card-${there}` : `seat${n}`); await run(0.6); }
   await run(5); await settle(); await must('all are content', (s) => LOOSE.every((g) => s.kitchen.seats[g] === ANSWER[g])); await pic('dome'); await tap('dome'); await must('the ladle', (s) => s.has.includes('ladle'));
   // the gravy
   await home(); await tap('case'); await pic('case'); await pull('case', '+-'); await tap('home'); await must('home again', (s) => s.kitchen.boat.x === START.x);
   while ((await state()).kitchen.tide > 2) await pull('case', '-'); await must('two feet', (s) => s.kitchen.tide === 2 && s.kitchen.boat.x === 0 && s.kitchen.boat.h === 3);
-  await pull('case', '++-+-'); await pic('case-half'); await pull('case', '+-'); await reload('with the boat on its way'); await tap('case'); await pull('case', '--+-++'); await run(8); await settle(); await must('in the bay', (s) => s.kitchen.docked); await pic('bay');
+  await pull('case', '++-+-'); await pic('case-half'); await pull('case', '+-'); await reload('with the boat on its way'); await home(); await tap('case'); await pull('case', '--+-++'); await run(8); await settle(); await must('in the bay', (s) => s.kitchen.docked); await pic('bay');
   await tap('leaf'); await must('the leaf', (s) => s.has.includes('bayleaf'));
   // the call
   await tide(5); await tap('pans'); await tap('pan3'); await tap('larderdoor'); await pic('larder'); await back(); await pic('pans'); await pull('pans', '--+'); await pic('pans-half'); await pull('pans', '+---'); await run(4); await settle(); await must('the larder is open', (s) => s.kitchen.called);
