@@ -2,6 +2,7 @@
  * Plays the Hall of Other Weather in a real browser, from the door of the first room to the gate at its end. The other rooms are stepped over.
  *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|--to=wings: one half only] [--quick]
  */
+import { repairModel } from '../src/story/model.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
 import { arg, back, click, finish, home, must, open, p, pic, reload, run, settle, state, store, tap, use } from './kit.ts';
@@ -72,6 +73,6 @@ await tap('@mooring'); await pic('post'); await tap('seakey'); await must('the k
 await back(); await tap('@little'); await use('modelkey', 'modeldoor'); await must('the door is swollen', (s) => s.hall.model === 1);
 await cords(); await cord('noon'); await must('dry', (s) => !s.hall.wet); await far(); await tap('@little'); await use('modelkey', 'modeldoor', 40); await must('the Model Room is open', (s) => s.hall.model === 2); await wing('model');
 // the gate
-await p.evaluate(() => { const g = (window as any).__nov.game; g.s.model.key = true; g.keep(); });
-await home(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await noWing(); await pic('stairs');
+await p.evaluate((solved) => { const g = (window as any).__nov.game; g.s.model = solved; g.keep(); }, repairModel({ key: true }));
+await far(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await noWing(); await pic('stairs');
 await reload('at the end'); await finish('the hall is solved from start to end');
