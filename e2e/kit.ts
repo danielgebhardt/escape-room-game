@@ -38,7 +38,7 @@ export const state = () => p.evaluate(() => { const g = (window as any).__nov.ga
 /** lets the game's clock run */
 export const run = (s: number) => p.evaluate(async (t) => { const n = (window as any).__nov; for (let i = 0; i < t * 20; i++) { n.frame(0.05, false); for (let k = 0; k < 6; k++) await 0; } }, s);
 /** lets it run until nothing is going on */
-export async function settle(most = 30) { for (let i = 0; i < most * 2; i++) { await run(0.5); if (await p.evaluate(() => { const n = (window as any).__nov; return n.game.free || n.ui.covered || !!n.game.hand.item; })) return; } await fail('the game never came to rest'); }
+export async function settle(most = 30) { for (let i = 0; i < most * 2; i++) { await run(0.5); if (await p.evaluate(() => { const n = (window as any).__nov; return !!n.game && (n.game.free || n.ui.covered || !!n.game.hand.item); })) return; } await fail('the game never came to rest'); }
 export async function pic(name: string) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => { const n = (window as any).__nov; n.engine.fade = 1; n.frame(0.016, true); }); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}-${name}.jpg`, type: 'jpeg', quality: 85, timeout: 60000 }); }
 export const seen = (id: string) => p.evaluate((i) => (window as any).__nov.game.touch.where(i) as { x: number; y: number } | null, id);
 export async function where(id: string) { const q = await p.evaluate((i) => (window as any).__nov.game.touch.where(i), id); return (q as { x: number; y: number } | null) ?? fail(`${id} is not on the screen`); }
@@ -49,7 +49,9 @@ export async function tap(id: string, most = 30) {
   let q = await where(id);
   const over = () => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [q.x, q.y] as const);
   // look towards it if it isn't in view, or lies under a button, as a player would
-  for (let i = 0; i < 14 && (q.x < 20 || q.x > W - 20 || q.y < 10 || q.y > H - 10 || (await over()) !== 'CANVAS'); i++) { await drag(W / 2, H * 0.4, Math.max(-W * 0.4, Math.min(W * 0.4, W / 2 - q.x)), Math.max(-120, Math.min(120, H / 2 - q.y))); await run(0.6); q = await where(id); }
+  // (a finger that lands right beside a button presses the button)
+  const near = () => p.evaluate(([x, y, r]) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => { const e = document.elementFromPoint(x + a, y + b); return !!e && e.tagName !== 'CANVAS'; }), [q.x, q.y, TOUCH ? 14 : 0] as const);
+  for (let i = 0; i < 14 && (q.x < 20 || q.x > W - 20 || q.y < 10 || q.y > H - 10 || (await near())); i++) { await drag(W / 2, H * 0.4, Math.max(-W * 0.4, Math.min(W * 0.4, W / 2 - q.x)), Math.max(-120, Math.min(120, H / 2 - q.y))); await run(0.6); q = await where(id); }
   const hit = await p.evaluate(([x, y]) => (window as any).__nov.game.touch.under(x, y, 0)?.hot.id, [q.x, q.y] as const);
   const el = await over();
   if (hit !== id) await fail(`${id} lies behind ${hit} at ${Math.round(q.x)},${Math.round(q.y)}`);
