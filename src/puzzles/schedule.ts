@@ -5,6 +5,7 @@ export interface Line { room: PlaceId; text: string; lot: string; /** the entry'
 export const SCHEDULE: readonly Line[] = [
   { room: 'receiving', text: 'It has kept a place in line for seven years, and has never once asked for whom.', lot: 'reception', called: 'The Receptionist' },
   { room: 'hall', text: 'It went where nobody could follow, on nothing but good weather, and came back with what was needed.', lot: 'h-balloon', called: 'A toy balloon' },
+  { room: 'conservatory', text: 'It worked on a single present for seven years, and had it ready on the very night it was wanted.', lot: 'cv-lily', called: 'A four-winter lily' },
 ];
 export interface Filled { names: (string | null)[]; dry: boolean[] }
 export const blank = (): Filled => ({ names: SCHEDULE.map(() => null), dry: SCHEDULE.map(() => false) });
