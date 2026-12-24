@@ -109,7 +109,7 @@ const STEPS: Step[] = [
     'The last winter was a hard one, and water that freezes needs more room than it had. The stone acorn has a small hole in the top. To fill it, you will want something to carry water in.',
     'In First Winter, take the watering can that stands under the lion.'] },
   { id: 'cv-acorn', open: C((c) => c.acorn < 0), lines: [
-    'There are two clay pots by the tap. Compare them in the last winter. Only one of them had been left with water in it.',
+    'The note on the bench says not to water the acorn. Madam never forbade a thing that did nothing.',
     'Something rattles in the stone acorn, and nobody has a hammer. The hard winter could do it, if there were water in the acorn by then.',
     'In First Winter, fill the can at the lion’s mouth. Then pour it into the stone acorn, in First or Second Winter.'] },
   { id: 'cv-caps', open: C((c) => !c.caps), lines: [
@@ -129,7 +129,7 @@ const STEPS: Step[] = [
     'It takes four winters, so it has to begin in the first one.',
     'In First Winter, tap the round bed with the bulb.'] },
   { id: 'cv-warm', open: C((c) => c.bulb < 2 || !warm(c.ember, 0)), lines: [
-    'It wanted a warm bed first. That earth has not been warm since she let the stove go out.',
+    'The tag asks for a warm bed first. The lamps do what they can, but the earth in there is cold.',
     'You carry something that has never gone out. It would not mind being buried for a while.',
     'In First Winter, tap the round bed with the bottled ember. You will get it back.'] },
   { id: 'cv-wet', open: C((c) => !c.wet), lines: [

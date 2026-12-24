@@ -34,7 +34,7 @@ export const LOOKS: Record<Year, Look> = {
   2: {
     sky: { top: 0xb4c4d4, low: 0xe4ecf2, ground: 0xe6edf4, moon: 0, stars: 0, snow: 1, rain: 0, cloud: 0.35, power: 0.7 }, moonAt: [0, 1, 0],
     glass: { frost: 1, grime: 0.4, snow: 1, wet: 0, mist: 0.1, light: 0.85 }, amb: 0xd4e4f4, shine: 0xffffff, age: { rust: 0.55, dust: 0.5, snow: 0.85, wet: 0, moss: 0.15 },
-    sun: { color: 0xf4f6ff, power: 520, at: [4.2, 10, 3.6], to: [0, 0.3, 0], angle: 0.42 }, soft: { sky: 0xd6e4f4, ground: 0x98a6b8, power: 0.7 }, lamps: 0.6, env: 0.85, exposure: 0.84, bloom: 0.45, tint: 0xd4e8ff,
+    sun: { color: 0xf4f6ff, power: 470, at: [4.2, 10, 3.6], to: [0, 0.3, 0], angle: 0.42 }, soft: { sky: 0xd6e4f4, ground: 0x98a6b8, power: 0.7 }, lamps: 0.6, env: 0.85, exposure: 0.8, bloom: 0.45, tint: 0xd4e8ff,
     sound: { rain: 0, patter: 0, wind: 0.12, water: 0 },
   },
   // tonight: the storm

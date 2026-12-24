@@ -1,7 +1,7 @@
 /** The potting bench, on the day she put down her cup, and in the winters after. */
 import * as THREE from 'three';
 import { canvasTexture, card, paperGround, write } from '../../gfx/draw.ts';
-import { ball, box, cyl, Kit, limbs, reseed, rnd, torus, tube } from '../../gfx/geo.ts';
+import { ball, cyl, Kit, limbs, reseed, rnd, torus, tube } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { beansModel, puttyModel } from '../../things/conservatory.ts';
 import { BENCH, side } from './plan.ts';
@@ -51,6 +51,5 @@ export function buildBench(s: Skins, m: Mats) {
   const old = m.plain(0x9a9484, 0.7), cupLater = G((q) => { cupShape(q, 0.3, 0.06, old); q.add(m.plain(0x2a2018, 0.9), ball(1, 14), { at: [0.3, 0.036, 0.06], scale: [0.034, 0.006, 0.034] }); });
   const sprout = G((q) => { q.add(m.plain(0x7fae4a, 0.5), tube([[0.3, 0.04, 0.06], [0.305, 0.09, 0.065], [0.298, 0.14, 0.07]], 0.0022, 14, 6)); for (const t of [-1, 1]) q.add(m.plain(0x7fae4a, 0.5), ball(1, 12), { at: [0.298 + t * 0.018, 0.145, 0.07], scale: [0.019, 0.004, 0.01], rot: [0, 0, t * 0.4] }); });
   const junk = G((q) => { for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 1.4, z = (rnd() - 0.5) * 0.42; q.add(m.plain(0x5a4630, 0.95), ball(1, 6), { at: [x, 0.004, z], scale: [0.02 + rnd() * 0.015, 0.003, 0.01], rot: [0, rnd() * 3, 0] }); } q.lathe(s.clay, [[0, 0], [0.05, 0], null, [0.068, 0.11], null, [0.078, 0.11], [0.08, 0.14], null, [0.068, 0.14], [0.06, 0.03]], [-0.1, 0.066, 0.06], { rot: [Math.PI / 2 - 0.2, 0, 0.8], seg: 30 }); });
-  void box;
   return { root, table, now, beans, putty, lump, note, gloves, cupLater, sprout, junk, steam };
 }

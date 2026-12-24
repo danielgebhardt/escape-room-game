@@ -1,6 +1,6 @@
 /** Everything green, four times over: kept, neglected, frozen, and left to do as it likes. */
 import * as THREE from 'three';
-import { ball, Kit, lerp, limbs, reseed, rnd, tube, type V3 } from '../../gfx/geo.ts';
+import { ball, Kit, reseed, rnd, tube, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { YEARS, type Year } from '../../puzzles/winters.ts';
 import { Leaves, leafShape } from './leaves.ts';
@@ -37,7 +37,7 @@ function fronds(q: Set, at: V3, n: number, len: number, wide: number, rise: numb
 /** a round-headed little tree in a wooden box, with fruit while somebody looks after it */
 function orange(q: Set, x: number, z: number, h: number, r: number, s: Skins, fruit: THREE.Material) {
   const st = STATE[q.y], k = q.k;
-  if (q.y === 0 || true) k.add(s.bark, tube([[x, 0.4, z], [x + 0.02, 0.4 + h * 0.4, z - 0.01], [x, 0.4 + h, z]], 0.028, 12, 8));
+  k.add(s.bark, tube([[x, 0.4, z], [x + 0.02, 0.4 + h * 0.4, z - 0.01], [x, 0.4 + h, z]], 0.028, 12, 8));
   for (let i = 0; i < 13; i++) { const a = i * 2.4, b = 0.2 + (i / 13) * 1.2, l = r * (0.75 + rnd() * 0.3); k.add(s.bark, tube([[x, 0.36 + h, z], [x + Math.cos(a) * l * 0.5 * Math.cos(b), 0.4 + h + Math.sin(b) * l * 0.6, z + Math.sin(a) * l * 0.5 * Math.cos(b)], [x + Math.cos(a) * l * Math.cos(b), 0.4 + h + Math.sin(b) * l * 1.1, z + Math.sin(a) * l * Math.cos(b)]], 0.008, 9, 5)); }
   const n = Math.round(190 * st.leaf);
   for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * 6.28, w = Math.sqrt(1 - u * u), d = r * (0.72 + rnd() * 0.34) * (q.y === 3 ? 1.15 : 1), o: V3 = [x + Math.cos(a) * w * d, 0.4 + h + r * 0.55 + u * d * 0.85, z + Math.sin(a) * w * d]; q.broad.add(o, [Math.cos(a) * w, u + 0.25 - st.droop * 1.2, Math.sin(a) * w], 0.1 + rnd() * 0.045, pick(st.greens)); }
@@ -96,6 +96,5 @@ export function buildPlants(s: Skins, m: Mats, leafMat: THREE.Material): Plants 
     const g = new THREE.Group(); g.add(q.k.build(), q.paddle.build(), q.broad.build(), q.blade.build(), q.round.build()); g.visible = false;
     return g;
   });
-  void lerp; void limbs;
   return { years, pots };
 }

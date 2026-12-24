@@ -40,8 +40,9 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'heart', at: [0.0, 1.95, 1.2], to: [-0.06, 1.42, 0.47], fit: [0.75, 0.62], back: 'lily', yaw: 8, pitch: 8, blur: 0.4 },
   { id: 'lock', at: [0, 1.5, -1.25], to: [0, 1.52, -3.2], fit: [1.42, 2.05], yaw: 18, pitch: 20, blur: 0.3 },
   { id: 'niche', at: [0, 2.0, -2.2], to: [0, 2.36, -3.2], fit: [0.62, 0.6], back: 'lock', yaw: 8, pitch: 8 },
-  { id: 'bench', at: [1.42, 1.62, 0], to: [2.95, 1.0, 0], fit: [1.5, 0.92], yaw: 22, pitch: 24, blur: 0.35 },
-  { id: 'lion', at: [-1.15, 1.42, 0.02], to: [-3.05, 0.86, 0], fit: [1.95, 1.62], yaw: 24, pitch: 20, blur: 0.35 },
+  // (a little from the side, because an upright screen stands farther back, where the vine is)
+  { id: 'bench', at: [1.42, 1.62, -0.3], to: [2.95, 1.0, 0], fit: [1.5, 0.92], yaw: 22, pitch: 24, blur: 0.35 },
+  { id: 'lion', at: [-1.15, 1.42, -0.34], to: [-3.05, 0.86, 0], fit: [1.95, 1.62], yaw: 24, pitch: 20, blur: 0.35 },
   { id: 'acorn', at: on(6, -0.62, 1.32, 1.35), to: on(6, -0.86, 0.86, 0.42), fit: [0.62, 0.66], back: 'lion', yaw: 12, pitch: 12, blur: 0.4 },
   { id: 'spout', at: on(6, 0.42, 1.22, 1.3), to: on(6, 0.5, 0.86, 0.3), fit: [0.72, 0.62], back: 'lion', yaw: 14, pitch: 16, blur: 0.4 },
   { id: 'dome', at: [0.1, 3.72, 1.28], to: [0.08, 4.5, 0.02], fit: [1.25, 1.35], back: 'hub', yaw: 18, pitch: 22, blur: 0.3 },

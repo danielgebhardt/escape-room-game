@@ -13,7 +13,7 @@ import { carried, type Item, type State } from '../../story/state.ts';
 import { Almanac } from './almanac.ts';
 import { LAMPS, SNAIL } from './extras.ts';
 import { budAt } from './lock.ts';
-import { ang, BED, BOUNDS, CAGE, DOORS, EMBER, HOOK, LABEL, LEVEL, LILY, on, SPOTS, UNIT } from './plan.ts';
+import { ang, BED, BOUNDS, CAGE, DOORS, EMBER, HOOK, LABEL, LILY, on, SPOTS, UNIT } from './plan.ts';
 import type { Room } from './scene.ts';
 import { snd } from './sounds.ts';
 import { LOOKS } from './winters.ts';
@@ -200,7 +200,7 @@ export class Conservatory extends Place {
     for (const i of [0, 2, 6]) this.at(`garden${i}`, i, [2.6, 1.5, 0.06], [0, 2.0, -0.12], ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 3) this.look('cv-garden'); else this.say(['The garden at dusk. There is one light in the house, on the second floor. I think that is where I came in.', 'The garden by moonlight. Nobody has swept the path.', 'Snow, and no footprints in it at all.'][y()]); });
     this.at('hall', 4, [1.2, 2.5, 0.3], [0, 1.25, 0.1], ['hub', 'hall'], (i) => { if (i) return this.wrong(i); void this.leave(); });
   }
-  private take(f: () => void, line: string, lot?: string) { sfx.pick(); f(); this.changed(); if (lot) this.look(lot); else this.say(line); if (lot) void line; }
+  private take(f: () => void, line: string, lot?: string) { sfx.pick(); f(); this.changed(); if (!lot || !this.look(lot)) this.say(line); }
   private async leave() {
     if (this.y !== 3) { if (this.view.spot.id === 'hub') await this.act(() => this.walk('hall')); this.say(this.y === 2 ? 'The handle is frozen fast. And the hall behind it is a year too early for me.' : 'The hall behind this door is years too early. I had better go home by way of tonight.'); return; }
     if (this.view.spot.id === 'hub') { await this.act(() => this.walk('hall')); this.say('The door back into the house.'); return; }
@@ -228,7 +228,7 @@ export class Conservatory extends Place {
       YEARS.forEach((y) => (r.wake[y] = 1)); this.changed();
       this.say('Four doors, and three of them do not lead into the garden anymore.');
     });
-    this.teach('Tap one of the glass doors to go through it.', 7);
+    this.teach('Look around, then tap a glass door to go through it.', 7);
   }
 
   // ---------------------------------------------------------------- the bed
@@ -327,7 +327,7 @@ export class Conservatory extends Place {
   }
 
   // ---------------------------------------------------------------- up the vine
-  private async climb() { await this.act(async () => { this.ui.say(''); if (this.view.spot.id !== 'bed') await this.view.go('bed'); snd.climb(); await this.view.go('dome', { time: 2.2 }); if (!this.c.cage) this.say('I do not usually do this for an umbrella stand.'); else if (this.c.plug >= 0 && !this.c.chain) this.say('It is raining in up here. A chain is swinging from the weathercock.'); }); }
+  private async climb() { await this.act(async () => { this.ui.say(''); if (this.view.spot.id !== 'bed') await this.view.go('bed'); snd.climb(); await this.view.go('dome', { time: 2.2 }); if (!this.c.cage) this.say('An appraiser does not usually have to climb anything. It is a very good view.'); else if (this.c.plug >= 0 && !this.c.chain) this.say('It is raining in up here. A chain is swinging from the weathercock.'); }); }
   private async down() { snd.climb(); await this.view.go('hub', { time: 1.8, faceTo: new THREE.Vector3(0, 1.4, -1) }); }
   back() { if (this.free && this.view.spot.id === 'dome' && !this.ui.selected) { void this.act(() => this.down()); return; } super.back(); }
   private async openCage() {
@@ -401,6 +401,4 @@ export class Conservatory extends Place {
     if (this.s.lots.includes('cv-lock') && (c.caps || n)) this.say(`${['None', 'One', 'Two', 'Three', 'All four'][n]} of the four brass plates ${n < 2 ? (n ? 'is' : 'are') : 'are'} lit.${f.stray ? ` ${['', 'One branch', 'Two branches', 'Three branches', 'Four branches', 'Five branches', 'Six branches', 'Seven branches', 'Eight branches'][f.stray]} ${f.stray > 1 ? 'have' : 'has'} grown where nothing is wanted.` : ''}`);
   }
   private async takeBulb() { await this.act(async () => { sfx.pick(); this.c.bulb = 1; this.changed(); this.say('A lily bulb with a tag on it. The tag is in her handwriting.'); }); }
-  protected poke() {}
 }
-void LEVEL;

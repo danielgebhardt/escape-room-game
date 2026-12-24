@@ -24,7 +24,7 @@ if (arg('from') === 'lock') {
   await door(0); await pic('first'); await tap('benchh'); await pic('bench'); await tap('beans'); await tap('putty'); await must('from the bench', (s) => s.has.includes('beans') && s.has.includes('putty'));
   await door(3); await bed(); await use('beans', 'soil'); await must('too late to sow', (s) => s.conservatory.sown === -1);
   await door(0); await bed(); await use('beans', 'soil'); await must('sown', (s) => s.conservatory.sown === 0); await tap('middle'); await must('and dug up', (s) => s.has.includes('beans')); await use('beans', 'soil');
-  await door(2); await pic('last'); await tap('bar'); await tap('bar'); await must('the bar', (s) => s.has.includes('pole')); await bed(); await use('pole', 'soil'); await must('frozen earth', (s) => s.conservatory.pole === -1);
+  await door(2); await pic('last'); await tap('bar'); if (!(await state()).has.includes('pole')) await tap('bar'); await must('the bar', (s) => s.has.includes('pole')); await bed(); await use('pole', 'soil'); await must('frozen earth', (s) => s.conservatory.pole === -1);
   await door(1); await bed(); await pic('shoot'); await use('pole', 'soil'); await must('it stands', (s) => s.conservatory.pole === 1); await reload('with the pole in the bed');
   await door(3); await pic('grown'); await tap('vineh', 40); await must('up in the roof', (s) => s.spot === 'dome'); await pic('dome'); await tap('cage', 40); await must('the almanac', (s) => s.conservatory.cage); await back();
   // water in a stone
@@ -45,5 +45,5 @@ await leaf(3); await home(); await tap('lionh'); await use('can', 'lion'); await
 await home(); await tap('lionh'); await tap('spouth'); await use('putty', 'spout'); await must('the pipe is shut', (s) => s.conservatory.plug === 1); await pic('spout'); await leaf(2); await bed(); await pic('bud');
 await leaf(3); await pic('ready'); await home(); await tap('vineh', 40); await pic('chain'); await tap('chain', 90); await must('it blooms', (s) => s.conservatory.bloom && s.has.includes('ember')); await pic('bloom');
 await tap('pane', 40); await must('the pane', (s) => s.has.includes('springpane')); await reload('at the end');
-await home(); await tap('hall'); await tap('hall', 60); for (let i = 0; i < 80 && (await state()).at !== 'hall'; i++) { await run(0.5); await p.waitForTimeout(300); } await must('back in the hall', (s) => s.at === 'hall');
+await home(); await tap('hall'); await tap('hall', 60); for (let i = 0; i < 80 && !(await p.evaluate(() => (window as any).__nov.game?.s.at === 'hall')); i++) { await run(0.5); await p.waitForTimeout(300); } await must('back in the hall', (s) => s.at === 'hall');
 await finish('the conservatory is solved from start to end');

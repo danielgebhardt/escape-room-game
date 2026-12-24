@@ -1,9 +1,9 @@
 /** The Patient Lock: a tree trained up an iron frame, a row of small plates at the top that feel for its branches, and a round door they hold shut. */
 import * as THREE from 'three';
 import { canvasTexture, card, paperGround, write } from '../../gfx/draw.ts';
-import { ball, box, cyl, Kit, limbs, reseed, rnd, torus, tube, type V3 } from '../../gfx/geo.ts';
+import { ball, cyl, Kit, limbs, reseed, rnd, torus, tube, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
-import { forks, grow, WANTS, type Caps, type Year } from '../../puzzles/winters.ts';
+import { grow, WANTS, type Caps, type Year } from '../../puzzles/winters.ts';
 import { bulbModel, capModel } from '../../things/conservatory.ts';
 import { Leaves } from './leaves.ts';
 import { LEVEL, side, TREEZ, UNIT } from './plan.ts';
@@ -79,6 +79,5 @@ export function buildLock(s: Skins, m: Mats, leafMat: THREE.Material, leafGeo: T
       const built = q.build(); built.traverse((o) => { o.userData.own = true; }); g.add(built, l.build());
     });
   };
-  void forks; void box;
   return { root, leaf, plates, bulb, niche, trees, draw };
 }

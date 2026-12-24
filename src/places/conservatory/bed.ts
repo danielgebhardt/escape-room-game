@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvasTexture, card, FELL, write } from '../../gfx/draw.ts';
 import { halo } from '../../gfx/fx.ts';
-import { ball, box, cyl, Kit, limbs, reseed, rnd, torus } from '../../gfx/geo.ts';
+import { ball, cyl, Kit, limbs, reseed, rnd, torus } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { emblem } from './doors.ts';
 import { BED, EMBER, LABEL, POLE } from './plan.ts';
@@ -53,12 +53,12 @@ export function buildBed(s: Skins, m: Mats) {
   const coal = new THREE.Mesh(new THREE.CircleGeometry(0.05, 22), new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff5a14, emissiveIntensity: 5, roughness: 1 })); coal.rotation.x = -Math.PI / 2; coal.position.y = 0.006; ember.add(coal);
   const glow = halo([0, 0.05, 0], 0.7, 0xff6a20, 0.2); ember.add(glow);
   // snow that fell through the roof: whole, or with a ring melted out of it
-  const snow = new THREE.Mesh(sheet(0.86, (x, z, d) => BED.earth + 0.02 + 0.085 * (1 - d ** 5) + wobble(x * 0.7 + 2, z * 0.7) * 0.9), m.plain(0xdde7f2, 0.85)); snow.receiveShadow = true; root.add(snow);
-  const melt = new THREE.Mesh(sheet(0.86, (x, z, d) => BED.earth - 0.05 + 0.125 * THREE.MathUtils.smoothstep(Math.hypot(x - EMBER[0] * 0.5, z - EMBER[2] * 0.6), 0.36, 0.62) * (1 - d ** 6 * 0.6) + wobble(x, z) * 0.6, 20, 64), m.plain(0xdde7f2, 0.85)); melt.receiveShadow = true; root.add(melt);
+  const snow = new THREE.Mesh(sheet(0.86, (x, z, d) => BED.earth + 0.02 + 0.085 * (1 - d ** 5) + wobble(x * 0.7 + 2, z * 0.7) * 0.9), m.plain(0xaebccb, 0.85)); snow.receiveShadow = true; root.add(snow);
+  const melt = new THREE.Mesh(sheet(0.86, (x, z, d) => BED.earth - 0.05 + 0.125 * THREE.MathUtils.smoothstep(Math.hypot(x - EMBER[0] * 0.5, z - EMBER[2] * 0.6), 0.36, 0.62) * (1 - d ** 6 * 0.6) + wobble(x, z) * 0.6, 20, 64), m.plain(0xaebccb, 0.85)); melt.receiveShadow = true; root.add(melt);
   // what lightning leaves
   const scorch = new THREE.Mesh(new THREE.CircleGeometry(0.4, 30), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(256, 256, (x, w) => { x.translate(w / 2, w / 2); for (let i = 0; i < 40; i++) { x.rotate(0.77); x.strokeStyle = `rgba(4,3,2,${0.2 + (i % 5) * 0.13})`; x.lineWidth = 2 + (i % 4); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(14, 40, (i % 7) * 4 - 12, 60 + (i % 6) * 11); x.stroke(); } const g = x.createRadialGradient(0, 0, 6, 0, 0, 80); g.addColorStop(0, 'rgba(3,2,1,.9)'); g.addColorStop(1, 'rgba(3,2,1,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 80, 0, 7); x.fill(); }) })); scorch.rotation.x = -Math.PI / 2; scorch.position.y = BED.earth + 0.052; root.add(scorch);
   // wet earth, for the winter it is watered
   const damp = new THREE.Mesh(sheet(0.79, (x, z, d) => BED.earth + 0.004 + wobble(x, z) * (1 - d * d) + 0.02 * (1 - d)), new THREE.MeshPhysicalMaterial({ color: 0x0c0704, roughness: 0.12, transparent: true, opacity: 0.55, clearcoat: 1, depthWrite: false })); damp.receiveShadow = true; root.add(damp);
-  root.add(k.build()); void box;
+  root.add(k.build());
   return { root, clock, hand, arbor, pole, newLabel, oldLabel, ember, coal, glow, snow, melt, scorch, damp };
 }

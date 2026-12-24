@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvasTexture, card, write } from '../../gfx/draw.ts';
 import { LIGHTNING, TIME } from '../../gfx/fx.ts';
-import { box, cyl, frame, Kit, limbs, torus, tube, type P2 } from '../../gfx/geo.ts';
+import { cyl, frame, Kit, limbs, torus, tube, type P2 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { YEARS, type Year } from '../../puzzles/winters.ts';
 import { DOORS, EAVES, side } from './plan.ts';
@@ -11,7 +11,7 @@ import type { Skins } from './shell.ts';
 export const NAMES = ['First Winter', 'Second Winter', 'Last Winter', 'This Winter'] as const;
 const W = 1.1, H = 2.2;
 /** how a winter is seen through its door: the eye of the little camera stands in the doorway */
-export const PEEP = { w: 288, h: 384, tan: 0.86 };
+export const PEEP = { w: 324, h: 432, tan: 0.98 };
 /** a small sign for each winter: a seed, a shoot, a crystal, a bolt */
 export function emblem(x: CanvasRenderingContext2D, y: Year, cx: number, cy: number, r: number, color: string) {
   x.save(); x.translate(cx, cy); x.strokeStyle = x.fillStyle = color; x.lineWidth = r * 0.14; x.lineCap = x.lineJoin = 'round';
@@ -61,7 +61,7 @@ export function buildDoors(s: Skins, m: Mats, noise: THREE.Texture): { root: THR
       fragmentShader: /* glsl */ `varying vec3 lp, le; varying vec2 vUv; uniform sampler2D view, uNz; uniform float t, bolt, wake, own, frost; uniform vec3 tint, seen, amb;
 void main(){ vec3 d = normalize(lp-le); vec4 n = texture2D(uNz, lp.xy*.9), n2 = texture2D(uNz, lp.xy*3.7);
   // as if the other room began right behind the pane; three meters in is where most of it stands
-  vec2 q = lp.xy - vec2(0., 1.5) + d.xy/max(-d.z,.2)*2.6; vec2 u = q/(2.6*${PEEP.tan.toFixed(2)})*vec2(${(PEEP.h / PEEP.w).toFixed(4)},1.)*.5+.5; u += (n.rg-.5)*.006;
+  vec2 q = lp.xy - vec2(0., 1.5) + d.xy/max(-d.z,.2)*1.8; vec2 u = q/(2.6*${PEEP.tan.toFixed(2)})*vec2(${(PEEP.h / PEEP.w).toFixed(4)},1.)*.5+.5; u += (n.rg-.5)*.006;
   vec3 c = texture2D(view, clamp(u, .004, .996)).rgb; vec2 o = abs(u-.5)*2.; c *= 1.-.6*smoothstep(.9,1.25,max(o.x,o.y));
   vec3 mist = tint*(.16+.22*n.r); vec2 e2 = min(vUv, 1.-vUv)*vec2(1.0,1.6); float e = min(e2.x,e2.y); float edge = smoothstep(.13,.0,e+(n2.r-.5)*.05);
   c = mix(c*1.12 + mist*.10, mist*1.25, edge*.55); c += tint*.05*(.5+.5*sin(t*1.3+lp.y*3.))*edge;
@@ -76,13 +76,12 @@ void main(){ vec3 d = normalize(lp-le); vec4 n = texture2D(uNz, lp.xy*.9), n2 = 
   // the door to the hall, which was made for a house
   const w = side(4), house = new THREE.Group(); house.position.set(...w.at); house.rotation.set(...w.rot); root.add(house);
   const k = new Kit();
-  k.box(m.walnut, [1.02, 2.14, 0.05], [0, 1.08, 0], { bevel: 0.004 }); for (const t of [-1, 1]) k.box(m.walnut, [0.12, 2.3, 0.16], [t * 0.57, 1.15, 0.01], { bevel: 0.012 }); k.box(m.walnut, [1.34, 0.16, 0.2], [0, 2.3, 0.02], { bevel: 0.014 }); k.box(m.walnut, [1.44, 0.05, 0.25], [0, 2.4, 0.03], { bevel: 0.014 });
+  k.box(m.walnut, [1.02, 2.24, 0.05], [0, 1.13, 0], { bevel: 0.004 }); for (const t of [-1, 1]) k.box(m.walnut, [0.12, 2.3, 0.16], [t * 0.57, 1.15, 0.01], { bevel: 0.012 }); k.box(m.walnut, [1.34, 0.16, 0.2], [0, 2.3, 0.02], { bevel: 0.014 }); k.box(m.walnut, [1.44, 0.05, 0.25], [0, 2.4, 0.03], { bevel: 0.014 });
   k.box(s.limestone, [1.3, 0.05, 0.34], [0, 0, 0.04], { bevel: 0.012 }); k.box(m.walnut, [1.2, 0.3, 0.05], [0, 2.56, -0.01], { bevel: 0.01 });
   for (const [x, y, ww, hh] of [[-0.24, 1.55, 0.3, 0.86], [0.24, 1.55, 0.3, 0.86], [-0.24, 0.55, 0.3, 0.62], [0.24, 0.55, 0.3, 0.62]]) { k.add(m.walnut, frame(ww, hh, [[0, 0.002], [0.008, 0.016], [0.022, 0.02], [0.034, 0.012], [0.04, 0]]), { at: [x, y, 0.025] }); k.add(m.gold, frame(ww - 0.02, hh - 0.02, [[0, 0.002], [0.004, 0.005], [0.008, 0.002]]), { at: [x, y, 0.026], cast: false }); }
   k.box(m.brass, [0.07, 0.24, 0.008], [0.43, 1.05, 0.03], { bevel: 0.003 }); k.lathe(m.brass, [[0, 0], [0.012, 0], [0.011, 0.024], [0.028, 0.038], [0.032, 0.054], [0.022, 0.07], [0, 0.074]], [0.43, 1.09, 0.032], { rot: [Math.PI / 2, 0, 0], seg: 28 });
   k.add(m.brass, limbs([-0.5, 1.8, 0.03], [-0.5, 1.95, 0.03], 0.012)); k.add(m.brass, limbs([-0.5, 0.3, 0.03], [-0.5, 0.45, 0.03], 0.012));
   house.add(k.build());
   const sign = card(canvasTexture(512, 128, (x, ww, h) => { x.fillStyle = '#caa45a'; x.fillRect(0, 0, ww, h); x.strokeStyle = '#4a3212'; x.lineWidth = 5; x.strokeRect(9, 9, ww - 18, h - 18); write(x, ['To the House'], ww / 2, h / 2 + 3, 72, { color: '#2e1d0a' }); }), 0.42, 0.105, { rough: 0.35, metal: 0.6 }); sign.position.set(0, 2.55, 0.02); house.add(sign);
-  void box;
   return { root, doors, house, peep: new THREE.PerspectiveCamera((Math.atan(PEEP.tan) * 360) / Math.PI, PEEP.w / PEEP.h, 0.05, 40) };
 }

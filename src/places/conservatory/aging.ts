@@ -40,7 +40,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uNz; uniform float uRust, 
     diffuseColor.rgb = mix(diffuseColor.rgb, rc, ru); roughnessFactor = mix(roughnessFactor, .9, ru); metalnessFactor *= 1.-ru;
     float mo = smoothstep(-.12,.12, n1.g*.7+n2.r*.3 - (1.-uMoss*(.62+.3*up)))*uK.z*step(.001,uMoss); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.018,.036,.008), vec3(.095,.135,.026), n2.g*n2.a), mo); roughnessFactor = mix(roughnessFactor, .97, mo); metalnessFactor *= 1.-mo;
     float damp = uWet*uK.w; diffuseColor.rgb *= 1.-.38*damp; roughnessFactor *= 1.-.45*damp; float pud = damp*smoothstep(.9,.98,up)*smoothstep(.60,.68,n1.b*.85+n2.b*.15); diffuseColor.rgb *= 1.-.55*pud; roughnessFactor = mix(roughnessFactor, .025, pud);
-    float sn = smoothstep(.28,.62, up*.85 + (blot-.5)*.75)*smoothstep(-.1,.1, uSnow*uK.y - (1.-n1.a*.4-blot*.6))*step(.001,uSnow); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.86,.94)*(.92+.08*n2.g), sn); roughnessFactor = mix(roughnessFactor, .82, sn); metalnessFactor *= 1.-sn;
+    float sn = smoothstep(.28,.62, up*.85 + (blot-.5)*.75)*smoothstep(-.1,.1, uSnow*uK.y - (1.-n1.a*.4-blot*.6))*step(.001,uSnow); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.60,.66,.76)*(.86+.14*n2.g), sn); roughnessFactor = mix(roughnessFactor, .82, sn); metalnessFactor *= 1.-sn;
     aFlat = clamp(sn*.9 + pud + mo*.3, 0., 1.); }`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(mix(normal, nonPerturbedNormal, aFlat));');
     };
     m.customProgramCacheKey = () => 'aging';

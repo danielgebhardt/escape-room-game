@@ -4,7 +4,7 @@ import { TIERS } from '../../core/engine.ts';
 import type { House } from '../../game/place.ts';
 import { halo } from '../../gfx/fx.ts';
 import { pointLight, roomLight, spotLight } from '../../gfx/light.ts';
-import { climbable, feel, vine, warm, YEARS, type Year } from '../../puzzles/winters.ts';
+import { feel, vine, warm, YEARS, type Year } from '../../puzzles/winters.ts';
 import { lilyIn } from '../../story/conservatory.ts';
 import type { State } from '../../story/state.ts';
 import { Aging } from './aging.ts';
@@ -93,7 +93,6 @@ export async function buildRoom(house: House, step: (k: number) => Promise<void>
     extras.almanac.visible = !c.cage; extras.cageDoor.rotation.y = c.cage && y === 3 ? 1.9 : 0; extras.loose.visible = hole && y === 3 && !c.chain; extras.hooked.visible = y === 3 && c.chain; extras.lady.rotation.y = TURN[y]; extras.snail.position.set(...SNAIL[y]); extras.fallen.visible = y === 2 && c.pole === -2;
     bed.hand.rotation.z = c.wound ? -(y * Math.PI) / 2 + Math.PI / 4 : 0;
     if (y === here) { e.exposure = L.exposure; e.bloom = L.bloom; }
-    void climbable;
   };
   const hidden: THREE.Object3D[] = [veil];
   /** draws what is seen through the doors to these winters */

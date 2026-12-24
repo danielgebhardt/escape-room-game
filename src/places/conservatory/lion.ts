@@ -1,11 +1,11 @@
 /** The west wall: a lead lion with a tap in him, his basin, the copper pipe from the roof, the stone acorn, and two pots that were once alike. */
 import * as THREE from 'three';
 import { TIME } from '../../gfx/fx.ts';
-import { ball, box, cyl, Kit, limbs, torus, tube, type V3 } from '../../gfx/geo.ts';
+import { ball, cyl, Kit, limbs, torus, tube, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { carve, egg, limb, melt, mirror, sculpt, type Sdf } from '../../gfx/sculpt.ts';
 import { canModel, puttyModel, tinModel } from '../../things/conservatory.ts';
-import { EAVES, on, RING, RINGY, roof, side } from './plan.ts';
+import { EAVES, roof, side } from './plan.ts';
 import type { Skins } from './shell.ts';
 
 /** falling water: a thin rope of it, brighter where it breaks */
@@ -24,7 +24,7 @@ export function buildLion(s: Skins, m: Mats) {
   k.box(s.limestone, [0.78, 1.36, 0.1], [0, 0.72, 0.09], { bevel: 0.012 }); k.box(s.limestone, [0.9, 0.08, 0.16], [0, 1.43, 0.1], { bevel: 0.016 }); k.add(s.limestone, cyl(0.36, 0.09, 40), { at: [0, 1.44, 0.07], rot: [Math.PI / 2, 0, 0] });
   k.lathe(s.limestone, [[0, 0], [0.24, 0], [0.24, 0.05], [0.15, 0.1], [0.13, 0.24], [0.2, 0.3], [0.38, 0.38], [0.45, 0.5], [0.46, 0.56], [0.44, 0.58], null, [0.4, 0.58], [0.38, 0.5], [0.25, 0.42], [0, 0.4]], [0, 0, 0.3], { seg: 56 });
   // the pipe: from the gutter at the top down the roof and the wall, to a mouth over the basin
-  const top: V3[] = [], q0 = on(6, 0, 0, 0); void q0; for (let i = 0; i <= 8; i++) { const [r, y] = roof(1 - i / 8); top.push([0.66 + 0.02 * i * 0, y - 0.075, 3.3 - (r * Math.cos(Math.PI / 8) - 0.05)]); } void RING; void RINGY;
+  const top: V3[] = []; for (let i = 0; i <= 8; i++) { const [r, y] = roof(1 - i / 8); top.push([0.66, y - 0.075, 3.3 - (r * Math.cos(Math.PI / 8) - 0.05)]); }
   top[0][0] = 0.3; top[1][0] = 0.5;
   k.add(s.copper, tube([...top, [0.66, EAVES - 0.35, 0.08], [0.66, 2.0, 0.1], [0.66, 1.3, 0.1]], 0.024, 90, 10)); k.add(s.copper, tube([[0.66, 1.32, 0.1], [0.66, 1.02, 0.1], [0.62, 0.92, 0.16], [0.52, 0.86, 0.24], [0.428, 0.778, 0.298]], 0.027, 34, 12));
   for (const y of [1.3, 1.95, 2.55]) { k.add(s.copper, torus(0.027, 0.008, 22, 7), { at: [0.66, y, 0.1], rot: [Math.PI / 2, 0, 0] }); k.box(s.iron, [0.09, 0.02, 0.05], [0.66, y - 0.03, 0.06], { bevel: 0.003 }); }
@@ -50,8 +50,8 @@ export function buildLion(s: Skins, m: Mats) {
   // what stops the pipe: fresh, and as hard as the stone
   const plug = puttyModel(m); plug.scale.setScalar(1.25); plug.position.set(D[0] - 0.005, D[1] - 0.008, D[2] + 0.004); root.add(plug);
   // ---- the acorn: whole; split round a heart of ice; in halves
-  const A: V3 = [-0.86, 0.62, 0.42], nut = (half: number): THREE.Group => { const q = new Kit(), arc = half ? Math.PI : Math.PI * 2;
-    q.lathe(s.lime2, [[0, 0], [0.03, 0.004], [0.075, 0.03], [0.115, 0.085], [0.128, 0.15], [0.122, 0.21]], [0, 0, 0], { seg: 40 }); void arc;
+  const A: V3 = [-0.86, 0.62, 0.42], nut = (half: number): THREE.Group => { const q = new Kit();
+    q.lathe(s.lime2, [[0, 0], [0.03, 0.004], [0.075, 0.03], [0.115, 0.085], [0.128, 0.15], [0.122, 0.21]], [0, 0, 0], { seg: 40 });
     q.lathe(s.lime2, [[0.12, 0.2], [0.148, 0.205], [0.156, 0.225], [0.146, 0.26], [0.11, 0.3], [0.06, 0.325], [0.03, 0.33], null, [0.022, 0.33], [0.02, 0.29]], [0, 0, 0], { seg: 40 });
     for (let r = 0; r < 4; r++) for (let i = 0; i < 18 - r * 3; i++) { const a = (i / (18 - r * 3)) * 6.283 + r * 0.2, R = [0.152, 0.138, 0.11, 0.074][r], y = [0.232, 0.266, 0.297, 0.32][r]; q.add(s.lime2, ball(1, 7), { at: [Math.cos(a) * R, y, Math.sin(a) * R], scale: [0.021, 0.011, 0.021] }); }
     if (!half) q.add(m.black, cyl(0.021, 0.004, 20), { at: [0, 0.3315, 0] }); return q.build(); };
@@ -59,7 +59,7 @@ export function buildLion(s: Skins, m: Mats) {
   const whole = nut(0); acorn.add(whole);
   const full = new THREE.Mesh(new THREE.CircleGeometry(0.02, 18), new THREE.MeshPhysicalMaterial({ color: 0x27454c, roughness: 0.02, clearcoat: 1 })); full.rotation.x = -Math.PI / 2; full.position.y = 0.3345; acorn.add(full);
   // halves: the same stone cut by a plane on each side
-  const halves = [-1, 1].map((t) => { const g = nut(1), plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0); void plane; g.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh) return; const p = q.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) if (p.getX(i) * t < 0) p.setX(i, 0.004 * t * Math.sin(p.getY(i) * 90)); p.needsUpdate = true; });
+  const halves = [-1, 1].map((t) => { const g = nut(1); g.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh) return; const p = q.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) if (p.getX(i) * t < 0) p.setX(i, 0.004 * t * Math.sin(p.getY(i) * 90)); p.needsUpdate = true; });
     const q = new Kit(); const sh = new THREE.Shape(); ([[0, 0], [0.03, 0.004], [0.075, 0.03], [0.115, 0.085], [0.128, 0.15], [0.122, 0.2], [0.15, 0.215], [0.146, 0.26], [0.11, 0.3], [0.03, 0.33], [0, 0.33]] as [number, number][]).forEach(([a, b], i) => (i ? sh.lineTo(a, b) : sh.moveTo(a, b))); for (const [a, b] of [[-0.03, 0.33], [-0.11, 0.3], [-0.146, 0.26], [-0.15, 0.215], [-0.122, 0.2], [-0.128, 0.15], [-0.115, 0.085], [-0.075, 0.03], [-0.03, 0.004]]) sh.lineTo(a, b); sh.closePath(); const hole = new THREE.Path(); hole.absellipse(0, 0.16, 0.078, 0.095, 0, 6.283, true); sh.holes.push(hole);
     const face = new THREE.ShapeGeometry(sh, 24); q.add(s.lime2, face, { rot: [0, -t * Math.PI / 2, 0], at: [0.001 * t, 0, 0] }); const bowl = new THREE.SphereGeometry(1, 24, 16, 0, Math.PI); q.add(m.plain(0x4a4438, 0.95), bowl, { at: [0, 0.16, 0], rot: [0, t * Math.PI / 2, 0], scale: [0.078, 0.095, 0.07] }); g.add(q.build()); g.traverse((o) => { const x = o as THREE.Mesh; if (x.isMesh && (x.material as THREE.Material).name !== '') void 0; }); acorn.add(g); return g; });
   const core = new THREE.Mesh(ball(1, 24), ice); core.scale.set(0.074, 0.093, 0.07); core.position.y = 0.16; acorn.add(core); const bulge = new THREE.Mesh(ball(1, 20), ice); bulge.scale.set(0.03, 0.035, 0.03); bulge.position.y = 0.345; acorn.add(bulge);
@@ -73,6 +73,5 @@ export function buildLion(s: Skins, m: Mats) {
   const block = new THREE.Mesh(cyl(0.085, 0.25, 26, 0.12), ice); block.position.y = 0.135; split.add(block);
   const can = canModel(m, false); can.scale.setScalar(4.2); can.position.set(-0.2, 0.145, 0.86); can.rotation.y = -0.5; root.add(can);
   const rusted = canModel(m, false); rusted.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh) q.material = s.iron; }); rusted.scale.setScalar(4.2); rusted.position.set(-0.2, 0.118, 0.8); rusted.rotation.set(Math.PI / 2 - 0.1, 0.35, 0.3); root.add(rusted);
-  void box;
   return { root, pour, gush, water, film, frozen, icicle, plug, acorn, whole, full, halves, core, bulge, tin, wetPot, dryPot, goodPot, potWater, potIce, split, block, can, rusted, mouth, nose: D };
 }
