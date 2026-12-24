@@ -202,6 +202,7 @@ export class UI {
       };
       const vol = (k: 'sound' | 'music') => step(k === 'sound' ? 'Sound' : 'Music', () => (settings[k] ? String(settings[k]) : 'Off'), (d) => { settings[k] = Math.max(0, Math.min(10, settings[k] + d)); volumes(); });
       vol('sound'); vol('music');
+      step('Brightness', () => ['Darkest', 'Darker', 'Normal', 'Brighter', 'Brightest'][settings.bright - 1], (d) => { settings.bright = Math.max(1, Math.min(5, settings.bright + d)); });
       const Q = ['auto', 'low', 'medium', 'high'] as const, QN = { auto: 'Automatic', low: 'Light', medium: 'Fine', high: 'Finest' };
       const was = settings.quality;
       step('Picture', () => QN[settings.quality], (d) => { settings.quality = Q[(Q.indexOf(settings.quality) + d + 4) % 4]; });

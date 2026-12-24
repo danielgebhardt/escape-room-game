@@ -72,6 +72,8 @@ export class Engine {
   quality: Quality;
   tier: Tier;
   exposure = 1;
+  /** the player's own setting, on top of it */
+  bright = 1;
   bloom = 0.5;
   /** what the lens is focused on, and how much stays sharp around it */
   focus = 3;
@@ -182,7 +184,7 @@ export class Engine {
     this.mips.forEach((t, i) => { this.pass('down', t, { tIn: src, px: [1.5 / sw, 1.5 / sh], cut: i ? 0 : 1.1 }); src = t.texture; sw = t.width; sh = t.height; });
     let up = this.mips[this.mips.length - 1];
     for (let i = this.mips.length - 2; i >= 0; i--) { this.pass('up', this.ups[i], { tIn: up.texture, tAdd: this.mips[i].texture, px: [1 / up.width, 1 / up.height], k: 0.85 }); up = this.ups[i]; }
-    this.pass('out', null, { tIn: this.pre.texture, tDof: this.dof.texture, tBloom: up.texture, useDof: dof ? 1 : 0, bloom: this.bloom * 0.35, exposure: this.exposure, time: this.time % 10, fade: this.fade, flash: this.flash, asp: c.aspect });
+    this.pass('out', null, { tIn: this.pre.texture, tDof: this.dof.texture, tBloom: up.texture, useDof: dof ? 1 : 0, bloom: this.bloom * 0.35, exposure: this.exposure * this.bright, time: this.time % 10, fade: this.fade, flash: this.flash, asp: c.aspect });
   }
   private mkCopy() {
     this.m.copy = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: `varying vec2 vUv; uniform sampler2D tIn; void main(){ gl_FragColor = texture2D(tIn, vUv); }`, uniforms: { tIn: { value: null } }, depthTest: false, depthWrite: false });

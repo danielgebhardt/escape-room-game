@@ -1,7 +1,7 @@
 /** Opens the house: builds the room, shows the title, runs the frames. */
 import { runTweens } from './core/tween.ts';
 import { Engine, TIERS, type Quality } from './core/engine.ts';
-import { settings } from './core/settings.ts';
+import { brightness, settings } from './core/settings.ts';
 import { Game } from './game/game.ts';
 import { makeMats } from './gfx/mats.ts';
 import { START } from './puzzles/painting.ts';
@@ -61,6 +61,7 @@ async function start() {
     if (roam) { g.view.look(-dt * 9, 0); }
     const busy = g.tick(dt);
     e.fade += (fadeTo - e.fade) * Math.min(1, dt * 7);
+    e.bright = brightness();
     if (draw) e.render(dt);
     return busy || Math.abs(e.fade - fadeTo) > 0.01;
   }
