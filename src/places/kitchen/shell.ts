@@ -5,7 +5,7 @@ import { halo, TIME } from '../../gfx/fx.ts';
 import { ball, box, cyl, Kit, lathe, limbs, piece, prof, slab, strip, torus, tube, type P2 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { paneModel } from '../../things/pane.ts';
-import { D, DRAIN, FT, SHAFT, SPRING, STAIRS, vault, W, WALLS, WINDOW } from './plan.ts';
+import { D, DRAIN, FT, LARDER, SHAFT, SPRING, STAIRS, vault, W, WALLS, WINDOW } from './plan.ts';
 import type { Stuff } from './stuff.ts';
 import { SEA } from './water.ts';
 
@@ -37,7 +37,7 @@ export function buildShell(m: Mats, t: Stuff) {
   k.box(m.iron, [ds + 0.05, 0.012, 0.03], [dx, 0.005, dz - ds / 2 - 0.01]); k.box(m.iron, [ds + 0.05, 0.012, 0.03], [dx, 0.005, dz + ds / 2 + 0.01]); k.box(m.iron, [0.03, 0.012, ds], [dx - ds / 2 - 0.01, 0.005, dz]); k.box(m.iron, [0.03, 0.012, ds], [dx + ds / 2 + 0.01, 0.005, dz]);
 
   const holes: Record<string, Hole[]> = {
-    n: [], e: [],
+    n: [[LARDER.x - LARDER.w / 2, LARDER.x + LARDER.w / 2, LARDER.y - LARDER.h / 2, LARDER.y + LARDER.h / 2]], e: [],
     s: [[-STAIRS.x - STAIRS.w / 2, -STAIRS.x + STAIRS.w / 2, 0, STAIRS.h]],
     w: [[-WINDOW.z - WINDOW.r, -WINDOW.z + WINDOW.r, WINDOW.y - WINDOW.r, WINDOW.y + WINDOW.r], [-SHAFT.z - SHAFT.w / 2, -SHAFT.z + SHAFT.w / 2, 0, SHAFT.top]],
   };
@@ -93,7 +93,7 @@ export function buildShell(m: Mats, t: Stuff) {
   const win = new THREE.Group(); win.position.set(-W / 2, WINDOW.y, WINDOW.z); win.rotation.y = Math.PI / 2;
   const b = new Kit(), R = WINDOW.r;
   { const q = new THREE.Shape(); q.moveTo(-R, -R); q.lineTo(R, -R); q.lineTo(R, R); q.lineTo(-R, R); q.closePath(); const h = new THREE.Path(); h.absarc(0, 0, R - 0.06, 0, Math.PI * 2, true); q.holes.push(h); const g = new THREE.ShapeGeometry(q, 40), uvs = g.attributes.uv; for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i), uvs.getY(i) + WINDOW.y); b.add(t.tile, g, {}); }
-  b.lathe(m.brass, [[R - 0.075, -0.12], [R - 0.075, 0.03], null, [R - 0.06, 0.05], [R - 0.02, 0.055], [R + 0.03, 0.045], [R + 0.05, 0.02], [R + 0.05, -0.01]], [0, 0, 0], { rot: [Math.PI / 2, 0, 0], seg: 72 });
+  b.lathe(m.brass, [[R + 0.05, -0.01], [R + 0.05, 0.02], [R + 0.03, 0.045], [R - 0.02, 0.055], [R - 0.06, 0.05], [R - 0.075, 0.03], null, [R - 0.075, -0.12]], [0, 0, 0], { rot: [Math.PI / 2, 0, 0], seg: 72 });
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; b.add(m.oldbrass, cyl(0.015, 0.02, 6), { at: [Math.cos(a) * (R - 0.012), Math.sin(a) * (R - 0.012), 0.056], rot: [Math.PI / 2, a, 0] }); }
   for (const s of [-1, 1]) b.add(m.brass, limbs([s * 0.18, -Math.sqrt((R - 0.07) ** 2 - 0.0324), 0.0], [s * 0.18, Math.sqrt((R - 0.07) ** 2 - 0.0324), 0.0], 0.013), {});
   win.add(b.build());
@@ -114,7 +114,7 @@ export function buildShell(m: Mats, t: Stuff) {
     const h = halo([0, 0, 0], 0.9, 0xffa850, 0.16); g.add(h); lamps.push(mat); glows.push(h); root.add(g); return g;
   };
   lamp(0.5, 2.74, -0.72, 0.55);
-  const wl = lamp(0.33, 2.06, -D / 2 + 0.17, 0); wl.rotation.y = Math.PI;
+  const wl = lamp(1.84, 2.26, -D / 2 + 0.17, 0); wl.rotation.y = Math.PI;
   lamp(-1.35, 2.06, D / 2 - 0.17, 0);
 
   // the grate, and what lies under it
@@ -123,7 +123,7 @@ export function buildShell(m: Mats, t: Stuff) {
   for (let i = 0; i < 9; i++) g.box(m.iron, [0.018, 0.014, ds - 0.03], [-ds / 2 + 0.025 + (i * (ds - 0.05)) / 8, 0, ds / 2]);
   g.box(m.iron, [ds - 0.02, 0.01, 0.014], [0, -0.006, ds / 2]); g.add(m.iron, torus(0.032, 0.005, 24, 6), { at: [0, 0.013, ds - 0.1], rot: [1.25, 0, 0] });
   grate.add(g.build()); root.add(grate);
-  const glass = paneModel(m, 0x5fa39a, 0x0c3a3c); glass.position.set(dx + 0.05, -deep_ + 0.03, dz + 0.03); glass.rotation.set(-Math.PI / 2 + 0.22, 0, 0.5); glass.scale.setScalar(2.1); root.add(glass);
+  const glass = paneModel(m, 0x5fa39a, 0x0c3a3c); glass.position.set(dx + 0.03, -deep_ + 0.045, dz - 0.09); glass.rotation.set(-Math.PI / 2 + 0.22, 0, 0.5); glass.scale.setScalar(2.1); root.add(glass);
   const sand = new Kit(); sand.add(m.plain(0x8a7a58, 0.95), ball(0.2, 20), { at: [dx, -deep_ - 0.01, dz], scale: [1.35, 0.14, 1.3] }); for (let i = 0; i < 7; i++) sand.add(m.plain(0xb8ab90, 0.7), ball(0.012, 8), { at: [dx - 0.18 + i * 0.055, -deep_ + 0.018, dz + 0.12 * Math.sin(i * 2.2)], scale: [1.4, 0.5, 1] }); root.add(sand.build());
 
   // tide marks on the wall beside the window, a foot at a time

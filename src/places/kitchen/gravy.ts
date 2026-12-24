@@ -10,8 +10,7 @@ import { CASE, FT, W } from './plan.ts';
 import { pulls } from './north.ts';
 
 /** how deep the boat lies in the water */
-const DRAFT = 0.045;
-const BED = 0.03;
+const DRAFT = 0.056;
 /** where the boat is, in the case's own axes, `under`: pressed up against a quay from below */
 export const boatAt = (x: number, h: number, under = false): V3 => [(x - (PLACES - 1) / 2) * CASE.step, h * FT + (under ? 0.055 : 0), CASE.d * 0.42];
 const NAMES = ['Butter Quay', 'Salt Steps', 'Mustard Landing', 'Cruet Wharf', 'Pickle Pier', 'The Bay'];
@@ -40,7 +39,7 @@ export function buildCase(m: Mats) {
     const whale = (x: number, y: number, s: number) => { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(-90, 10); c.quadraticCurveTo(-70, -50, 10, -42); c.quadraticCurveTo(70, -34, 96, -6); c.lineTo(124, -30); c.moveTo(96, -6); c.lineTo(126, 10); c.moveTo(96, -6); c.quadraticCurveTo(30, 40, -90, 10); c.moveTo(-30, -44); c.quadraticCurveTo(-34, -76, -58, -78); c.moveTo(-30, -44); c.quadraticCurveTo(-24, -78, 0, -80); c.stroke(); c.beginPath(); c.arc(-58, -10, 5, 0, 7); c.stroke(); c.restore(); };
     whale(X(1.05), Y(6.5), 1); whale(X(4.2), Y(1.55), 0.8);
     c.save(); c.translate(X(3.9), Y(7.1)); c.lineWidth = 4; for (let i = 0; i < 16; i++) { const an = (i * Math.PI) / 8, r = i % 4 ? (i % 2 ? 34 : 52) : 84; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(an) * r, Math.sin(an) * r); c.stroke(); } c.beginPath(); c.arc(0, 0, 60, 0, 7); c.stroke(); c.restore();
-    write(c, ['THE GRAVY NAVIGATION'], a / 2 - 180, Y(7.6), 62, { color: '#3a2814', max: a * 0.62 });
+    write(c, ['THE GRAVY NAVIGATION'], a / 2 - 180, Y(7.6), 62, { color: '#3a2814', max: a * 0.62 }); write(c, ['Please pass the gravy.'], a / 2 - 180, Y(7.25), 40, { color: '#3a2814', italic: true });
   }), w - 0.03, H - 0.03, { rough: 0.7 }); back.position.set(0, cy, 0.018); root.add(back);
   k.box(m.mahogany, [w, H, 0.012], [0, cy, 0.008], { bevel: 0.002 });
   for (const s of [-1, 1]) { k.box(m.brass, [0.035, H + 0.02, 0.035], [s * (w / 2), cy, d], { bevel: 0.006 }); k.box(m.mahogany, [0.03, H, d], [s * (w / 2 + 0.004), cy, d / 2], { bevel: 0.004 }); }
@@ -82,21 +81,19 @@ export function buildCase(m: Mats) {
     const out = (Math.abs(z) - half) * 0.75, shell = Math.abs(out + 0.003) - 0.003; const floor = Math.max(out, Math.abs(y + 0.02) - 0.005);
     return Math.max(Math.min(shell, floor), y - lip, -0.031 - y);
   };
-  b.add(glaze, sculpt(hull, [-0.115, -0.04, -0.055], [0.125, 0.07, 0.055], 0.0042)); b.lathe(glaze, [[0, -DRAFT], [0.034, -DRAFT], [0.036, -0.04], [0.026, -0.026], [0, -0.026]], [0, 0, 0], { seg: 30, scale: [1.35, 1, 0.8] }); b.add(glaze, tube([[-0.08, 0.026, 0], [-0.108, 0.044, 0], [-0.122, 0.022, 0], [-0.108, -0.004, 0], [-0.074, -0.006, 0]], 0.0058, 26, 9)); b.add(blue, torus(0.0325, 0.0016, 40, 5), { at: [0, -0.036, 0], rot: [Math.PI / 2, 0, 0], scale: [1.35, 0.8, 1] });
+  b.add(glaze, sculpt(hull, [-0.115, -0.04, -0.055], [0.125, 0.07, 0.055], 0.0042)); b.lathe(glaze, [[0, -0.045], [0.034, -0.045], [0.036, -0.04], [0.026, -0.026], [0, -0.026]], [0, 0, 0], { seg: 30, scale: [1.35, 1, 0.8] }); b.add(glaze, tube([[-0.08, 0.026, 0], [-0.108, 0.044, 0], [-0.122, 0.022, 0], [-0.108, -0.004, 0], [-0.074, -0.006, 0]], 0.0058, 26, 9)); b.add(blue, torus(0.0325, 0.0016, 40, 5), { at: [0, -0.036, 0], rot: [Math.PI / 2, 0, 0], scale: [1.35, 0.8, 1] });
   // a napkin for a sail, on a toothpick
   b.add(m.oak, limbs([0.012, -0.018, 0], [0.012, 0.128, 0], 0.0022, 0.0016, 8)); b.add(m.oak, limbs([0.008, 0.026, 0], [-0.062, 0.03, 0], 0.0016, 0.0013, 7)); { const s = new THREE.Shape(); s.moveTo(0.008, 0.032); s.lineTo(-0.06, 0.035); s.quadraticCurveTo(-0.026, 0.078, 0.008, 0.122); s.closePath(); b.add(m.plain(0xefe9d8, 0.9), slab(s, 0.0016, 0)); } b.add(m.plain(0xa02018, 0.8), box(0.022, 0.012, 0.001, 0), { at: [0.0235, 0.122, 0] });
   b.add(m.plain(0x4a2a12, 0.2), new THREE.CircleGeometry(0.036, 30), { at: [0.004, -0.006, 0], rot: [-Math.PI / 2, 0, 0], scale: [2, 1, 1], cast: false });
-  boat.add(b.build()); root.add(boat);
+  boat.add(b.build()); boat.scale.setScalar(1.25); root.add(boat);
   const leaf = bayLeaf(m); leaf.scale.setScalar(1.15); root.add(leaf);
   /** the leaf, on its way from the tree to the boat (0..1) */
-  const drop = (t: number) => { const s = Math.sin(t * Math.PI * 3) * 0.04 * (1 - t); leaf.position.set(px + s + (bx - 0.018 - px) * t, py + 0.11 + (by + 0.034 - py - 0.11) * t, 0.13 + (0.125 + 0.02 - 0.13) * t); leaf.rotation.set(-Math.PI / 2 + 0.55 * t + Math.cos(t * 9) * 0.5 * (1 - t), s * 8, 0.35); };
+  const drop = (t: number) => { const s = Math.sin(t * Math.PI * 3) * 0.04 * (1 - t); leaf.position.set(px + s + (bx - 0.018 - px) * t, py + 0.11 + (by + 0.045 - py - 0.11) * t, 0.13 + (0.125 + 0.02 - 0.13) * t); leaf.rotation.set(-Math.PI / 2 + 0.55 * t + Math.cos(t * 9) * 0.5 * (1 - t), s * 8, 0.35); };
   drop(0);
   root.add(piece(m.brass, limbs([px, 0, 0], [px, 0.001, 0], 0.0005), { cast: false }));
   const chains = pulls(m, [-1.29, 1.68, 0], [1.29, 1.68, 0], 0); root.add(chains.root);
   // the cord that brings the boat back to its first quay
   const cord = new THREE.Group(); cord.position.set(-1.29, 0.86, 0.05); const ck = new Kit(); ck.add(m.velvet, cyl(0.007, 0.2, 10), { at: [0, -0.1, 0] }); ck.add(m.brass, ball(0.016, 14), { at: [0, -0.2, 0] }); ck.lathe(m.velvet, [[0, -0.29], [0.021, -0.288], [0.018, -0.24], [0.009, -0.21], [0, -0.208]]); cord.add(ck.build()); root.add(cord);
   const hc = card(canvasTexture(256, 128, (x, a, h) => { x.fillStyle = '#e4dfc8'; x.fillRect(0, 0, a, h); x.strokeStyle = '#8a1c14'; x.lineWidth = 9; x.strokeRect(9, 9, a - 18, h - 18); write(x, ['HOME'], a / 2, h / 2 + 5, 76, { color: '#8a1c14' }); }), 0.14, 0.07, { rough: 0.25 }); hc.position.set(-1.29, 0.93, 0.012); root.add(hc, piece(m.brass, cyl(0.012, 0.05, 14), { at: [-1.29, 0.865, 0.03], rot: [Math.PI / 2, 0, 0] }));
-  const sign = card(canvasTexture(700, 110, (x, a, h) => { x.fillStyle = '#e6e1ca'; x.fillRect(0, 0, a, h); x.strokeStyle = '#1c4a40'; x.lineWidth = 8; x.strokeRect(8, 8, a - 16, h - 16); write(x, ['Please pass the gravy.'], a / 2, h / 2 + 4, 66, { color: '#1c4a40', max: a - 50 }); }), 0.62, 0.097, { rough: 0.3 }); sign.position.set(0, y1 + 0.105, d * 0.55); sign.rotation.x = -0.08; root.add(sign);
   return { root, boat, leaf, drop, hatch, beacon, glow, chains, cord };
 }
-export { BED };

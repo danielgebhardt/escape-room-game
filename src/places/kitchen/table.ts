@@ -70,7 +70,7 @@ export function buildTable(m: Mats) {
   k.lathe(silver, [[0, 0.002], [0.175, 0.002], [0.185, 0.008], [0.185, 0.012], [0.165, 0.014], [0, 0.014]], [x, top, z], { seg: 50 });
   // candles, waiting
   const flames: Flame[] = [];
-  for (const cx of [-1.12, -0.62, 0.62, 1.12]) { k.lathe(silver, [[0, 0], [0.045, 0], [0.047, 0.006], [0.012, 0.016], [0.009, 0.08], [0.02, 0.095], [0.02, 0.105], [0, 0.105]], [x + cx, top, z], { seg: 26 }); k.add(m.wax, cyl(0.0125, 0.15, 16), { at: [x + cx, top + 0.18, z] }); k.add(m.black, cyl(0.0015, 0.016, 6), { at: [x + cx, top + 0.262, z] }); const f = new Flame([x + cx, top + 0.262, z], 0.045, 0.085); f.on = 0; flames.push(f); root.add(f); }
+  for (const cx of [-1, -0.5, 0.5, 1]) { k.lathe(silver, [[0, 0], [0.045, 0], [0.047, 0.006], [0.012, 0.016], [0.009, 0.08], [0.02, 0.095], [0.02, 0.105], [0, 0.105]], [x + cx, top, z], { seg: 26 }); k.add(m.wax, cyl(0.0125, 0.15, 16), { at: [x + cx, top + 0.18, z] }); k.add(m.black, cyl(0.0015, 0.016, 6), { at: [x + cx, top + 0.262, z] }); const f = new Flame([x + cx, top + 0.262, z], 0.045, 0.085); f.on = 0; flames.push(f); root.add(f); }
   root.add(k.build());
   // the dome: two halves that turn away from each other
   const dome: THREE.Group[] = [], prof: [number, number][] = []; for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI / 2; prof.push([Math.cos(a) * 0.15, 0.016 + Math.sin(a) * 0.135]); }

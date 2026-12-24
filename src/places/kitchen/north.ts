@@ -60,7 +60,7 @@ export function buildRange(m: Mats) {
   const coal = new THREE.MeshStandardMaterial({ color: 0x14100e, roughness: 0.9, emissive: 0xff4a10, emissiveIntensity: 0 }), coals = new Kit();
   for (let i = 0; i < 34; i++) coals.add(coal, new THREE.DodecahedronGeometry(0.018 + rnd() * 0.014, 0), { at: [x - 0.15 + rnd() * 0.3, fy - 0.11 + rnd() * 0.055, F - 0.035 + rnd() * 0.02], rot: [rnd() * 6, rnd() * 6, 0], cast: false });
   root.add(coals.build());
-  const flames = [[-0.11, 0.17, 0.17], [-0.02, 0.21, 0.22], [0.08, 0.18, 0.19], [0.13, 0.13, 0.14]].map(([fx, a, b]) => { const f = new Flame([x + fx, fy - 0.09, F - 0.005], a, b); f.on = 0; root.add(f); return f; });
+  const flames = [[-0.11, 0.17, 0.17], [-0.02, 0.21, 0.22], [0.08, 0.18, 0.19], [0.13, 0.13, 0.14]].map(([fx, a, b]) => { const f = new Flame([x + fx, fy - 0.1, F - 0.005], a * 1.9, b * 1.05); f.on = 0; root.add(f); return f; });
   const glow = halo([x, fy, F + 0.06], 0.95, 0xff6a20, 0); root.add(glow);
   // plate rack behind, flue
   k.box(black, [w, 0.34, 0.03], [x, top + 0.17, -D / 2 + 0.02], { bevel: 0.008 }); k.box(black, [w, 0.02, 0.2], [x, top + 0.36, -D / 2 + 0.1], { bevel: 0.006 }); k.add(m.brass, limbs([x - w / 2 + 0.02, top + 0.4, -D / 2 + 0.19], [x + w / 2 - 0.02, top + 0.4, -D / 2 + 0.19], 0.005));
@@ -172,11 +172,11 @@ export function buildPans(m: Mats) {
   // the larder
   const { x, y, w, h } = LARDER, z = -D / 2;
   k.add(m.stone, frame(w, h, [[0, -0.02], [0, 0.03], [0.012, 0.04], [0.08, 0.04], [0.09, 0.03], [0.09, 0]]), { at: [x, y, z] });
-  k.box(m.black, [w, h, 0.01], [x, y, z + 0.004], { bevel: 0 });
   // inside: drawn shallow, a shelf and a hook
-  const inside = new Kit(); inside.box(m.birch, [w - 0.02, h - 0.02, 0.006], [x, y, z + 0.012], { bevel: 0 }); inside.box(m.birch, [w - 0.06, 0.02, 0.055], [x, y - 0.13, z + 0.042]); for (const [ox, c, r] of [[-0.22, 0x7a3a24, 0.04], [-0.12, 0x4a5a6a, 0.032], [0.24, 0x8a7a4a, 0.036]]) inside.lathe(m.plain(c, 0.3), [[0, 0], [r * 0.6, 0], null, [r * 0.62, 0.004], [r * 0.6, 0.09], [r * 0.4, 0.1], [r * 0.45, 0.112], [0, 0.114]], [x + ox, y - 0.12, z + 0.045], { seg: 22 });
+  const inside = new Kit(); const deep = 0.3; inside.box(m.birch, [w, h, 0.01], [x, y, z - deep], { bevel: 0 }); for (const s of [-1, 1]) { inside.box(m.birch, [0.01, h, deep], [x + s * (w / 2 + 0.002), y, z - deep / 2], { bevel: 0 }); inside.box(m.birch, [w, 0.01, deep], [x, y + s * (h / 2 + 0.002), z - deep / 2], { bevel: 0 }); } for (const sy of [-0.13, 0.17]) inside.box(m.birch, [w - 0.01, 0.02, deep - 0.06], [x, y + sy, z - deep / 2 - 0.02]); for (const [ox, c, r] of [[-0.24, 0x7a3a24, 0.05], [-0.12, 0x4a5a6a, 0.042], [0.24, 0x8a7a4a, 0.046]]) inside.lathe(m.plain(c, 0.3), [[0, 0], [r * 0.6, 0], null, [r * 0.62, 0.004], [r * 0.6, 0.09], [r * 0.4, 0.1], [r * 0.45, 0.112], [0, 0.114]], [x + ox, y - 0.12, z - 0.15], { seg: 22 });
+  for (const [ox, oy, r, c] of [[-0.22, 0.18, 0.055, 0x6a7a5a], [-0.06, 0.18, 0.045, 0x9a8a5a], [0.1, 0.18, 0.055, 0x5a3a30], [0.24, 0.18, 0.04, 0x4a6a70], [-0.2, -0.43, 0.075, 0x8a6a48], [0.02, -0.43, 0.09, 0x6a5a48], [0.23, -0.43, 0.065, 0x9a9078]]) inside.lathe(m.plain(c, 0.5), [[0, 0], [r * 0.75, 0], [r, r * 0.6], [r * 0.95, r * 1.5], [r * 0.55, r * 2], [r * 0.6, r * 2.2], [0, r * 2.2]], [x + ox, y + oy, z - 0.16], { seg: 24 });
   const store = inside.build(); root.add(store);
-  const pepper = pepperModel(m); pepper.scale.setScalar(1.7); pepper.position.set(x + 0.06, y - 0.045, z + 0.06); root.add(pepper);
+  const pepper = pepperModel(m); pepper.scale.setScalar(2.1); pepper.position.set(x + 0.06, y - 0.03, z - 0.1); root.add(pepper);
   const door = new THREE.Group(); door.position.set(x + w / 2 - 0.005, y, z + 0.034);
   const q = new Kit(), iron = m.plain(0x23302e, 0.45, 0.55);
   q.in([-w / 2 + 0.005, 0, 0], [0, 0, 0], () => {
@@ -197,7 +197,7 @@ export function buildPans(m: Mats) {
   const notes = CALL.map((_, i) => [0, 1, 2].map((s) => { const r = [0.0095, 0.0165, 0.024][s]; const g = piece(m.copper, cyl(r, 0.012, 26), { rot: [Math.PI / 2, 0, 0] }); g.position.set(spot(i), -0.265, 0.026); g.visible = false; door.add(g); return g; }));
   const pits = new Kit(); CALL.forEach((_, i) => pits.add(m.black, new THREE.CircleGeometry(0.028, 28), { at: [spot(i), -0.265, 0.0225], cast: false })); door.add(pits.build());
   root.add(door, k.build());
-  const chains = pulls(m, [PANSAT.x - 0.42, 1.68, z], [LARDER.x + 0.56, 1.68, z], 0); root.add(chains.root);
+  const chains = pulls(m, [PANSAT.x - 0.24, 1.68, z], [LARDER.x + 0.56, 1.68, z], 0); root.add(chains.root);
   void FELL; void slab; void sph; void carve;
   return { root, pans, door, notes, pepper, store, chains };
 }

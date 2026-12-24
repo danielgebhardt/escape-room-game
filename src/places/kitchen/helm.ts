@@ -21,7 +21,7 @@ export function buildHelm(m: Mats) {
     const g = c.createRadialGradient(300, 270, 40, 320, 320, 330); g.addColorStop(0, '#efe8d0'); g.addColorStop(1, '#c4b48c'); c.fillStyle = g; c.fillRect(0, 0, w, w); c.translate(w / 2, w / 2);
     c.strokeStyle = '#241810'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 296, 0, 7); c.stroke();
     for (let i = 0; i <= 32; i++) { const a = -Math.PI / 2 - ((4 - i / 4) * Math.PI) / 6, big = i % 4 === 0; c.lineWidth = big ? 9 : 3; c.beginPath(); c.moveTo(Math.cos(a) * 292, Math.sin(a) * 292); c.lineTo(Math.cos(a) * (big ? 254 : 274), Math.sin(a) * (big ? 254 : 274)); c.stroke(); if (big) write(c, [String(i / 4)], Math.cos(a) * 212, Math.sin(a) * 212, 74, { color: i ? '#241810' : '#8a1c14' }); }
-    write(c, ['FEET', 'OF SEA'], 0, 178, 36, { color: '#241810' }); c.strokeStyle = '#24605a'; c.lineWidth = 6; for (let r = 0; r < 2; r++) { c.beginPath(); for (let i = -80; i <= 80; i += 4) c.lineTo(i, 116 + r * 16 + Math.sin(i * 0.14) * 6); c.stroke(); }
+    write(c, ['FEET', 'OF SEA'], 0, 172, 34, { color: '#241810' }); c.strokeStyle = '#24605a'; c.lineWidth = 6; for (let r = 0; r < 2; r++) { c.beginPath(); for (let i = -80; i <= 80; i += 4) c.lineTo(i, 96 + r * 15 + Math.sin(i * 0.14) * 6); c.stroke(); }
   }) })); face.position.z = 0.0125; root.add(face);
   const wheel = new THREE.Group(); root.add(wheel);
   const k = new Kit(), R = 0.36;

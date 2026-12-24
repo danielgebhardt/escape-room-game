@@ -98,7 +98,7 @@ class Kitchen extends Place {
   // ---------------------------------------------------------------- light
   private wanted(): Record<LightName, number> {
     const k = this.k, dry = k.served;
-    return { sea: 330, lamp: 26, lampUp: 2.2, north: 4.2, south: 5, bay: 3.4, stairs: 9, fire: k.fire ? 9 : 0, bell: k.candle && !k.melted ? 1.6 : 0, candles: dry ? 9 : 0, beacon: k.docked ? 1.1 : 0, carry: this.view.spot.free ? 1.3 : 2.1 - this.view.held * 0.8 };
+    return { sea: 330, lamp: 26, lampUp: 2.2, north: 6, south: 5, bay: 3.4, stairs: 9, fire: k.fire ? 9 : 0, bell: k.candle && !k.melted ? 1.6 : 0, candles: dry ? 9 : 0, cellar: 1.1, beacon: k.docked ? 1.1 : 0, carry: this.view.spot.free ? 1.3 : 2.1 - this.view.held * 0.8 };
   }
   private lights(dt: number) {
     const w = this.wanted(), L = this.r.lights, t = TIME.value; let far = false;
@@ -125,7 +125,7 @@ class Kitchen extends Place {
     const up = Math.max(SHAFT.floor + 0.24, l - 0.07) + bob(2, 0.005), y = lerp(up, DOWN, this.bell); r.west.bell.position.y = y; r.west.bell.rotation.set(bob(4, 0.015), 0, bob(5, 0.015));
     const top = y + BELL.h + 0.14; r.west.rope.scale.set(1, Math.max(0.05, 3.3 - top), 1); r.west.rope.position.y = top;
     // the jar
-    const j = r.west.jar; j.position.set(JAR.x + this.jar * 0.02, lerp(JAR.y, Math.max(JAR.y, l - 0.035 + bob(7)), ease.in(this.jar) * 0.3 + this.jar * 0.7), JAR.z + this.jar * 0.06); j.rotation.set(this.jar * (0.28 + bob(8, 0.05)), this.jar * t * 0.2, this.jar * 0.2);
+    const j = r.west.jar; j.position.set(JAR.x + this.jar * 0.1, lerp(JAR.y, Math.max(JAR.y, l - 0.035 + bob(7)), ease.in(this.jar) * 0.3 + this.jar * 0.7), JAR.z + this.jar * 0.04); j.rotation.set(this.jar * (0.28 + bob(8, 0.05)), this.jar * t * 0.2, this.jar * 0.2);
     // the pot
     const over = this.pot.x > RANGE.x - RANGE.w / 2 - POT.r, stand = over ? RANGE.top + 0.012 : POT.stand, float = l - POT.draft + bob(3, 0.005), py = k.bar || k.full ? stand : Math.max(stand, float), p = r.range.pot, afloat = py > stand + 0.004;
     p.position.set(this.pot.x, py, POT.z); p.rotation.set(afloat ? bob(9, 0.012) : 0, 0, afloat ? bob(10, 0.012) : 0);
@@ -136,7 +136,7 @@ class Kitchen extends Place {
     if (!k.full && l > py && l < py + POT.h) h0.set(this.pot.x, POT.z, -POT.r + 0.008, POT.r - 0.008); else h0.set(0, 0, 0, 0);
     if (l > y && l < y + BELL.h) h1.set(BELL.x, SHAFT.z, -BELL.r, BELL.r); else h1.set(0, 0, 0, 0);
     // the cat's dish goes where it likes
-    const d = r.south.dish; d.position.set(1.35 + Math.sin(t * 0.11 + 1) * 0.28 * Math.min(1, Math.max(0, l) * 2), Math.max(0.03, l + 0.004 + bob(6)), 1.28 + Math.sin(t * 0.083) * 0.24); d.rotation.set(bob(11, 0.03), t * 0.06, bob(12, 0.03));
+    const d = r.south.dish; d.position.set(2.62 + Math.sin(t * 0.11 + 1) * 0.16 * Math.min(1, Math.max(0, l) * 2), Math.max(0.03, l + 0.004 + bob(6)), -0.4 + Math.sin(t * 0.083) * 0.14); d.rotation.set(bob(11, 0.03), t * 0.06, bob(12, 0.03));
     if (this.pump || afloat !== !!p.userData.afloat) { p.userData.afloat = afloat; this.stir(); }
     if (!this.sailing) this.boat();
   }
@@ -567,7 +567,7 @@ class Kitchen extends Place {
     a('stairs', [1.15, 2.25, 0.35], [STAIRS.x, 1.12, D / 2], 'stairs');
     this.area('drain', [0.6, 0.1, 0.6], [DRAIN.x, 0.0, DRAIN.z], this.calm((i) => { if (i) return this.wrong(i); if (this.k.served) void this.walk('drain'); else this.say('There is a drain in the floor, under all that water. It seems to have given up.'); }));
     this.touch.add('dish', this.r.south.dish, [0.3, 0.14, 0.3], [0, 0.01, 0], { at: ['hub', 'case', 'corner'], tap: (i) => (i ? this.wrong(i) : void this.look('k_dish')) });
-    this.area('lamps', [0.4, 0.7, 0.4], [0.5, 2.8, -0.72], () => void this.look('k_lamps')); this.area('lampn', [0.3, 0.4, 0.3], [0.33, 2.1, -2.85], () => void this.look('k_lamps')); this.area('lamps2', [0.3, 0.4, 0.3], [-1.35, 2.1, 2.85], () => void this.look('k_lamps'));
+    this.area('lamps', [0.4, 0.7, 0.4], [0.5, 2.8, -0.72], () => void this.look('k_lamps')); this.area('lampn', [0.3, 0.4, 0.3], [1.84, 2.3, -2.85], () => void this.look('k_lamps')); this.area('lamps2', [0.3, 0.4, 0.3], [-1.35, 2.1, 2.85], () => void this.look('k_lamps'));
   }
   private async readRecipe(i: Item | null = null) { if (i) return this.wrong(i); const first = this.look('k_recipe', true); await this.ui.paper(RECIPE); if (first) this.say('Three herbs, one pot and one fire, and all of them are inconvenienced by the sea.'); }
 

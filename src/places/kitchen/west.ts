@@ -11,7 +11,7 @@ import type { Stuff } from './stuff.ts';
 export const BELL = { r: 0.215, h: 0.4, x: -W / 2 - 0.33 };
 /** where the bell comes to rest in the cellar, and the shelf with the jar */
 export const DOWN = SHAFT.floor + 0.24;
-export const JAR = { x: BELL.x + 0.02, y: SHAFT.floor + 0.2, z: SHAFT.z + 0.02 };
+export const JAR = { x: -W / 2 - SHAFT.d + 0.085, y: SHAFT.floor + 0.92, z: SHAFT.z + 0.06 };
 
 /** the key of the cupboard on its cork; about 9 cm long */
 export function corkKey(m: Mats) {
@@ -53,7 +53,8 @@ export function buildWest(m: Mats, t: Stuff) {
   k.lathe(m.brass, [[0, 0.04], [r + 0.03, 0.04], null, [r + 0.03, 0.06], [r + 0.012, 0.075], [r + 0.01, 0.13], [r - 0.002, 0.13], [r - 0.002, 0.08], [0, 0.08]], [tx, 0, tz], { seg: 36 }); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; k.add(m.black, new THREE.CircleGeometry(0.008, 12), { at: [tx + Math.sin(a) * (r + 0.0118), 0.1, tz + Math.cos(a) * (r + 0.0118)], rot: [0, a, 0], cast: false }); }
   for (const y of [0.45, 1.25]) { k.add(m.brass, torus(r + 0.004, 0.006, 36, 8), { at: [tx, y, tz], rot: [Math.PI / 2, 0, 0] }); k.box(m.brass, [0.1, 0.02, 0.03], [X + 0.045, y, tz]); }
   k.add(m.brass, torus(r + 0.003, 0.0045, 36, 8), { at: [tx, top - 0.004, tz], rot: [Math.PI / 2, 0, 0] });
-  const cork = corkKey(m); cork.scale.setScalar(1.35); root.add(cork);
+  for (const s of [-1, 1]) k.add(m.brass, limbs([tx, 0.06, tz + s * (r + 0.008)], [tx, top, tz + s * (r + 0.008)], 0.0045, 0.0045, 8));
+  const cork = corkKey(m); cork.scale.setScalar(2); root.add(cork);
 
   // ---- the shaft
   const { z: hz, w, top: ht, d, floor } = SHAFT;
@@ -67,7 +68,7 @@ export function buildWest(m: Mats, t: Stuff) {
     k.add(m.brass, frame(w, ht * 2, [[0, -0.02], [0, 0.02], [0.012, 0.028], [0.05, 0.026], [0.062, 0.014], [0.066, 0]], true), { at: [0, 0, 0] });
     for (const s of [-1, 1]) k.box(m.iron, [0.02, 3.4 - floor - 0.1, 0.02], [s * (w / 2 - 0.02), (3.4 + floor) / 2, -d / 2]);
     // the shelf in the cellar
-    k.box(m.stone, [0.34, 0.06, 0.2], [0, JAR.y - 0.12, -d + 0.13], { bevel: 0.008 });
+    k.box(m.stone, [0.4, 0.05, 0.16], [0, JAR.y - 0.115, -d + 0.08], { bevel: 0.008 });
   });
   // the bell
   const bell = new THREE.Group(); bell.position.set(BELL.x, 1, hz);
@@ -83,7 +84,7 @@ export function buildWest(m: Mats, t: Stuff) {
   root.add(bell); const rope = piece(m.plain(0x8a7450, 0.95), cyl(0.009, 1, 8), { at: [0, 0.5, 0] }); rope.position.set(BELL.x, 0, hz); root.add(rope);
   // the jar in its wax
   const jar = jarModel(m); jar.scale.setScalar(1.5); root.add(jar);
-  const wax = piece(m.plain(0x9c1c16, 0.35), sculpt((x, y, z) => { const q = Math.hypot(x, z); return Math.max(Math.abs(y) - 0.022 - 0.008 * Math.sin(x * 60) * Math.cos(z * 50), q - 0.066 - 0.012 * Math.sin(Math.atan2(z, x) * 5)) * 0.7; }, [-0.095, -0.04, -0.095], [0.095, 0.045, 0.095], 0.008), {}); wax.position.set(JAR.x, JAR.y - 0.07, JAR.z); root.add(wax);
+  const wax = piece(m.plain(0x9c1c16, 0.35), sculpt((x, y, z) => { const q = Math.hypot(x, z); return Math.max(Math.abs(y) - 0.022 - 0.008 * Math.sin(x * 60) * Math.cos(z * 50), q - 0.066 - 0.012 * Math.sin(Math.atan2(z, x) * 5)) * 0.7; }, [-0.095, -0.04, -0.095], [0.095, 0.045, 0.095], 0.008), { scale: [0.85, 1, 1.15] }); wax.position.set(JAR.x, JAR.y - 0.07, JAR.z); root.add(wax);
   root.add(k.build());
   return { root, cork, bell, flame, glow, fish, rope, jar, wax };
 }
