@@ -7,8 +7,8 @@ export interface Table {
   bust: number;
   candles: boolean[];
 }
-export const START: Table = { clock: 7 * 60 + 25, globe: 205, bust: 0, candles: [false, false, false, false, false] };
-export const PAINTED: Table = { clock: 4 * 60 + 10, globe: 40, bust: 135, candles: [true, false, true, true, false] };
+export const START: Table = { clock: 7 * 60 + 25, globe: 205, bust: 180, candles: [false, false, false, false, false] };
+export const PAINTED: Table = { clock: 4 * 60 + 10, globe: 20, bust: 45, candles: [true, false, true, true, false] };
 
 export const turnOff = (a: number, b: number) => Math.abs(((((a - b) % 360) + 540) % 360) - 180);
 export const THINGS = ['clock', 'globe', 'bust', 'candles'] as const;
