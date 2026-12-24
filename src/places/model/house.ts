@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../../gfx/draw.ts';
-import { ball, box, cyl, frame, Kit, limbs, shape, slab, torus, tube, type V3 } from '../../gfx/geo.ts';
+import { ball, cyl, frame, Kit, limbs, shape, slab, torus, tube, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import type { Nook } from '../../puzzles/inch.ts';
-import { ATTIC, DISH, down, FRONT, HALF, HOLE, polar, R, ROOMS, TABLE, type Box } from './plan.ts';
+import { DISH, down, FRONT, HALF, HOLE, polar, R, ROOMS, TABLE, type Box } from './plan.ts';
 
 const Z = ROOMS.hall.at[2], BASE = 0.7, TOP = 1.216, FLOOR = ROOMS.hall.at[1];
 /** where Inch sits in each room, and where a doll's lamp stands */
@@ -141,4 +141,3 @@ export function toy(list: THREE.Object3D[]): THREE.Mesh {
   }); }
   const me = new THREE.Mesh(mergeGeometries(gs), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })); me.receiveShadow = true; return me;
 }
-void ATTIC; void box;

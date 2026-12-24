@@ -1,8 +1,8 @@
 /** The round room itself: floor with the ring of stars, a wall that runs in a circle, windows, the door, and a roof on a hinge. */
 import * as THREE from 'three';
-import { canvasTexture, card, FELL, paperGround, write } from '../../gfx/draw.ts';
+import { canvasTexture, card, FELL, write } from '../../gfx/draw.ts';
 import { LIGHTNING, TIME } from '../../gfx/fx.ts';
-import { box, cyl, frame, Kit, limbs, rnd, slab, torus, tube, type P2, type V3 } from '../../gfx/geo.ts';
+import { cyl, frame, Kit, limbs, rnd, slab, torus, tube, type P2, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { STARS } from '../../puzzles/watchers.ts';
 import { CUPBOARD, CUT, DOOR, H, HOLE, hourAt, inward, PLAN, polar, PORTHOLE, POST, R, rad, RING, SHELF, TUBE, WINDOW } from './plan.ts';
@@ -244,4 +244,3 @@ function planPicture() {
     x.save(); x.translate(806, 634); x.rotate(-0.05); write(x, ['See also: Inch,', 'who is not to scale.'], 0, 0, 34, { color: '#f0e2a0', italic: true }); x.restore();
   });
 }
-void paperGround; void box;

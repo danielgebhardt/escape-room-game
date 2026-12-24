@@ -50,7 +50,7 @@ export function buildMouse(m: Mats, sits: boolean, key: THREE.Object3D): Mouse {
   // a ribbon round her neck with the key on it
   const ny = sits ? 0.462 : 0.2, nz = sits ? 0.055 : 0.235;
   k.add(m.plain(0x9a1f22, 0.6), torus(sits ? 0.128 : 0.112, 0.011, 40, 8), { at: [0, ny, nz], rot: sits ? [Math.PI / 2 + 0.28, 0, 0] : [0.25, 0, 0] });
-  key.position.set(0, sits ? 0.375 : 0.045, sits ? 0.2 : 0.265); key.rotation.set(sits ? -0.12 : 0.1, 0, 0.12); g.add(key);
+  key.position.set(sits ? 0.03 : 0, sits ? 0.405 : 0.045, sits ? 0.285 : 0.265); key.rotation.set(0.1, 0, sits ? 0.2 : 0.12); if (sits) key.scale.setScalar(1.7); g.add(key);
   g.add(k.build());
   return { g, key, eyes, ears, tail };
 }
@@ -58,7 +58,7 @@ export const forget = () => { fur = null; };
 
 /** A gloved right hand reaching down, its first finger pointing along -y. Seven feet long. At the wrist, between glove and sleeve, there is a gap. */
 export function buildHand(m: Mats) {
-  const g = new THREE.Group(), glove = m.leather.clone(); glove.color.set(0xb0a498); glove.userData.tile = 1;
+  const g = new THREE.Group(), glove = m.leather.clone(); glove.map = null; glove.color.set(0x6c7178); glove.roughnessMap = null; glove.metalnessMap = null; glove.metalness = 0; glove.roughness = 0.9; glove.normalScale.setScalar(0.22); glove.userData.tile = 1;
   // in inches of a hand, then made twelve times as large
   const f: Sdf = melt(0.012, slabbox([0, 0, 0], [0.042, 0.048, 0.017], 0.016), limb([-0.03, -0.04, 0], [-0.034, -0.085, 0.004], 0.0115, 0.0105), limb([-0.034, -0.085, 0.004], [-0.034, -0.125, 0.002], 0.0105, 0.0088),
     limb([-0.008, -0.044, 0.002], [-0.008, -0.074, 0.02], 0.0118, 0.011), limb([-0.008, -0.074, 0.02], [-0.008, -0.05, 0.038], 0.011, 0.0095), limb([0.013, -0.042, 0.002], [0.013, -0.07, 0.02], 0.0112, 0.0105), limb([0.013, -0.07, 0.02], [0.013, -0.046, 0.036], 0.0105, 0.009),

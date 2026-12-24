@@ -15,7 +15,7 @@ import type { Item, State } from '../../story/state.ts';
 import { buildScene, byWall, CUPBOARD, EYE, ROOF, SWING, type Scene, type Twin } from './build.ts';
 import { forget } from './creature.ts';
 import { SEAT, STAND, way } from './house.ts';
-import { ATTIC, BENCH, BOUNDS, DISH, DOOR, EYEBOX, H, HALF, HOLE, hourAt, inward, KEYWALL, LAMP as LAMPAT, PLAN, polar, POST, R, rad, RING, ROOMS, S, SHELF, SPOTS, TABLE, TUBE, V, WARDROBE, WINDOW, FRONT } from './plan.ts';
+import { ATTIC, BENCH, BOUNDS, DISH, DOOR, EYEBOX, H, HALF, HOLE, hourAt, inward, KEYWALL, LAMP as LAMPAT, PLAN, polar, POST, R, ROOMS, S, SHELF, SPOTS, TABLE, TUBE, V, WARDROBE, WINDOW, FRONT } from './plan.ts';
 
 type Lamped = Exclude<Nook, 'attic'>;
 const ROOMSPOT: Record<Lamped, string> = { kitchen: 'kitchen', receiving: 'receiving', hall: 'smallhall', conservatory: 'conservatory' };
@@ -51,7 +51,7 @@ class ModelRoom extends Place {
     this.s = s; const q = s.model, r = this.r;
     r.house.leaves.forEach((l) => (l.rotation.y = q.wound ? (l.name === 'left' ? -2.5 : 2.5) : 0));
     r.shell.shut.rotation.y = q.wound ? Math.PI : 0; r.roof.set((o) => (o.rotation.x = q.wound ? ROOF : 0)); this.winder.visible = false;
-    this.e.scene.background = q.wound ? r.above.texture : new THREE.Color(0x000000);
+    this.e.scene.background = q.wound ? r.above : new THREE.Color(0x000000);
     this.shove(q.moved ? 1 : 0); this.doors(r.wardrobe, s.said.includes('mgloves') && q.moved ? 1 : 0); this.doors(r.cupboard, q.cup === 2 ? 1 : 0);
     this.lids(q.eye ? 1 : 0); r.hand.visible = false; this.running = false;
     this.arrange();
@@ -98,7 +98,7 @@ class ModelRoom extends Place {
       r.runner.key.visible = true;
     }
     r.inch.set((o) => { o.visible = q.dined; o.position.set(...this.dish(-0.33)); o.rotation.y = inward(HOLE.deg)[1]; const k = o.getObjectByName('key'); if (k) k.visible = q.tiny === 0 && !q.key; });
-    r.eater.eyes.emissiveIntensity = dark(q) ? 1.1 : 0.05;
+    r.eater.eyes.emissiveIntensity = dark(q) ? 0.55 : 0.03;
   }
   /** what all five look at once they are content */
   private get focusOn(): V3 | null { return this.q.eye ? EYEBOX : null; }
@@ -127,7 +127,7 @@ class ModelRoom extends Place {
     if (this.castNow) { this.r.shadows(); this.castNow = false; }
     if (!this.view.moving || !this.playing) {
       if (this.skyDue > 0 && (this.skyDue -= dt) <= 0) { this.r.lookUp([this.hand.at]); this.castNow = true; this.envDue = Math.max(this.envDue, 0.02); }
-      else if (this.envDue > 0 && (this.envDue -= dt) <= 0) this.r.reflect([this.hand.at], 1);
+      else if (this.envDue > 0 && (this.envDue -= dt) <= 0) this.r.reflect([this.hand.at]);
     }
     return this.running || this.glowing;
   }
@@ -135,7 +135,7 @@ class ModelRoom extends Place {
   private want(): Record<LightName, number> {
     const q = this.q, d = dark(q), at = this.view.spot.id;
     const close = ['attic', 'table', 'kitchen', 'receiving', 'smallhall', 'conservatory'].includes(at);
-    return { moon: 330, lamp: d ? 0 : 46, model: d ? 3.5 : 15, near: d ? 0 : 8, fill: d ? 2.6 : 9, mini: d ? 0 : 0.05, carry: (d ? 0.9 : close ? 0.3 : 0.9) - this.view.held * 0.2, doll0: q.lamps[0] ? 1.6 : 0, doll1: q.lamps[1] ? 1.6 : 0 };
+    return { moon: 330, lamp: d ? 0 : 46, model: d ? 5 : 15, near: d ? 0 : 8, fill: d ? 4.6 : 9, mini: d ? 0 : 0.05, carry: (d ? (at === 'inch' ? 2.4 : 1.3) : close ? 0.3 : at === 'cupboard' ? 2.2 : 0.9) - this.view.held * 0.2, doll0: q.lamps[0] ? 1.6 : 0, doll1: q.lamps[1] ? 1.6 : 0 };
   }
   private lights(dt: number) {
     const w = this.want(), L = this.r.lights as unknown as Record<string, THREE.Light>, t = TIME.value; let far = false;
@@ -177,7 +177,7 @@ class ModelRoom extends Place {
     wd(WARDROBE.from, () => !q().moved, 'wardrobe0'); wd(WARDROBE.to, () => q().moved, 'wardrobe1');
     this.area('cupboard', [0.8, 0.95, 0.3], polar(CUPBOARD.deg, R - 0.1, CUPBOARD.y), (i) => { if (i && i !== 'cupkey') this.ui.select(null); void this.walk('cupboard').then(() => { if (q().cup < 2 && !i) this.say('A cupboard in the wall, where the wardrobe used to stand. It has two small doors, and it is locked.'); }); }, () => q().moved, inward(CUPBOARD.deg));
     a('plan', [0.95, 0.75, 0.12], polar(PLAN.deg, R - 0.03, PLAN.y), 'plan', 'mplan', inward(PLAN.deg));
-    this.area('lamp', [0.42, 2.45, 0.42], [LAMPAT[0], 1.22, LAMPAT[2]], () => { this.ui.select(null); void this.walk('lamp', 'mlamp').then(() => { if (dark(q())) this.say('The bucket is over the lamp. It makes a very good snuffer.'); }); });
+    for (const [id, w, h, y] of [['lamp', 0.22, 1.9, 0.95], ['lamptop', 0.42, 0.55, 2.17]] as const) this.area(id, [w, h, w], [LAMPAT[0], y, LAMPAT[2]], () => { this.ui.select(null); void this.walk('lamp', 'mlamp').then(() => { if (dark(q())) this.say('The bucket is over the lamp. It makes a very good snuffer.'); }); });
     // the north-east
     a('bigkey', [0.7, 1.45, 0.3], polar(KEYWALL.deg, R - 0.1, KEYWALL.y - 0.42), 'key', 'mkeybig', inward(KEYWALL.deg), () => q().cup === 0);
     a('bigkey2', [0.7, 1.45, 0.3], polar(KEYWALL.deg, R - 0.1, KEYWALL.y - 0.42), 'key', undefined, inward(KEYWALL.deg), () => q().cup > 0);
@@ -230,7 +230,7 @@ class ModelRoom extends Place {
       const w = this.winder, p = r.house.shaft.position; w.visible = true; w.scale.setScalar(0.95); w.rotation.set(Math.PI / 2, 0, 0);
       await tween(0.6, (k) => { w.position.set(p.x, p.y, p.z + 0.17 - k * 0.09); });
       sfx.wind(); await tween(1.3, (k) => { w.rotation.set(Math.PI / 2, k * Math.PI * 3, 0); r.house.shaft.rotation.z = -k * Math.PI * 3; });
-      q.wound = true; this.keep(); r.lookUp([this.hand.at]); this.e.scene.background = r.above.texture; this.castNow = true;
+      q.wound = true; this.keep(); r.lookUp([this.hand.at]); this.e.scene.background = r.above; this.castNow = true;
       await tween(0.4, (k) => { w.position.z = p.z + 0.08 + k * 0.12; }); w.visible = false;
       sfx.whirr(); loop('works', 0.05); void sfx.creak();
       await tween(2.2, (k) => { r.house.leaves.forEach((l) => (l.rotation.y = (l.name === 'left' ? -2.5 : 2.5) * k)); r.shell.shut.rotation.y = Math.PI * k; this.castNow = true; });
@@ -252,8 +252,10 @@ class ModelRoom extends Place {
     const q = () => this.q;
     for (const h of STARS) {
       const p = hourAt(h);
-      this.inAttic(`star${h}`, [0.6, 0.12, 0.6], [p[0], 0.05, p[2]], (i) => this.star(h, i));
-      this.inAttic(`on${h}`, [0.44, 1.25, 0.44], [p[0], 0.62, p[2]], (i) => this.star(h, i), { on: () => { const o = on(q(), h); return isFigure(o) && !(o === 'dancer' && q().small); }, drag: () => this.dragFrom(h) });
+      const star = this.inAttic(`star${h}`, [0.6, 0.12, 0.6], [p[0], 0.05, p[2]], (i) => this.star(h, i));
+      // with something to set down, an empty star wins over whoever stands in front of it
+      Object.defineProperty(star, 'first', { get: () => { const i = this.ui.selected; return !!i && !on(q(), h) && (isFigure(i) || i === 'tinydancer' || i === 'thimble' || i === 'tinykey'); } });
+      this.inAttic(`on${h}`, [0.36, 1.2, 0.36], [p[0], 0.62, p[2]], (i) => this.star(h, i), { on: () => { const o = on(q(), h); return isFigure(o) && !(o === 'dancer' && q().small); }, drag: () => this.dragFrom(h) });
       this.inAttic(`thing${h}`, [0.5, 0.42, 0.5], [p[0], 0.2, p[2]], (i) => this.star(h, i), { on: () => { const o = on(q(), h); return o === 'thimble' || o === 'key' || (o === 'dancer' && q().small); }, drag: () => this.dragFrom(h) });
     }
     const wd = (d: number, id: string, o: () => boolean) => this.inAttic(id, [1.1, 2.1, 0.6], polar(d, WARDROBE.r, 1.05), (i) => { if (i) return this.wrong(i); void this.push(); }, { on: o, rot: inward(d) });
@@ -362,7 +364,7 @@ class ModelRoom extends Place {
     if (q.moved) { this.say('I have moved it once. I am not going to do that again. I know now who does it.'); return; }
     await this.act(async () => {
       sfx.tap(); await tween(0.25, (k) => { this.r.wardrobe.small.position.y = Math.sin(k * Math.PI) * 0.03; });
-      sfx.thunder(0.8); const back = await this.view.glance(V(polar(279, 2.7, 1.45)), 78, 0.9);
+      sfx.thunder(0.8); const back = await this.view.glance(V(polar(this.e.camera.aspect < 1 ? 272 : 279, 2.7, 2.3)), 82, 0.9);
       const h = r.hand, d0 = WARDROBE.from, mid = (d: number) => { const e = polar(d - 11.5, WARDROBE.r + 0.05); h.position.set(e[0], 0, e[2]); h.rotation.set(0, inward(d)[1] + Math.PI / 2, 0); };
       h.visible = true; mid(d0 - 5);
       await tween(1.5, (k) => { h.position.y = lerp(9.5, 2.75, k); this.castNow = true; }, ease.out);
@@ -522,7 +524,7 @@ class ModelRoom extends Place {
     see('i:dish', [0.66, 0.16, 0.66], [DISH[0], 0.07, DISH[2]], ['inch'], (i) => { if (i === 'inchcheese') { this.ui.select(null); this.say('One crumb, on a dish two feet across. She would think that I was being funny.'); } else if (i) this.wrong(i); else if (q().cheese) this.say(q().dined ? 'There is not going to be any left.' : 'A piece of cheese as big as my head, and nobody eating it.'); else this.look('mdish'); });
     see('i:inch', [0.62, 0.8, 0.62], this.high(this.dish(-0.33), 0.42), ['inch'], (i) => { if (i) return this.wrong(i); this.look('minch', true); this.say('Inch is having dinner. I am being very polite, and standing quite close to a wall.'); }, { on: () => q().dined, rot: inward(HOLE.deg) });
     const kp = this.dish(-0.33), kd = inward(HOLE.deg)[1];
-    see('i:key', [0.17, 0.2, 0.17], [kp[0] + Math.sin(kd) * 0.22, 0.375, kp[2] + Math.cos(kd) * 0.22], ['inch'], () => void this.takeKey(), { on: () => q().dined && !q().tiny && !q().key, first: true });
+    see('i:key', [0.17, 0.2, 0.17], [kp[0] + Math.sin(kd) * 0.22, 0.39, kp[2] + Math.cos(kd) * 0.22], ['inch'], () => void this.takeKey(), { on: () => q().dined && !q().tiny && !q().key, first: true });
     // the bench
     const b = (x: number, z: number, y: number): V3 => { const a = inward(BENCH.deg)[1], o = polar(BENCH.deg, BENCH.r); return [o[0] + x * Math.cos(a) + z * Math.sin(a), y, o[2] - x * Math.sin(a) + z * Math.cos(a)]; };
     see('b:bench', [1.45, 0.5, 0.66], b(0, 0, 0.92), ['bench'], lots('mbench'), { rot: inward(BENCH.deg) });
@@ -558,4 +560,3 @@ export async function open(house: House, step: (k: number) => Promise<void>): Pr
   await step(0.92);
   return new ModelRoom(house, r);
 }
-void RING; void rad;

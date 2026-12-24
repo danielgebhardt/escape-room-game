@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Engine } from '../../core/engine.ts';
 import { dust, Flame, halo } from '../../gfx/fx.ts';
 import { box, cyl, Kit, limbs, piece, torus, tube, type V3 } from '../../gfx/geo.ts';
-import { pointLight, roomLight, spotLight } from '../../gfx/light.ts';
+import { pointLight, spotLight } from '../../gfx/light.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { FIGURES, type Figure } from '../../puzzles/watchers.ts';
 import { buildWatcher, EYE, type Watcher } from '../../things/audience.ts';
@@ -12,6 +12,7 @@ import { buildHand, buildMouse } from './creature.ts';
 import { buildBench, buildCarrier, buildCupboardDoors, buildDish, buildLamp, buildTable, buildTin, buildWardrobe } from './furniture.ts';
 import { buildHouse, toy } from './house.ts';
 import { ATTIC, CUPBOARD, FRONT, H, inward, KEYWALL, LAMP, polar, POST, R, rad, ROOMS, S, TABLE, WARDROBE } from './plan.ts';
+import { probes } from './probe.ts';
 import { buildShell } from './shell.ts';
 
 /** One thing in two sizes: `big` in the room, `small` in the attic of the model. Both are always in the same place. */
@@ -67,12 +68,12 @@ export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promis
   const B = beams(), figures = {} as Record<Figure, Twin & { w: Watcher; beam: Twin; pool: Twin }>;
   for (const f of FIGURES) { const w = buildWatcher(m, f); figures[f] = Object.assign(twin(w.g), { w, beam: twin(B.beam(), B.beam()), pool: twin(B.pool(), B.pool()) }); await step(0.65); }
   const thimble = twin(buildThimble(m)), cheese = twin(buildCheese(m));
-  const lying = twin(buildStairKey(m)), glint = halo([0, 0.03, 0], 0.5, 0xffd890, 0.35); lying.big.add(glint); const glint2 = glint.clone(); glint2.scale.setScalar(0.26); glint2.position.set(0, 0, 0.02);
+  const lying = twin(buildStairKey(m)), glint = halo([0, 0.03, 0], 0.5, 0xffd890, 0.35); lying.big.add(glint); const glint2 = glint.clone(); glint2.scale.setScalar(0.26); glint2.position.set(0, 0, -0.01);
   await step(0.72);
   // ---- Inch, three times: running about in the model, and at dinner in both sizes
   const runner = buildMouse(m, false, buildStairKey(m)); runner.g.scale.setScalar(S); scene.add(runner.g);
   await step(0.78);
-  const eater = buildMouse(m, true, buildStairKey(m)); eater.key.name = 'key'; eater.key.add(glint2); const inch = twin(eater.g);
+  const eater = buildMouse(m, true, buildStairKey(m)); eater.key.name = 'key'; const lit = new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 0.4, metalness: 0.2, emissive: 0x9aa4b8, emissiveIntensity: 0.22 }); eater.key.traverse((o) => { if (o instanceof THREE.Mesh) o.material = lit; }); eater.key.add(glint2); const inch = twin(eater.g);
   const hand = buildHand(m); hand.visible = false; scene.add(hand);
   await step(0.84);
   const lamps = [0, 1].map(() => { const o = buildDollLamp(m); o.add(halo([0, 0.011, 0], 0.13, 0xffb050, 0.5)); scene.add(o); return o; });
@@ -82,8 +83,6 @@ export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promis
   scene.add(dust(110, [-2.4, 0.2, -2.2], [2.4, 2.6, 2.2]));
 
   // ---------------------------------------------------------------- light
-  // glass a little less than clear: a perfect mirror beside a flame would outshine everything in the pictures taken of the room
-  const pane = m.glass.clone(); pane.roughness = 0.24; scene.traverse((o) => { const x = o as THREE.Mesh; if (x.material === m.glass) x.material = pane; });
   const Q = e.tier.shadow, spot = (c: number, at: V3, to: V3, a: number, pen: number, size: number, near: number, far: number) => spotLight(scene, c, at, to, a, pen, size, near, far);
   const L = {
     moon: spot(0x9fc0ee, [-1.5, 4.7, -8.2], [0.35, 0, 0.9], 0.12, 0.3, Q / 2, 4, 14),
@@ -100,20 +99,17 @@ export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promis
   scene.environmentIntensity = 1.2; const sky = new THREE.HemisphereLight(0x6f8cb8, 0x4a3420, 0.4); scene.add(sky); e.exposure = 1.5;
   /** puts the light of a doll's lamp before the room it stands in, so that it falls into no other */
   const shine = (i: number, room: keyof typeof ROOMS) => { const l = i ? L.doll1 : L.doll0, b = ROOMS[room]; l.position.set(b.at[0], b.at[1] + b.h * 0.75, FRONT + 0.34); l.target.position.set(b.at[0], b.at[1] + b.h * 0.42, b.at[2] - 0.05); l.angle = Math.atan((Math.min(b.w * 0.5, 0.17)) / 0.42); };
-  const throwback = roomLight(e, [0.1, 1.5, 0.6]);
-  // what is above the open roof: this same room, seen from the attic of the model
-  const above = new THREE.WebGLCubeRenderTarget(e.quality === 'low' ? 512 : 768, { type: THREE.HalfFloatType }), eye = new THREE.CubeCamera(0.05, 30, above);
-  // and above that one, once more: seen from so far below that it is only a ring of light
-  const further = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), eye2 = new THREE.CubeCamera(4.3, 30, further);
-  eye.position.set(0, 0.5, TABLE.z + 0.12); eye2.position.set(0, -4, 0);
+  const P = probes(e, e.quality === 'low' ? 512 : 768), reflect = (hide: THREE.Object3D[] = []) => P.reflect(hide, [0.1, 1.5, 0.6]);
   const hidden = [mini, table, house.body, house.shaft, ...house.leaves, runner.g, ...lamps, hand, lying.big, ...FIGURES.flatMap((f) => [figures[f].big, figures[f].beam.big, figures[f].pool.big])];
+  /** What is above the open roof: this same room, seen from the attic of the model; and above that one, once more, from so far below that it is only a ring of light. */
   const lookUp = (hide: THREE.Object3D[]) => {
-    const l = [...hidden, ...hide], v = l.map((o) => o.visible), old = scene.background, r = roof.big.rotation.x; l.forEach((o) => (o.visible = false)); roof.big.rotation.x = ROOF; scene.background = new THREE.Color(0x05070b);
-    eye2.update(e.renderer, scene); scene.background = further.texture; eye.update(e.renderer, scene); l.forEach((o, i) => (o.visible = v[i])); roof.big.rotation.x = r; scene.background = old;
+    const l = [...hidden, ...hide], v = l.map((o) => o.visible), old = scene.background, r = roof.big.rotation.x; l.forEach((o) => (o.visible = false)); roof.big.rotation.x = ROOF;
+    scene.background = new THREE.Color(0x05070b); scene.background = P.take('far', [0, -4, 0], 4.3); P.take('big', [0, 0.5, TABLE.z + 0.12], 0.05);
+    l.forEach((o, i) => (o.visible = v[i])); roof.big.rotation.x = r; scene.background = old;
   };
   const shadows = () => { for (const l of [L.moon, L.lamp, L.model]) l.shadow.needsUpdate = true; };
   const carryTo = (c: THREE.PerspectiveCamera) => { L.carry.position.set(0.22, 0.2, 0.05).applyQuaternion(c.quaternion).add(c.position); };
-  return { mini, shell, roof, house, bench, benches, tin, wardrobe, cupboard, dish, lamp, flames: [flame, flame2], glow, greatKey, ghost, figures, thimble, cheese, lying, glint, runner, eater, inch, hand, lamps, carrier, sheet, lights: L, sky, shine, reflect: throwback.reflect, above, lookUp, shadows, carryTo, dispose: () => { throwback.dispose(); above.dispose(); further.dispose(); } };
+  return { mini, shell, roof, house, bench, benches, tin, wardrobe, cupboard, dish, lamp, flames: [flame, flame2], glow, greatKey, ghost, figures, thimble, cheese, lying, glint, runner, eater, inch, hand, lamps, carrier, sheet, lights: L, sky, shine, reflect, above: P.above, lookUp, shadows, carryTo, dispose: P.dispose };
 }
 export type Scene = Awaited<ReturnType<typeof buildScene>>;
 export { CUPBOARD, EYE, H }; void limbs; void torus;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvasTexture, card, FELL, paperGround, write } from '../../gfx/draw.ts';
 import { Flame, halo } from '../../gfx/fx.ts';
-import { ball, box, cyl, frame, Kit, limbs, slab, torus, tube, type P2, type V3 } from '../../gfx/geo.ts';
+import { ball, cyl, frame, Kit, limbs, slab, torus, tube, type P2, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { BENCH, CUPBOARD, DISH, inward, LAMP, polar, R, TABLE } from './plan.ts';
 
@@ -125,4 +125,3 @@ export function buildTin(m: Mats) {
 }
 /** a rolled note in the firm's brass carrier */
 export function buildCarrier(m: Mats) { const k = new Kit(); k.add(m.brass, cyl(0.03, 0.02, 24), { at: [0, 0.05, 0] }); k.add(m.brass, cyl(0.03, 0.02, 24), { at: [0, -0.05, 0] }); k.add(m.glass, cyl(0.027, 0.1, 24), { cast: false }); k.add(m.paper, cyl(0.018, 0.085, 16)); k.add(m.redleather, torus(0.03, 0.005, 24, 6), { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0] }); return k.build(); }
-void box;
