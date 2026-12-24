@@ -106,9 +106,9 @@ export class Conservatory extends Place {
     await this.act(async () => {
       await this.walk(`door${y}`);
       const d = this.r.doors.doors[y]; sfx.key(); await wait(0.3); snd.chime(y);
-      void tween(0.9, (k) => { d.leaf.rotation.y = 0.75 * k; }, ease.in); await this.sheet(y, true, 0.85);
+      await Promise.all([tween(0.85, (k) => { d.leaf.rotation.y = 0.75 * k; }, ease.in), this.sheet(y, true, 0.85)]);
       this.turnTo(y); d.leaf.rotation.y = 0;
-      await this.view.go('hub', { time: 0.01, faceTo: new THREE.Vector3(-0.2, 1.3, -1) });
+      await this.view.go('hub', { time: 0.01 });
       this.lookLot(); await wait(0.1); await this.sheet(y, false, 0.8);
     });
     await this.settle();
@@ -122,6 +122,7 @@ export class Conservatory extends Place {
     if (!this.free || y === this.y) return;
     this.ui.select(null);
     await this.act(async () => {
+      this.ui.say('');
       if (this.view.spot.id === 'dome') { await this.down(); }
       this.look('cv-almanac', true); sfx.paper(); snd.chime(y); await this.sheet(y, true, 0.28); this.turnTo(y); await this.sheet(y, false, 0.4);
     });
@@ -149,7 +150,8 @@ export class Conservatory extends Place {
     const bed = (i: Item) => this.onBed(i), B = ['bed', 'lily'];
     this.put('bed', [1.9, 0.55, 1.9], [0, 0.27, 0], ['hub'], this.to('bed', 'cv-bed', bed));
     this.put('vineh', [0.6, 2.6, 0.6], [0, 1.9, 0], ['hub'], (i) => { if (!i && climbable(c().sown, c().pole, y())) void this.climb(); else this.to('bed', 'cv-bed', bed)(i); }, () => !!vine(c().sown, c().pole, y())?.up && y() - c().sown > 0);
-    this.put('earth', [1.55, 0.12, 1.55], [0, BED.earth - 0.02, 0], B, (i) => { if (i) bed(i); else this.look('cv-bed'); });
+    const soil: Tap = (i) => { if (i) bed(i); else this.look('cv-bed'); };
+    this.put('earth', [1.55, 0.12, 1.55], [0, BED.earth - 0.02, 0], B, soil); this.put('soil', [0.3, 0.13, 0.3], [-0.52, BED.earth - 0.02, -0.08], B, soil);
     this.put('middle', [0.36, 1.3, 0.36], [0, 0.95, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => (c().sown >= 0 && y() >= c().sown) || (c().pole >= 0 && y() >= c().pole));
     this.put('lily', [0.4, 1.2, 0.4], [LILY[0], 0.92, LILY[2]], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => { const l = lilyIn(c(), y()); return l === 'great' || l === 'flower'; });
     this.put('lilylow', [0.3, 0.34, 0.26], [LILY[0], 0.5, LILY[2] + 0.02], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => { const l = lilyIn(c(), y()); return !!l && l !== 'great' && l !== 'flower'; }, true);
@@ -181,7 +183,7 @@ export class Conservatory extends Place {
     this.at('acorn', 6, [0.46, 0.5, 0.44], [-0.86, 0.8, 0.42], ['acorn'], (i) => void this.onAcorn(i));
     this.at('tin', 6, [0.2, 0.16, 0.2], [-0.86, 0.68, 0.46], ['acorn'], (i) => { if (i) return void this.onAcorn(i); this.take(() => { c().caps = true; }, 'A tin of small brass caps, as cold as a key. There is writing in the lid.'); }, () => y() === 3 && c().acorn >= 0 && !c().caps, true);
     this.at('pots', 6, [0.72, 0.34, 0.4], [0.79, 0.15, 0.56], ['hub', 'lion'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id === 'hub') return this.to('lion', undefined)(null); if (y() < 1) this.look('cv-pots'); else this.say(['', 'Two clay pots, a twin pair. The full one has a lid of ice on it.', 'The pot that was full of water has burst. There is a pot of solid ice standing in the pieces. Its twin is perfectly well.', 'One pot in pieces, and one pot without a scratch.'][y()]); });
-    this.at('spouth', 6, [0.3, 1.1, 0.34], [0.57, 1.12, 0.2], ['lion'], this.to('spout', 'cv-pipe', (i) => void this.onSpout(i)));
+    this.at('spouth', 6, [0.3, 1.1, 0.34], [0.57, 1.12, 0.2], ['lion'], this.to('spout', 'cv-pipe', (i) => void this.onSpout(i)), undefined, true);
     this.at('pipeh', 6, [0.26, 1.5, 0.24], [0.66, 1.95, 0.12], ['hub'], this.to('spout', 'cv-pipe', (i) => void this.onSpout(i)));
     this.at('spout', 6, [0.3, 0.3, 0.3], [0.45, 0.8, 0.28], ['spout'], (i) => void this.onSpout(i), undefined, true);
     this.at('pipe', 6, [0.24, 1.2, 0.24], [0.66, 1.3, 0.12], ['spout'], (i) => { if (i) void this.onSpout(i); else this.look('cv-pipe'); });

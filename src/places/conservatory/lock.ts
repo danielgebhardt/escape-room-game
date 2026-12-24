@@ -34,7 +34,7 @@ export function buildLock(s: Skins, m: Mats, leafMat: THREE.Material, leafGeo: T
   k.box(s.iron, [0.62, 0.56, 0.05], [0, DOORY - 0.02, 0.08], { bevel: 0.02 }); k.add(s.brass, torus(DR + 0.02, 0.016, 64, 10), { at: [0, DOORY, 0.11] });
   const inside = new THREE.Mesh(new THREE.CircleGeometry(DR + 0.01, 40), new THREE.MeshStandardMaterial({ color: 0x120c08, roughness: 1 })); inside.position.set(0, DOORY, 0.107); root.add(inside);
   root.add(k.build());
-  const bulb = bulbModel(m); bulb.scale.setScalar(1.9); bulb.position.set(0, DOORY - 0.045, 0.145); const niche = new THREE.Group(); niche.add(bulb); niche.add(new Kit().add(m.velvet, ball(1, 20), { at: [0, DOORY - 0.13, 0.11], scale: [0.13, 0.04, 0.05] }).build()); root.add(niche);
+  const bulb = bulbModel(m); bulb.scale.setScalar(1.9); bulb.position.set(0, DOORY - 0.045, 0.145); const niche = new THREE.Group(); niche.add(bulb); niche.add(new Kit().add(m.velvet, ball(1, 20), { at: [0, DOORY - 0.128, 0.13], scale: [0.13, 0.04, 0.07] }).build()); root.add(niche);
   const name = card(canvasTexture(900, 190, (x, ww, h) => { paperGround(x, ww, h, '#d9b768', '#a67d36'); x.strokeStyle = '#3a240c'; x.lineWidth = 6; x.strokeRect(12, 12, ww - 24, h - 24); write(x, ['The Patient Lock'], ww / 2, 66, 74, { color: '#2a1806' }); write(x, ['It cannot be picked, only grown. Allow three winters.'], ww / 2, 134, 40, { italic: true, color: '#2a1806' }); }), 0.84, 0.177, { rough: 0.35, metal: 0.55 }); name.position.set(0, 0.2, 0.417); root.add(name);
   // the door itself, on a hinge at the left
   const leaf = new THREE.Group(); leaf.position.set(-DR - 0.01, DOORY, 0.125); root.add(leaf);

@@ -25,7 +25,7 @@ export const BED = { r: 0.98, inner: 0.8, rim: 0.44, earth: 0.37 };
 /** in the bed: the beans and the pole in the middle, the lily in front of them, the ember beside it */
 export const LILY: V3 = [-0.06, BED.earth, 0.47], EMBER: V3 = [0.42, BED.earth, 0.36], LABEL: V3 = [-0.4, BED.earth, 0.5];
 export const POLE = { top: 4.72, foot: 0.2 };
-export const HUB: V3 = [0.5, 1.6, 2.05];
+export const HUB: V3 = [0.92, 1.6, 2.02];
 /** heights of the tree's buds in the four winters, and how far apart its places are */
 export const LEVEL = [0.95, 1.3, 1.6, 1.84], UNIT = 0.088, TREEZ = 0.2;
 export const CAGE: V3 = [0.4, 4.18, 0.12];
@@ -33,7 +33,7 @@ export const HOOK: V3 = [-0.22, 4.86, 0.2];
 export const BENCH = { w: 1.62, d: 0.56, h: 0.86, z: 0.36 };
 
 export const SPOTS: Record<string, Spot> = Object.fromEntries(([
-  { id: 'hub', at: HUB, to: [0, 1.5, -1.5], fit: [3.6, 2.6], free: true },
+  { id: 'hub', at: HUB, to: [0.12, 1.5, -1.5], fit: [3.6, 2.6], free: true },
   { id: 'bed', at: [0, 1.76, 2.1], to: [0, 0.5, 0.32], fit: [1.85, 1.3], yaw: 16, pitch: 30, blur: 0.35 },
   { id: 'dial', at: [0, 0.98, 1.95], to: [0, 0.31, 1.13], fit: [0.5, 0.42], back: 'bed', yaw: 8, pitch: 10 },
   { id: 'lily', at: [0.02, 1.5, 1.95], to: [-0.04, 1.0, 0.44], fit: [1.35, 1.5], back: 'bed', yaw: 14, pitch: 16, blur: 0.4 },

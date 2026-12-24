@@ -74,7 +74,7 @@ export async function buildRoom(house: House, step: (k: number) => Promise<void>
     vines.show(v); lily.show(l); bed.pole.visible = c.pole >= 0 && y >= c.pole; bed.newLabel.visible = y === 0 && c.bulb === 2; bed.oldLabel.visible = y > 0;
     bed.ember.visible = hot; bed.snow.visible = y === 2 && c.plug >= 0 && !hot; bed.melt.visible = y === 2 && c.plug >= 0 && hot; bed.damp.visible = y === 1 && c.wet;
     bed.scorch.visible = y === 3 && c.chain;
-    if (hot || y === 0 || y === 2) { spark.position.set(0.42, 0.62, 0.42); spark.color.set(0xff7a30); spark.intensity = hot ? 1.4 : 0; } else { spark.position.set(0.25, 1.95, -2.1); spark.color.set(y === 1 ? 0x9ab8f0 : 0xa8d8c8); spark.intensity = y === 1 ? 0.9 : 1.5; }
+    if (hot || y === 0 || y === 2) { spark.position.set(0.42, 0.62, 0.42); spark.color.set(0xff7a30); spark.intensity = hot ? 1.4 : 0; } else { spark.position.set(0.1, 1.75, -1.7); spark.color.set(y === 1 ? 0x9ab8f0 : 0xa8d8c8); spark.intensity = y === 1 ? 1.4 : 4; }
     lily.pane.visible = !c.pane;
     // the lock
     const key = JSON.stringify(c.tree); if (key !== tree) { tree = key; lock.draw(c.tree); }

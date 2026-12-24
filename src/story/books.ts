@@ -8,4 +8,4 @@ import { RECEIVING } from './receiving.ts';
 
 export const BOOKS: Record<PlaceId, Book> = { receiving: RECEIVING, hall: HALL, kitchen: KITCHEN, conservatory: CONSERVATORY, model: MODEL };
 /** rooms that can be entered; the doors to the others stay shut */
-export const BUILT: readonly PlaceId[] = ['receiving', 'hall'];
+export const BUILT: readonly PlaceId[] = ['receiving', 'hall', 'conservatory'];
