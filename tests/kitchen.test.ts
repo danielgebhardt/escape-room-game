@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import * as gravy from '../src/puzzles/gravy.ts';
 import * as pans from '../src/puzzles/pans.ts';
 import * as seating from '../src/puzzles/seating.ts';
+import { HARBOR } from '../src/puzzles/gravy.ts';
+import { CALL } from '../src/puzzles/pans.ts';
+import { ANSWER, GUESTS } from '../src/puzzles/seating.ts';
+import { step } from '../src/story/hints.ts';
+import { freshKitchen, GUESTBOOK, HERBS, KITCHEN, KITCHEN_ITEMS, repairKitchen, STEPS, task, type KitchenState } from '../src/story/kitchen.ts';
+import { carried, fresh, type State } from '../src/story/state.ts';
 
 describe('the gravy boat', () => {
   const key = (b: gravy.Boat, l: number) => `${b.x},${b.h},${l}`;
@@ -64,5 +70,69 @@ describe('the supper', () => {
     expect(seating.seat(s, 'honor', 2)).toMatchObject({ honor: 2, bishop: 1 });
     expect(seating.seat(s, 'honor', 0)).toEqual(s);
     expect(seating.seat(s, 'trill', 1)).toMatchObject({ trill: 1, honor: -1 });
+  });
+});
+
+/** the kitchen from start to end, a step at a time, and the hint meant for the moment before it */
+const WALK: [string, (k: KitchenState) => void][] = [
+  ['k_cork', (k) => { k.tide = 5; k.boat = { x: 2, h: 5 }; k.cork = true; }],
+  ['k_cupboard', (k) => { k.cupboard = true; }],
+  ['k_shelf', (k) => { k.paper = true; k.cards = 'held'; k.lead = 'held'; }],
+  ['k_cards', (k) => { k.cards = 'laid'; }],
+  ['k_seats', (k) => { k.seats = { ...ANSWER }; }],
+  ['k_ladle', (k) => { k.ladle = 'held'; }],
+  ['k_boat', (k) => { k.docked = true; k.boat = { ...HARBOR }; }],
+  ['k_leaf', (k) => { k.leaf = true; }],
+  ['k_call', (k) => { k.rang = [...CALL]; k.called = true; }],
+  ['k_pepper', (k) => { k.pepper = true; }],
+  ['k_candle', (k) => { k.candle = true; }],
+  ['k_sink', (k) => { k.lead = 'hung'; k.melted = true; }],
+  ['k_thyme', (k) => { k.thyme = true; }],
+  ['k_pot', (k) => { k.pot = true; }],
+  ['k_fill', (k) => { k.bar = true; k.full = true; }],
+  ['k_herbs', (k) => { k.into = [...HERBS]; }],
+  ['k_give', (k) => { k.ladle = 'hand'; }],
+  ['k_fire', (k) => { k.tide = 1; k.fire = true; }],
+  ['k_wind', (k) => { k.cooked = true; }],
+  ['k_bowl', (k) => { k.soup = true; }],
+  ['k_serve', (k) => { k.served = true; k.tide = 0; k.fire = false; }],
+  ['k_pane', (k) => { k.pane = true; }],
+];
+const there = (): State => { const s = fresh(); s.at = 'kitchen'; s.kitchen.seen = true; return s; };
+describe('the kitchen from start to end', () => {
+  it('has a hint for every step, the one for what comes next', () => {
+    expect(WALK.map(([id]) => id)).toEqual(STEPS.map((x) => x.id));
+    const s = there();
+    for (const [id, act] of WALK) { expect(step(s, 'kitchen')?.id).toBe(id); act(s.kitchen); }
+    expect(step(s, 'kitchen')).toBeNull();
+  });
+  it('the butler talks about what the player is busy with, as long as something can be done there', () => {
+    const s = there(); s.kitchen.mind = 'bay'; expect(step(s, 'kitchen')?.id).toBe('k_boat');
+    s.kitchen.mind = 'larder'; expect(step(s, 'kitchen')?.id).toBe('k_call');
+    s.kitchen.mind = 'table'; expect(step(s, 'kitchen')?.id).toBe('k_cork');
+  });
+  it('comes back as it was kept, at every step', () => {
+    const s = there();
+    for (const [id, act] of WALK) { act(s.kitchen); expect(repairKitchen(JSON.parse(JSON.stringify(s.kitchen))), id).toEqual(s.kitchen); }
+  });
+  it('nothing that was carried is lost, and nothing useless is left in the pockets', () => {
+    const s = there(), mine = () => carried(s).filter((i) => (KITCHEN_ITEMS as readonly string[]).includes(i));
+    const at: Record<string, string[]> = { k_cork: ['cookkey'], k_cupboard: [], k_shelf: ['seatnote', 'placecards', 'leadfish'], k_thyme: ['seatnote', 'bayleaf', 'bellpepper', 'thyme', 'ladle'], k_give: ['seatnote'], k_bowl: ['seatnote', 'soup'], k_serve: [], k_pane: ['tidepane'] };
+    for (const [id, act] of WALK) { act(s.kitchen); if (at[id]) expect(mine().sort(), id).toEqual([...at[id]].sort()); }
+    s.at = 'hall'; expect(mine()).toEqual(['tidepane']);
+  });
+  it('no stored nonsense breaks it or leaves the player stuck', () => {
+    const junk = [undefined, null, true, false, -1, 99, NaN, 'x', 'held', 'hand', 'hung', 'laid', [], {}, [1, 2, 9, 'x'], ['thyme', 'x'], { x: 3, h: 7 }, { x: 2, h: 5 }, { honor: 3, bishop: 1, trill: 1 }];
+    const bases = [freshKitchen(), ...WALK.map((_, n) => { const k = freshKitchen(); WALK.slice(0, n + 1).forEach(([, f]) => f(k)); return k; })];
+    for (const b of bases) for (const key of Object.keys(b)) for (const j of junk) {
+      const k = repairKitchen({ ...b, [key]: j });
+      expect(repairKitchen(k), `${key} ${String(j)}`).toEqual(k);
+      expect(k.pane || task(k), `${key} ${String(j)}`).toBeTruthy();
+      expect(k.served ? k.tide === 0 : k.tide >= 1 && k.tide <= 8).toBe(true);
+    }
+  });
+  it('says what it has to say in lines that fit a phone', () => {
+    for (const l of KITCHEN.lots) expect(l.say.length, l.id).toBeLessThanOrEqual(175);
+    for (const g of GUESTS) expect(GUESTBOOK[g].name).toBeTruthy();
   });
 });

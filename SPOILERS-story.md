@@ -77,3 +77,20 @@ WINDING KEY + GEAR -> wind the Receptionist -> gear train: all three drums must 
 - **Bird.** Target 3 1 4 4 2 -> strike 3 5 2 1 3. Hitting the same bell over and over plays a rising scale: that is the clue.
 - **Gears.** `src/puzzles/gears.ts`. Speed goes by teeth, direction by how many gears stand between. Three equal gears on the drums (one of them from the egg); idlers in between.
 - **Red herrings are jokes, never dead ends**: umbrella stand, doormat, the front door, books.
+
+## The Kitchen Below the Tide: step by step
+Aim: the round green pane that the sea keeps (`tidepane`, for the hall). One idea: the height of the sea, 1 to 8 feet, starting at 3. The wheel sets it; the OUT and IN chains by the pans and by the glass case move it one foot.
+```
+5 feet or more -> a key on a cork floats up its glass tube -> the cook's cupboard -> seating note, place cards, lead fish
+note + cards -> seat six guests among the six that sit already -> all content -> the dome opens -> SOUP LADLE
+glass case (the same sea): the gravy boat sails from quay to quay as the sea goes in and out -> the bay -> BAY LEAF
+seven pans hang like stairs; the sea rings the one it reaches -> ring the supper call with the sea -> larder -> BELL PEPPER
+bell in the flooded cellar: ember lights its candle, lead fish sinks it -> the jar's wax melts, the jar floats up -> THYME
+pot: float it over the range (4 feet), fold the bar down (3 or less), fill it (5 or more), add three herbs, ladle to the Kitchen Hand,
+   light the range (1 foot: any more drowns it), wind the Hand with the winding key -> SOUP
+soup -> the guest of honor's empty place (the chair is yours) -> the sea takes one last breath in and goes out for good -> grate -> TIDEPANE
+```
+- **Seating.** `src/puzzles/seating.ts`. Exactly one answer. A card that is unhappy says so, one at a time.
+- **Gravy.** `src/puzzles/gravy.ts`. Every foot in or out moves the boat; the shortest way from "Home" is 13 pulls.
+- **Pans.** `src/puzzles/pans.ts`. The call is on the larder door; the pan at the water line sounds, so the tune is a walk of the sea.
+- **Planted:** the cook never skips the soup for the guest of honor, "who is not used to noise yet"; the place card has no name; you are never hungry, and you are not cold in the water.

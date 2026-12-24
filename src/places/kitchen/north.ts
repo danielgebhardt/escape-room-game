@@ -17,7 +17,7 @@ export class Chain {
   }
   set(a: THREE.Vector3, b: THREE.Vector3) {
     const d = a.distanceTo(b), slack = Math.max(0, this.len - d), sag = Math.sqrt(slack * Math.max(d, 0.15) * 0.42), pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 24; i++) { const t = i / 24, p = a.clone().lerp(b, t), s = 4 * t * (1 - t) * sag; p.z += s * this.lean * 2.4; p.x += s * 0.5; p.y -= s * 0.16; pts.push(p); }
+    for (let i = 0; i <= 24; i++) { const t = i / 24, p = a.clone().lerp(b, t), s = 4 * t * (1 - t) * sag; p.z += s * this.lean * 2.8; p.x += s * 0.12; p.y -= s * 0.16; pts.push(p); }
     const c = new THREE.CatmullRomCurve3(pts), L = c.getLength(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), r = new THREE.Quaternion(), s = L / this.n, up = V([0, 1, 0]);
     for (let i = 0; i < this.n; i++) { const t = (i + 0.5) / this.n, p = c.getPointAt(t), dir = c.getTangentAt(t); q.setFromUnitVectors(up, dir); r.setFromAxisAngle(up, i % 2 ? Math.PI / 2 : 0); q.multiply(r); m.compose(p, q, V([s * 0.42, s * 0.68, s * 0.42])); this.mesh.setMatrixAt(i, m); }
     this.mesh.instanceMatrix.needsUpdate = true;

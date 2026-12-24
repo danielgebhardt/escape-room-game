@@ -78,7 +78,7 @@ void main(){
   vec3 eye = cameraPosition-w; float far = length(eye); eye /= far;
   s *= .085*(1.+rough*1.6)/(1.+far*.08); vec3 n = normalize(vec3(-s.x, 1., -s.y)); bool below = eye.y < 0.; if(below) n = -n;
   float c = clamp(dot(n, eye), 0., 1.), f;
-  if(below){ float k = 1.-1.77*(1.-c*c); f = k <= 0. ? 1. : .02+.98*pow(1.-sqrt(k), 5.); } else f = .025+.975*pow(1.-c, 5.);
+  if(below){ float k = 1.-1.77*(1.-c*c); f = k <= 0. ? 1. : .02+.98*pow(1.-sqrt(k), 5.); } else f = .025+.6*pow(1.-c, 5.);
   vec3 r = reflect(-eye, n); if(!below) r.y = abs(r.y); else r.y = -abs(r.y);
   // the walls are near, so the mirror picture has to be looked up where the ray meets them
   vec3 lo = vec3(${(-W / 2).toFixed(2)},-.0,${(-D / 2).toFixed(2)}), hi = vec3(${(W / 2).toFixed(2)},3.3,${(D / 2).toFixed(2)}); vec3 q = max((hi-w)/r, (lo-w)/r); float l = min(min(q.x,q.y),q.z); vec3 d = w+r*max(l,.05)-from;

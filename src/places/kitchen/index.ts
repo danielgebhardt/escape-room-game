@@ -98,7 +98,7 @@ class Kitchen extends Place {
   // ---------------------------------------------------------------- light
   private wanted(): Record<LightName, number> {
     const k = this.k, dry = k.served;
-    return { sea: 330, lamp: 26, lampUp: 2.2, north: 6, south: 5, bay: 3.4, stairs: 9, fire: k.fire ? 9 : 0, bell: k.candle && !k.melted ? 1.6 : 0, candles: dry ? 9 : 0, cellar: 1.1, beacon: k.docked ? 1.1 : 0, carry: this.view.spot.free ? 1.3 : 2.1 - this.view.held * 0.8 };
+    return { sea: 330, lamp: 26, lampUp: 2.2, north: 6, south: 5, bay: 3.4, stairs: 9, fire: k.fire ? 9 : 0, bell: k.candle && !k.melted ? 1.6 : 0, candles: dry ? 3.2 : 0, cellar: 1.1, beacon: k.docked ? 1.1 : 0, carry: this.view.spot.free ? 1.3 : 2.1 - this.view.held * 0.8 };
   }
   private lights(dt: number) {
     const w = this.wanted(), L = this.r.lights, t = TIME.value; let far = false;
@@ -344,7 +344,7 @@ class Kitchen extends Place {
     if (k.cork) { this.say('The tube is empty now, except for the sea.'); return; }
     this.mind('tide');
     if (k.tide >= 5) { k.cork = true; this.r.west.cork.visible = false; sfx.cork(); noise.splash(); this.keep(); this.say('The key, and the cork that brought it up.'); return; }
-    if (!this.look('k_tube')) this.say(k.tide > 3 ? 'The cork has come up with the water. It is still too far down for my arm.' : 'The key lies near the bottom of the tube, on its cork. My arm is about four feet too short.');
+    if (!this.look('k_tube')) this.say(k.tide > 3 ? 'The cork has come up with the water. It is still too far down for my arm.' : 'The key floats on its cork, far down in the tube. My arm is not that long.');
   }
   private async cupboard(i: Item | null) {
     const k = this.k;
@@ -523,16 +523,20 @@ class Kitchen extends Place {
     if (this.pump) await this.pump;
     await this.act(async () => {
       const r = this.r, from = k.tide; k.served = true; k.fire = false; this.setBowl(); r.table.bowl.visible = true; sfx.put(); this.keep();
-      this.say('I have put it down in front of the empty chair. It seemed rude not to pull the stool out, but it is bolted to the floor.');
+      this.say('I have put it down at the empty place. I would have pulled out the stool, but it is bolted to the floor.');
       await wait(2.6);
       // the sea is excused
-      await this.view.go('helm', { time: 2 }); sfx.bolt(); await wait(0.5); const w = r.helm.wheel.rotation; sfx.gear(); noise.drain();
-      this.want = 0; this.held = 0; const a = w.z; await tween(1.8, (q) => { w.z = lerp(a, handAt(0), q); if (Math.random() < 0.15) sfx.notch(); });
-      this.held = null; this.say('The wheel has gone to zero. I did not touch it.');
-      const back = this.view.go('hub', { time: 2.6, faceTo: V(-0.2, 0.7, -1.6) }), f = r.swirl.material as THREE.ShaderMaterial;
+      await this.view.go('helm', { time: 2 }); sfx.bolt(); await wait(0.5); const w = r.helm.wheel.rotation; sfx.gear();
+      this.want = 0; this.held = 0; const a = w.z, top = 6; this.say('The wheel is turning. I am not touching it.');
+      // one last breath in, and then all the way out
+      if (from >= DROWNS) this.blaze(0); else void wait(0.5).then(() => { noise.steam(); void tween(0.9, (q) => this.blaze(1 - q)); }); loop('fire', 0); noise.tide(true, 3);
+      const back = wait(1.1).then(() => this.view.go('hub', { time: 2.6, faceTo: V(-0.2, 0.7, -1.6) })), f = r.swirl.material as THREE.ShaderMaterial;
+      await tween(3.4, (q) => { w.z = lerp(a, handAt(top), q); this.sea = lerp(from, top, q); SEA.rough.value = 1; this.stir(); });
+      await wait(0.7); noise.drain(); void tween(1.8, (q) => { w.z = lerp(handAt(top), handAt(0), q); }).then(() => { this.held = null; });
+      this.say('It has gone to zero.');
       r.swirl.visible = true; f.uniforms.wide.value = 0.5; f.uniforms.tall.value = 0.7; f.uniforms.at.value.set(DRAIN.x, -0.35, DRAIN.z);
-      SEA.rough.value = 1; loop('water', 0.12); this.blaze(0); loop('fire', 0);
-      await tween(6.5, (q) => { this.sea = Math.max(0.0001, from * (1 - q)); SEA.rough.value = 1; f.uniforms.on.value = Math.min(1, q * 3); this.stir(); }, (t) => t * (0.6 + 0.4 * t));
+      loop('water', 0.12);
+      await tween(6.5, (q) => { this.sea = Math.max(0.0001, top * (1 - q)); SEA.rough.value = 1; f.uniforms.on.value = Math.min(1, q * 3); this.stir(); }, (t) => t * (0.6 + 0.4 * t));
       await back; k.tide = 0; this.sea = 0; SEA.level.value = -0.5; r.swirl.visible = false; loop('water', 0); loop('sea', 0); SEA.rough.value = 0;
       await this.view.go('table', { time: 1.8 });
       for (const [i, c] of r.table.flames.entries()) { sfx.match(); void tween(0.6, (q) => { c.on = q; }); if (!i) sfx.great(); await wait(0.45); }
@@ -556,7 +560,7 @@ class Kitchen extends Place {
     a('helm', [0.95, 1.5, 0.6], [HELM[0], 0.85, HELM[2]], 'helm', 'k_wheel');
     this.area('table', [3.2, 0.5, 1.35], [TABLE.x, 0.72, TABLE.z], this.calm((i) => { if (i === 'placecards') return void this.lay(); this.ui.select(null); if (this.k.cards !== 'shelf') this.mind('table'); void this.walk('table', 'k_table'); }));
     a('stools', [3.2, 0.5, 1.7], [TABLE.x, 0.24, TABLE.z], 'table', 'k_table');
-    a('range', [1.45, 1.4, 0.8], [RANGE.x, 0.7, -D / 2 + 0.4], 'range', 'k_range', 'range'); a('thepot', [0.6, 1.1, 0.6], [POT.home, 0.62, POT.z], 'range', 'k_pot', 'range'); a('hand', [0.95, 1.1, 0.5], [-0.12, 1.55, -2.75], 'range', 'k_hand', 'range');
+    a('range', [1.45, 1.15, 0.8], [RANGE.x, 1.12, -D / 2 + 0.4], 'range', 'k_range', 'range'); a('thepot', [0.6, 1.1, 0.6], [POT.home, 0.62, POT.z], 'range', 'k_pot', 'range'); a('hand', [0.95, 1.1, 0.5], [-0.12, 1.55, -2.75], 'range', 'k_hand', 'range');
     this.area('recipe', [0.45, 0.56, 0.12], [FRAME[0], FRAME[1], FRAME[2] + 0.05], () => void this.readRecipe());
     a('pans', [2.35, 1.9, 0.5], [PANSAT.x + 0.98, 1.55, PANSAT.z], 'pans', 'k_pans', 'larder'); a('larder', [0.9, 1.05, 0.2], [LARDER.x, LARDER.y, -2.92], 'pans', 'k_larder', 'larder');
     a('window', [0.25, 1.4, 1.3], [-W / 2, WINDOW.y, WINDOW.z], 'window', 'k_window'); a('sink', [0.55, 0.75, 1.25], [-W / 2 + 0.28, 0.5, WINDOW.z], 'window', 'k_window'); a('tube', [0.3, 1.5, 0.36], [TUBE.x, 0.75, TUBE.z], 'tube', 'k_tube', 'tide');
