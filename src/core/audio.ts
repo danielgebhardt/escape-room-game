@@ -157,3 +157,5 @@ async function score() {
     await sleep(35 + Math.random() * 25);
   }
 }
+/** what sounds are made of, for rooms that bring their own */
+export const play = { tone, hiss, clang };
