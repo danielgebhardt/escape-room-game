@@ -1,6 +1,6 @@
 /**
  * Plays the Hall of Other Weather in a real browser, from the door of the first room to the gate at its end. The other rooms are stepped over.
- *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|--to=wings: one half only] [--quick]
+ *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|gate] [--to=wings|model] [--quick]
  */
 import { ANSWER } from '../src/puzzles/gears.ts';
 import { repairKitchen } from '../src/story/kitchen.ts';
@@ -25,7 +25,7 @@ const wing = async (id: string) => {
 /** nor is one that hasn't been built yet */
 const noWing = async () => { await p.waitForTimeout(300); if (await p.locator('.card', { hasText: 'Look around a little longer' }).count()) await click('Look around a little longer'); };
 
-if (arg('from') === 'wings') {
+if (arg('from') === 'wings' || arg('from') === 'gate') {
   await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: COOKED, conservatory: GROWN });
   await open('Continue');
 } else {
@@ -63,17 +63,20 @@ if (arg('from') === 'wings') {
   // what the wings would have given
   await p.evaluate(([cooked, grown]) => { const g = (window as any).__nov.game; Object.assign(g.s.kitchen, cooked); Object.assign(g.s.conservatory, grown); g.keep(); }, [COOKED, GROWN] as const);
 }
-await far(); await pic('far'); await tap('@east'); await use('tidepane', 'win5', 40); await must('the sea is back', (s) => s.hall.panes.join() === ',tide');
-await back(); await tap('@west'); await use('springpane', 'win4', 40); await must('and April', (s) => s.hall.panes.join() === 'spring,tide'); await reload('with both windows whole');
-// a door that grows
-await cords(); if ((await state()).hall.open.includes('gale')) await cord('gale'); if (!(await state()).hall.open.includes('rain')) await cord('rain');
-await cord('spring'); await must('the door has grown', (s) => s.hall.size === 1 && s.hall.wet); await pic('grown'); await cord('spring', 'spring', 'spring', 'spring'); await must('and grown up', (s) => s.hall.size === 3);
-// a walk on the sea
-await cord('tide', 'snow'); await must('the sea is frozen', (s) => s.hall.open.join() === 'tide,snow'); await far(); await tap('@east'); await pic('frozen'); await tap('win5', 40); await must('out on the ice', (s) => s.spot === 'ice'); await pic('ice');
-await tap('@mooring'); await pic('post'); await tap('seakey'); await must('the key', (s) => s.has.includes('modelkey')); await back(); await back(); await must('and in again', (s) => s.spot === 'east');
-await back(); await tap('@little'); await use('modelkey', 'modeldoor'); await must('the door is swollen', (s) => s.hall.model === 1);
-await cords(); await cord('noon'); await must('dry', (s) => !s.hall.wet); await far(); await tap('@little'); await use('modelkey', 'modeldoor', 40); await must('the Model Room is open', (s) => s.hall.model === 2); await noWing(); await pic('model');
+if (arg('from') !== 'gate') {
+  await far(); await pic('far'); await tap('@east'); await use('tidepane', 'win5', 40); await must('the sea is back', (s) => s.hall.panes.join() === ',tide');
+  await back(); await tap('@west'); await use('springpane', 'win4', 40); await must('and April', (s) => s.hall.panes.join() === 'spring,tide'); await reload('with both windows whole');
+  // a door that grows
+  await cords(); if ((await state()).hall.open.includes('gale')) await cord('gale'); if (!(await state()).hall.open.includes('rain')) await cord('rain');
+  await cord('spring'); await must('the door has grown', (s) => s.hall.size === 1 && s.hall.wet); await pic('grown'); await cord('spring', 'spring', 'spring', 'spring'); await must('and grown up', (s) => s.hall.size === 3);
+  // a walk on the sea
+  await cord('tide', 'snow'); await must('the sea is frozen', (s) => s.hall.open.join() === 'tide,snow'); await far(); await tap('@east'); await pic('frozen'); await tap('win5', 40); await must('out on the ice', (s) => s.spot === 'ice'); await pic('ice');
+  await tap('@mooring'); await pic('post'); await tap('seakey'); await must('the key', (s) => s.has.includes('modelkey')); await back(); await back(); await must('and in again', (s) => s.spot === 'east');
+  await back(); await tap('@little'); await use('modelkey', 'modeldoor'); await must('the door is swollen', (s) => s.hall.model === 1);
+  await cords(); await cord('noon'); await must('dry', (s) => !s.hall.wet); await far(); await tap('@little'); await use('modelkey', 'modeldoor', 40); await must('the Model Room is open', (s) => s.hall.model === 2); await noWing(); await pic('model');
+  if (arg('to') === 'model') await finish('the third door is open');
+  await p.evaluate(() => { const g = (window as any).__nov.game; g.s.model.key = true; g.keep(); }); await back();
+}
 // the gate
-await p.evaluate(() => { const g = (window as any).__nov.game; g.s.model.key = true; g.keep(); });
-await back(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await noWing(); await pic('stairs');
+await home(); await far(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await noWing(); await pic('stairs');
 await reload('at the end'); await finish('the hall is solved from start to end');

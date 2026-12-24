@@ -79,7 +79,7 @@ class Kitchen extends Place {
   }
   protected arrive(from: PlaceId | 'new' | null) {
     const k = this.k;
-    if (k.seen) { if (from) this.view.face(V(-1, 1.5, -3)); return; }
+    if (k.seen && this.s.lots.includes('k_sea')) { if (from) this.view.face(V(-1, 1.5, -3)); return; }
     k.seen = true; this.keep();
     void this.act(async () => { this.view.face(V(-1.6, 1.3, -3)); noise.splash(); await wait(1.1); this.look('k_sea'); await wait(1.6); });
   }
