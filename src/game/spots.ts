@@ -35,6 +35,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   // the hearth
   { id: 'hearth', at: [-0.95, 1.3, -0.1], to: [-2.9, 0.82, -0.1], fit: [2.0, 1.4], yaw: 24, pitch: 26 },
   { id: 'painting', at: [-1.2, 2.08, -0.1], to: [-2.9, 2.1, -0.1], fit: [1.72, 1.22], back: 'hearth', yaw: 10, pitch: 8, blur: 0.3 },
+  { id: 'canvas', at: [-1.9, 1.98, -0.07], to: [-2.88, 1.93, -0.07], fit: [0.98, 0.44], back: 'painting', yaw: 10, pitch: 10, blur: 0.2 },
   { id: 'shelf', at: [-1.6, 1.62, -2.2], to: [-3.0, 1.42, -1.9], fit: [1.1, 0.8], yaw: 30, pitch: 34 },
   // the table by the window
   { id: 'table', at: [1.55, 1.42, 0.0], to: [2.93, 1.1, 0.0], fit: [1.72, 0.66], yaw: 22, pitch: 18 },
@@ -45,11 +46,12 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'bird', at: from(BIRD, BRD, [0, 1.4, 1.0]), to: from(BIRD, BRD, [0, 1.015, 0.02]), fit: [0.68, 0.6], yaw: 14, pitch: 14 },
   // the Receptionist
   { id: 'reception', at: from(RECEPTION, REC, [0, 1.36, 1.5]), to: from(RECEPTION, REC, [0, 0.95, 0.15]), fit: [0.8, 1.22], yaw: 20, pitch: 22 },
-  { id: 'gears', at: from(RECEPTION, REC, [0, 1.42, 0.98]), to: from(RECEPTION, REC, [0, 0.83, 0.2]), fit: [0.58, 0.68], back: 'reception', yaw: 6, pitch: 10, blur: 0.35 },
+  { id: 'gears', at: from(RECEPTION, REC, [0, 1.42, 0.98]), to: from(RECEPTION, REC, [0, 0.83, 0.2]), fit: [0.58, 0.76], back: 'reception', yaw: 6, pitch: 10, blur: 0.35 },
   { id: 'till', at: from(RECEPTION, REC, [0, 1.16, 0.95]), to: from(RECEPTION, REC, [0, 0.38, 0.26]), fit: [0.6, 0.45], back: 'reception', yaw: 8, pitch: 8 },
   // the glass cabinet
   { id: 'cabinet', at: [2.02, 1.55, -0.75], to: [2.2, 1.5, -2.45], fit: [1.5, 1.5], yaw: 18, pitch: 20 },
   { id: 'scale', at: [2.2, 1.47, -1.18], to: [2.2, 1.27, -2.54], fit: [1.24, 0.78], back: 'cabinet', yaw: 8, pitch: 10, blur: 0.4 },
+  { id: 'pointer', at: [2.2, 1.34, -1.6], to: [2.2, 1.14, -2.54], fit: [0.58, 0.64], back: 'scale', yaw: 8, pitch: 10, blur: 0.3 },
   // the inner door
   { id: 'door', at: [0.52, 1.5, -0.75], to: [0.45, 1.36, -2.8], fit: [2.1, 1.75], yaw: 26, pitch: 24 },
   { id: 'hall', at: [0.45, 1.5, -1.75], to: [0.45, 1.42, -8], fit: [2.6, 6.2], back: 'door', yaw: 16, pitch: 10, blur: 0.15 },

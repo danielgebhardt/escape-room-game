@@ -98,7 +98,7 @@ export class Touch {
     if (!d.far) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < (e.pointerType === 'touch' ? 9 : 5)) return;
       d.far = true;
-      if (!this.held && d.hot?.drag && !this.selected()) d.drag = d.hot.drag(d.hit, this.ray(d.x, d.y).clone());
+      if (!this.held && d.hot?.drag) d.drag = d.hot.drag(d.hit, this.ray(d.x, d.y).clone());
     }
     d.lx = e.clientX; d.ly = e.clientY;
     if (this.held) this.held.drag(dx, dy);

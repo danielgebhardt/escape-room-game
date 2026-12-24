@@ -54,6 +54,10 @@ describe('gears', () => {
 });
 
 describe('painting and moth', () => {
+  it('the globe counts whether it is turned as the painter saw it or as it looks from the table', () => {
+    const right = [0, 20, 40, 60, 80, 160, 200, 300, 320, 340].filter((globe) => painting.asPainted({ ...painting.PAINTED, globe }).globe);
+    expect(right).toEqual([0, 20]);
+  });
   it('nothing on the table starts as painted, and all four have to be right', () => {
     expect(Object.values(painting.asPainted(painting.START)).some(Boolean)).toBe(false);
     expect(painting.allPainted(painting.PAINTED)).toBe(true);
