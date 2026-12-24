@@ -115,3 +115,12 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; bor
   #back { bottom: calc(var(--low) + 76px); }
   #caption { bottom: calc(var(--low) + 138px); }
 }
+/* with more than one row of things, everything above them moves up */
+@media (max-width: 421px) and (orientation: portrait) {
+  :root:has(#bar:not(.gone) .item:nth-child(6)) #back { bottom: calc(var(--low) + 144px); }
+  :root:has(#bar:not(.gone) .item:nth-child(6)) #caption { bottom: calc(var(--low) + 206px); }
+}
+@media (min-width: 422px) and (max-width: 620px) and (orientation: portrait) {
+  :root:has(#bar:not(.gone) .item:nth-child(7)) #back { bottom: calc(var(--low) + 144px); }
+  :root:has(#bar:not(.gone) .item:nth-child(7)) #caption { bottom: calc(var(--low) + 206px); }
+}

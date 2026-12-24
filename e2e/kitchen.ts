@@ -5,7 +5,7 @@
 import { ANSWER as GEARED } from '../src/puzzles/gears.ts';
 import { ANSWER, LOOSE } from '../src/puzzles/seating.ts';
 import { START } from '../src/puzzles/gravy.ts';
-import { arg, back, click, fail, finish, H, home, item, must, open, p, path_, pic, point, reload, run, seen, settle, state, store, tap, use, W } from './kit.ts';
+import { arg, back, click, drag, fail, finish, H, home, item, must, open, p, path_, pic, point, reload, run, seen, settle, state, store, tap, use, W } from './kit.ts';
 
 const GEARS = { v: 1, at: 'kitchen', time: 3000, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...GEARED }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'], hall: { seen: true, letter: true, ice: 4, open: [], pairs: [] } };
 /** a point of the room, on the screen */
@@ -16,7 +16,15 @@ const rim = (r: number, feet: number) => p.evaluate(([q, f]) => { const g = (win
 const calm = async () => { for (let i = 0; i < 60; i++) { await run(0.3); if (!(await p.evaluate(() => !!(window as any).__nov.game.pump))) { await settle(); return; } } await fail('the sea never came to rest'); };
 const tide = async (n: number) => { await home(); await tap('helm'); const [x, y] = await rim(0.13, n); await point(x, y); await calm(); await must(`the sea stands at ${n}`, (s) => s.kitchen.tide === n); await home(); };
 const pull = async (way: string, l: string) => { for (const c of l) { await tap(`${way}-${c === '+' ? 'in' : 'out'}`); await calm(); } };
-/** taps with something in the hand when the thing isn't in the middle of its box */
+/** turns towards a thing, and then uses something on it without waiting for what comes of it */
+const give = async (what: string, id: string) => {
+  const free = (x: number, y: number) => p.evaluate(([a, b]) => document.elementFromPoint(a, b)?.tagName === 'CANVAS', [x, y] as const);
+  let q = await seen(id);
+  for (let i = 0; i < 14 && (!q || q.x < 20 || q.x > W - 20 || !(await free(q.x, q.y))); i++) { await drag(W / 2, H * 0.4, q ? Math.max(-W * 0.4, Math.min(W * 0.4, W / 2 - q.x)) : -W * 0.4, 0); await run(0.6); q = await seen(id); }
+  if (!q) return fail(`${id} is not on the screen`);
+  await item(what); await point(q.x, q.y);
+};
+/** fails when a thing can't be seen from here */
 const lookAt = async (id: string) => { const q = await seen(id); if (!q || q.x < 0 || q.x > W || q.y < 0 || q.y > H) await fail(`${id} can't be seen from here`); };
 
 if (arg('from') === 'soup') {
@@ -54,7 +62,7 @@ if (arg('from') === 'soup') {
   // the cellar
   await home(); await tap('bell'); await tap('thebell'); await use('leadfish', 'thebell', 60); await must('nothing without a flame', (s) => s.has.includes('leadfish') && !s.kitchen.melted);
   await use('ember', 'thebell'); await must('the candle', (s) => s.kitchen.candle && s.has.includes('ember')); await pic('bell');
-  await item('leadfish'); { const q = (await seen('thebell'))!; await point(q.x, q.y); } await run(7.4); await pic('cellar'); await run(3.2); await pic('cellar-2'); await settle(60); await must('the wax has melted', (s) => s.kitchen.melted); await pic('jar'); await tap('jar'); await must('the thyme', (s) => s.has.includes('thyme'));
+  await give('leadfish', 'thebell'); await run(7.4); await pic('cellar'); await run(3.2); await pic('cellar-2'); await settle(60); await must('the wax has melted', (s) => s.kitchen.melted); await pic('jar'); await tap('jar'); await must('the thyme', (s) => s.has.includes('thyme'));
 }
 if (arg('to') !== 'soup') {
   // the pot
@@ -68,10 +76,10 @@ if (arg('to') !== 'soup') {
   await use('ember', 'firebox'); await must('no fire under water', (s) => !s.kitchen.fire); await use('ladle', 'thehand'); await must('the ladle', (s) => s.kitchen.ladle === 'hand'); await use('windkey', 'thehand', 60); await must('no soup without a fire', (s) => !s.kitchen.cooked);
   await tide(1); await tap('range'); await use('ember', 'firebox'); await must('a fire', (s) => s.kitchen.fire); await pic('fire');
   await tide(2); await run(3); await must('drowned', (s) => !s.kitchen.fire); await tide(1); await tap('range'); await use('ember', 'firebox');
-  await item('windkey'); { const q = (await seen('thehand'))!; if (q.x > W - 10) { await item('windkey'); await tap('thehand'); await item('windkey'); } const r = (await seen('thehand'))!; await point(r.x, r.y); } await run(4.2); await pic('stirring'); await run(3.6); await pic('pouring'); await settle(60); await must('soup', (s) => s.kitchen.cooked); await pic('soup');
+  await give('windkey', 'thehand'); await run(4.2); await pic('stirring'); await run(3.6); await pic('pouring'); await settle(60); await must('soup', (s) => s.kitchen.cooked); await pic('soup');
   await tap('soup'); await must('in hand', (s) => s.has.includes('soup')); await reload('with the soup');
   await home(); await tap('table'); await use('soup', 'seat3'); await must('not for them', (s) => !s.kitchen.served);
-  await item('soup'); for (let i = 0; i < 1; i++) { const q = await seen('seat10'); if (!q || q.x > W - 12) { await item('soup'); await tap('seat10'); await item('soup'); } } { const q = (await seen('seat10'))!; await point(q.x, q.y); } await run(6.5); await pic('served'); await run(3); await pic('breath'); await run(4); await pic('draining'); await settle(80); await must('supper is over', (s) => s.kitchen.served && s.kitchen.tide === 0); await pic('supper');
+  await give('soup', 'seat10'); await run(6.5); await pic('served'); await run(3); await pic('breath'); await run(4); await pic('draining'); await settle(80); await must('supper is over', (s) => s.kitchen.served && s.kitchen.tide === 0); await pic('supper');
   await reload('with a dry floor'); await home(); await pic('dry'); await tap('drain'); await tap('grate'); await pic('drain'); await tap('grate'); await must('the pane', (s) => s.has.includes('tidepane') && s.kitchen.pane);
   await home(); await tap('helm'); { const [x, y] = await rim(0.13, 3); await point(x, y); await run(2); await must('it stays at zero', (s) => s.kitchen.tide === 0); }
   await home(); await tap('icebox'); await tap('icedoor'); await tap('theapron'); await home(); await tap('stairs'); await pic('stairs'); await tap('up', 90); await run(3); await must('up to the hall again', (s) => s.at === 'hall' && s.has.includes('tidepane') && !s.has.includes('seatnote'));

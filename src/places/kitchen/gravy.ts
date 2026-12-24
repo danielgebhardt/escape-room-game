@@ -41,6 +41,8 @@ export function buildCase(m: Mats) {
     c.save(); c.translate(X(3.9), Y(7.1)); c.lineWidth = 4; for (let i = 0; i < 16; i++) { const an = (i * Math.PI) / 8, r = i % 4 ? (i % 2 ? 34 : 52) : 84; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(an) * r, Math.sin(an) * r); c.stroke(); } c.beginPath(); c.arc(0, 0, 60, 0, 7); c.stroke(); c.restore();
     write(c, ['THE GRAVY NAVIGATION'], a / 2 - 180, Y(7.6), 62, { color: '#3a2814', max: a * 0.62 }); write(c, ['Please pass the gravy.'], a / 2 - 180, Y(7.25), 40, { color: '#3a2814', italic: true });
   }), w - 0.03, H - 0.03, { rough: 0.7 }); back.position.set(0, cy, 0.018); root.add(back);
+  // the chart has a little light of its own, so that the quays stand out against it
+  { const q = back.material as THREE.MeshStandardMaterial; q.emissive.set(0xffffff); q.emissiveMap = q.map; q.emissiveIntensity = 0.16; }
   k.box(m.mahogany, [w, H, 0.012], [0, cy, 0.008], { bevel: 0.002 });
   for (const s of [-1, 1]) { k.box(m.brass, [0.035, H + 0.02, 0.035], [s * (w / 2), cy, d], { bevel: 0.006 }); k.box(m.mahogany, [0.03, H, d], [s * (w / 2 + 0.004), cy, d / 2], { bevel: 0.004 }); }
   k.box(m.mahogany, [w + 0.08, 0.05, d + 0.05], [0, y1 + 0.02, d / 2 + 0.01], { bevel: 0.01 }); k.box(m.brass, [w, 0.035, 0.035], [0, y1 - 0.018, d], { bevel: 0.006 }); k.box(m.mahogany, [w + 0.08, 0.06, d + 0.05], [0, y0 - 0.02, d / 2 + 0.01], { bevel: 0.01 });
@@ -56,7 +58,7 @@ export function buildCase(m: Mats) {
     for (const s of [-1, 1]) { k.box(m.brass, [0.008, 0.012, 0.15], [px + s * len * 0.36, top - 0.022, 0.1]); k.add(m.brass, limbs([px + s * len * 0.36, top - 0.026, 0.16], [px + s * len * 0.36, top - 0.1, 0.025], 0.004)); }
     // bollards made of peppercorns and matches
     for (const s of [-1, 1]) { k.add(m.black, cyl(0.006, 0.03, 12), { at: [px + s * (len / 2 - 0.014), top + 0.013, 0.17] }); k.add(m.black, ball(0.0085, 10), { at: [px + s * (len / 2 - 0.014), top + 0.03, 0.17] }); }
-    const c = card(canvasTexture(420, 70, (q, a, b) => { q.fillStyle = '#e6e1ca'; q.fillRect(0, 0, a, b); q.strokeStyle = '#1c4a40'; q.lineWidth = 5; q.strokeRect(5, 5, a - 10, b - 10); write(q, [NAMES[i]], a / 2, b / 2 + 2, 42, { color: '#1c4a40', max: a - 30 }); }), len * 0.8, len * 0.8 / 6, { rough: 0.3 }); c.position.set(px, top - 0.03, 0.1865); root.add(c);
+    const c = card(canvasTexture(480, 100, (q, a, b) => { q.fillStyle = '#7c1a12'; q.fillRect(0, 0, a, b); q.strokeStyle = '#e9ddb8'; q.lineWidth = 4; q.strokeRect(6, 6, a - 12, b - 12); write(q, [NAMES[i]], a / 2, b / 2 + 3, 66, { color: '#f4ead0', max: a - 34 }); }), len, len * 0.208, { rough: 0.5 }); c.position.set(px, top - 0.0285, 0.1865); root.add(c);
   });
   // the bay: a pepper mill for a lighthouse, and a small tree in a pot
   const [bx, by] = boatAt(HARBOR.x, HARBOR.h), qy = by - DRAFT, lx = w / 2 - 0.052;

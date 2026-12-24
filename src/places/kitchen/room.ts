@@ -43,7 +43,7 @@ export async function buildKitchen(e: Engine, m: Mats, step: (k: number) => Prom
     fire: point(0xff8038, [-1.15, 0.56, -1.96], 5),
     bell: point(0xffa850, [-W / 2 - 0.33, 0.5, -1.6], 2.6),
     cellar: point(0x74d8c0, [-W / 2 - 0.42, -0.7, -1.6], 2.6),
-    candles: point(0xffb468, [0.5, 1.3, -0.6], 6),
+    candles: point(0xffb468, [0.5, 1.6, -0.6], 6),
     beacon: point(0xffc060, [W / 2 - 0.2, 1.1, 2.1], 2.4),
     carry: point(0xffd2a0, [0, 1.5, 0], 3.4),
   };

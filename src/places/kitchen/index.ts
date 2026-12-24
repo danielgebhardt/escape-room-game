@@ -98,7 +98,7 @@ class Kitchen extends Place {
   // ---------------------------------------------------------------- light
   private wanted(): Record<LightName, number> {
     const k = this.k, dry = k.served;
-    return { sea: 330, lamp: 26, lampUp: 2.2, north: 6, south: 5, bay: 3.4, stairs: 9, fire: k.fire ? 9 : 0, bell: k.candle && !k.melted ? 1.6 : 0, candles: dry ? 3.2 : 0, cellar: 1.1, beacon: k.docked ? 1.1 : 0, carry: this.view.spot.free ? 1.3 : 2.1 - this.view.held * 0.8 };
+    return { sea: 330, lamp: 26, lampUp: 2.2, north: 6, south: 5, bay: 3.4, stairs: 9, fire: k.fire ? 9 : 0, bell: k.candle && !k.melted ? 1.6 : k.melted && !k.thyme ? 1.3 : 0, candles: dry ? 1.9 : 0, cellar: 1.1, beacon: k.docked ? 1.1 : 0, carry: this.view.spot.free ? 1.3 : 2.1 - this.view.held * 0.8 };
   }
   private lights(dt: number) {
     const w = this.wanted(), L = this.r.lights, t = TIME.value; let far = false;
@@ -111,7 +111,7 @@ class Kitchen extends Place {
     }
     if (this.glowing && !far) this.envDue = 0.15;
     this.glowing = far;
-    L.fire.position.y = 0.56; L.bell.position.y = this.r.west.bell.position.y + 0.22;
+    L.fire.position.y = 0.56; L.bell.position.set(lerp(-W / 2 - 0.33, -W / 2 + 0.12, this.jar), lerp(this.r.west.bell.position.y + 0.22, this.level + 0.32, this.jar), SHAFT.z);
   }
 
   // ---------------------------------------------------------------- the sea, and what it carries
@@ -125,7 +125,7 @@ class Kitchen extends Place {
     const up = Math.max(SHAFT.floor + 0.24, l - 0.07) + bob(2, 0.005), y = lerp(up, DOWN, this.bell); r.west.bell.position.y = y; r.west.bell.rotation.set(bob(4, 0.015), 0, bob(5, 0.015));
     const top = y + BELL.h + 0.14; r.west.rope.scale.set(1, Math.max(0.05, 3.3 - top), 1); r.west.rope.position.y = top;
     // the jar
-    const j = r.west.jar; j.position.set(JAR.x + this.jar * 0.1, lerp(JAR.y, Math.max(JAR.y, l - 0.035 + bob(7)), ease.in(this.jar) * 0.3 + this.jar * 0.7), JAR.z + this.jar * 0.04); j.rotation.set(this.jar * (0.28 + bob(8, 0.05)), this.jar * t * 0.2, this.jar * 0.2);
+    const j = r.west.jar; j.position.set(JAR.x + this.jar * 0.52, lerp(JAR.y, Math.max(JAR.y, l + 0.012 + bob(7)), ease.in(this.jar) * 0.3 + this.jar * 0.7), JAR.z + this.jar * 0.12); j.scale.setScalar(1.5 + this.jar * 0.45); j.rotation.set(this.jar * (0.28 + bob(8, 0.05)), this.jar * t * 0.2, this.jar * 0.2);
     // the pot
     const over = this.pot.x > RANGE.x - RANGE.w / 2 - POT.r, stand = over ? RANGE.top + 0.012 : POT.stand, float = l - POT.draft + bob(3, 0.005), py = k.bar || k.full ? stand : Math.max(stand, float), p = r.range.pot, afloat = py > stand + 0.004;
     p.position.set(this.pot.x, py, POT.z); p.rotation.set(afloat ? bob(9, 0.012) : 0, 0, afloat ? bob(10, 0.012) : 0);
@@ -533,7 +533,7 @@ class Kitchen extends Place {
       const back = wait(1.1).then(() => this.view.go('hub', { time: 2.6, faceTo: V(-0.2, 0.7, -1.6) })), f = r.swirl.material as THREE.ShaderMaterial;
       await tween(3.4, (q) => { w.z = lerp(a, handAt(top), q); this.sea = lerp(from, top, q); SEA.rough.value = 1; this.stir(); });
       await wait(0.7); noise.drain(); void tween(1.8, (q) => { w.z = lerp(handAt(top), handAt(0), q); }).then(() => { this.held = null; });
-      this.say('It has gone to zero.');
+      this.say('Now it is turning the other way, and it is not stopping at one.');
       r.swirl.visible = true; f.uniforms.wide.value = 0.5; f.uniforms.tall.value = 0.7; f.uniforms.at.value.set(DRAIN.x, -0.35, DRAIN.z);
       loop('water', 0.12);
       await tween(6.5, (q) => { this.sea = Math.max(0.0001, top * (1 - q)); SEA.rough.value = 1; f.uniforms.on.value = Math.min(1, q * 3); this.stir(); }, (t) => t * (0.6 + 0.4 * t));

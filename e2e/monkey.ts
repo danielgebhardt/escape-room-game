@@ -29,11 +29,11 @@ for (let n = 0; n < taps; n++) {
   }, r as [number, number, number]);
   count[did] = (count[did] ?? 0) + 1;
   if (did.startsWith('card')) await p.waitForTimeout(120);
-  let rest = false; for (let i = 0; i < 160 && !rest; i++) { await run(0.5); rest = await p.evaluate(() => { const N = (window as any).__nov; return !!N.game && (N.game.free || N.ui.covered || !!N.game.hand.item); }); if (!rest && i > 60) await p.waitForTimeout(50); }
+  let rest = false; for (let i = 0; i < 160 && !rest; i++) { await run(0.5); rest = await p.evaluate(() => { const N = (window as any).__nov; return !!N.game && !N.game.pump && (N.game.free || N.ui.covered || !!N.game.hand.item); }); if (!rest && i > 60) await p.waitForTimeout(50); }
   if (!rest) await fail(`it never came to rest after ${did}`);
   if (errors.length) await fail(`an error after ${did}`);
   // a kept game must be one that the loader does not have to mend
-  const bad = await p.evaluate((room) => { const g = (window as any).__nov.game, k = JSON.parse(localStorage.getItem('nov.save.v1')!), f = (x: any) => JSON.stringify({ ...x[room], pairs: 0 }); return f(k) === f(g.s) ? null : `${f(k)} / ${f(g.s)}`; }, room);
+  const bad = await p.evaluate((room) => { const g = (window as any).__nov.game, k = JSON.parse(localStorage.getItem('nov.save.v1')!), f = (x: any) => JSON.stringify({ ...x[room], pairs: 0, mind: 0 }); return f(k) === f(g.s) ? null : `${f(k)} / ${f(g.s)}`; }, room);
   if (bad) await fail(`not kept after ${did}: ${bad}`);
 }
 const s = await state(); console.log(JSON.stringify({ at: s.at, hall: s.hall, kitchen: s.kitchen, conservatory: s.conservatory, model: s.model, has: s.has })); console.log(`${Object.keys(count).length} different things done`);

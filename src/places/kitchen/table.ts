@@ -40,7 +40,7 @@ export function cardFace(g: Guest, back = false): THREE.CanvasTexture {
 export const CARD = { w: 0.186, h: 0.124, lean: -0.5 };
 /** a tin card on a small foot, leaning back */
 export function cardModel(m: Mats, g: Guest) {
-  const o = new THREE.Group(), tin = new THREE.MeshStandardMaterial({ map: cardFace(g), roughness: 0.32, metalness: 0.05 });
+  const o = new THREE.Group(), tin = new THREE.MeshStandardMaterial({ map: cardFace(g), roughness: 0.62, metalness: 0.05 });
   const f = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, CARD.h), tin); f.position.z = 0.0022; f.receiveShadow = true;
   const lean = new THREE.Group(); lean.rotation.x = CARD.lean; lean.position.y = CARD.h / 2 * Math.cos(CARD.lean) + 0.004; lean.add(f, piece(m.steel, box(CARD.w, CARD.h, 0.004, 0.001), {})); o.add(lean, piece(m.steel, box(0.05, 0.004, 0.07, 0.001), { at: [0, 0.002, -0.035] }));
   return o;

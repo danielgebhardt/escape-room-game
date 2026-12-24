@@ -69,6 +69,17 @@ export class UI {
     addEventListener('pointerdown', () => rouse(), true);
     addEventListener('keydown', () => rouse(), true);
     document.addEventListener('visibilitychange', () => hush(document.hidden));
+    this.taps();
+  }
+  /** A browser may swallow the click of a tap that comes right after a finger has swept over the screen, so on a touch screen a button answers when the finger lifts. */
+  private taps() {
+    let down: Element | null = null, since = -1000;
+    const at = (e: PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)?.closest('button') ?? null;
+    addEventListener('pointerdown', (e) => { down = e.pointerType === 'touch' && e.isPrimary ? at(e) : null; }, true);
+    addEventListener('pointercancel', () => { down = null; }, true);
+    addEventListener('pointerup', (e) => { const b = down; down = null; if (!b || at(e) !== b) return; (b as HTMLElement).click(); since = performance.now(); });
+    // and the click that comes after all is not a second one
+    addEventListener('click', (e) => { if (e.isTrusted && e.detail > 0 && performance.now() - since < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   }
   get covered() { return this.open > 0; }
   show(on: { back: boolean; tools: boolean; bar: boolean }) { this.back.classList.toggle('gone', !on.back); this.tools.classList.toggle('gone', !on.tools); this.bar.classList.toggle('gone', !on.bar); }
@@ -104,7 +115,7 @@ export class UI {
     b.dataset.item = i;
     const img = el('img'); img.src = this.icons[i] ?? ''; img.alt = ''; img.draggable = false; b.append(img);
     let from: { x: number; y: number } | null = null, ghost: HTMLImageElement | null = null;
-    b.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); });
+    b.addEventListener('pointerdown', (e) => { delete b.dataset.dragged; from = { x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); });
     b.addEventListener('pointermove', (e) => {
       if (!from) return;
       if (!ghost && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 12) { ghost = el('img', { id: 'ghost' }); ghost.src = img.src; this.root.append(ghost); b.style.opacity = '.35'; }
