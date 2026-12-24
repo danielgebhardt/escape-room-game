@@ -138,7 +138,7 @@ class Winding extends Place {
       enter: (n, id) => {
         const r = enter({ names: w.names, dry: w.dry }, n, id); w.names = r.f.names; w.dry = r.f.dry; this.keep(); this.ink();
         if (ready(w)) { sfx.great(); return 'All of the ink has dried. Every name is right.'; }
-        if (r.dried) { sfx.right(); return 'Three of the names have dried, and they are here to stay.'; }
+        if (r.dried) { sfx.right(); return 'Some of the names have dried, and they are here to stay.'; }
         return w.names.every((q, k) => q || w.dry[k]) ? 'The ink stays wet. Something in here is not right yet.' : 'The ink is still wet.';
       },
     });
