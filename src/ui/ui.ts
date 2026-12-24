@@ -8,7 +8,8 @@ import { hush, rouse, sfx, volumes } from '../core/audio.ts';
 import { keepSettings, settings } from '../core/settings.ts';
 import { GAME_NAME } from '../name.ts';
 import type { Item } from '../story/state.ts';
-import { lot, LOTS } from '../story/lots.ts';
+import { PLACES, type PlaceId } from '../story/book.ts';
+import { BOOKS } from '../story/books.ts';
 
 type Kids = (Node | string)[];
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, o: { class?: string; id?: string; text?: string; label?: string; html?: string; click?: (e: MouseEvent) => void } = {}, ...kids: Kids): HTMLElementTagNameMap[K] {
@@ -32,6 +33,7 @@ const ICON = {
 /** how long a line stays: about as long as it takes to read */
 export const readTime = (s: string) => 1.9 + s.length * 0.052;
 
+const the = (p: PlaceId) => BOOKS[p].name.replace(/^The/, 'the');
 export interface PaperText { title: string; sub: string; body: string[] }
 export class UI {
   root = el('div', { id: 'ui' });
@@ -164,7 +166,8 @@ export class UI {
       const shut = this.veil(p, end);
     });
   }
-  ledger(ids: string[]): Promise<void> {
+  /** The ledger, room by room in the order things were entered; `at` = the room you are in. */
+  ledger(ids: string[], at: PlaceId): Promise<void> {
     return new Promise((done) => {
       sfx.paper();
       const p = el('div', { class: 'paper book' }, el('h2', { text: 'The Ledger' }), el('h3', { text: 'Contents of the house, honestly appraised' }));
@@ -172,8 +175,15 @@ export class UI {
       const row = (n: string, name: Node | string, note: string, worth: string) => t.append(el('tr', {}, el('td', { text: n }), el('td', {}, name, el('i', { text: note })), el('td', { text: worth })));
       const blot = el('span', { class: 'blot', html: '<svg width="150" height="26" viewBox="0 0 150 26"><path fill="#1a120c" d="M8 14C2 6 20 3 34 6c14-6 30-3 44 0 18-4 38-4 52 2 16 1 18 10 4 13-14 5-34 2-48 2-18 3-34 3-50-1C20 24 10 21 8 14z"/><circle fill="#1a120c" cx="143" cy="22" r="2.200"/><circle fill="#1a120c" cx="4" cy="22" r="1.500"/></svg>' });
       row('1', blot, 'The first line was already here. Somebody spilled ink on it.', '');
-      ids.forEach((id, i) => { const l = lot(id); row(String(i + 2), l.name, l.note, l.worth); });
-      p.append(t, el('p', { class: 'sum', text: ids.length >= LOTS.length ? 'Everything in the Receiving Room has been entered.' : `${ids.length} of ${LOTS.length} things in this room. Look at something to appraise it.` }));
+      const here = PLACES.filter((q) => q === at || BOOKS[q].lots.some((l) => ids.includes(l.id)));
+      let n = 2;
+      for (const q of here) {
+        const lots = BOOKS[q].lots, mine = ids.flatMap((id) => lots.filter((l) => l.id === id));
+        if (here.length > 1) t.append(el('tr', { class: 'room' }, el('td', {}), el('td', { text: BOOKS[q].name }), el('td', { text: `${mine.length} of ${lots.length}` })));
+        for (const l of mine) row(String(n++), l.name, l.note, l.worth);
+      }
+      const all = BOOKS[at].lots, had = all.filter((l) => ids.includes(l.id)).length;
+      p.append(t, el('p', { class: 'sum', text: had >= all.length ? `Everything in ${the(at)} has been entered.` : `${had} of ${all.length} things in ${the(at)}. Look at something to appraise it.` }));
       const end = () => { sfx.paper(); shut(); done(); };
       p.append(el('button', { class: 'close', text: 'Close the ledger', click: end }));
       const shut = this.veil(p, end);
@@ -211,7 +221,7 @@ export class UI {
       c.append(el('p', { text: 'Your game is saved after everything you do.' }));
       (c.lastChild as HTMLElement).style.cssText = 'color:var(--dim);font-size:.86em;text-align:center;margin:12px 0 4px';
       const end = () => { shut(); done(); if (settings.quality !== was) o.quality(); };
-      const again = el('button', { class: 'wide', text: 'Start this room over' });
+      const again = el('button', { class: 'wide', text: 'Start the game over' });
       again.onclick = () => { if (again.dataset.sure) { shut(); done(); o.restart(); } else { again.dataset.sure = '1'; again.textContent = 'Really start over? Tap again.'; } };
       c.append(el('button', { class: 'wide main', text: 'Back to the room', click: end }), again, el('button', { class: 'wide', text: 'Title screen', click: () => { shut(); done(); o.quit(); } }));
       const shut = this.veil(c, end);
@@ -230,12 +240,13 @@ export class UI {
     } else nav.append(el('button', { class: 'wide main', text: 'Begin', click: pick(o.begin) }));
     this.root.append(t);
   }
-  ending(o: { time: string; lots: string; hints: string; stay: () => void; again: () => void }) {
-    const c = el('div', { class: 'card' }, el('h2', { text: 'The Receiving Room is behind you' }));
+  /** the card at the end of what is built so far; `title` names what you leave behind */
+  ending(o: { title: string; line: string; time: string; lots: string; hints: string; stay: () => void; again: () => void }) {
+    const c = el('div', { class: 'card' }, el('h2', { text: o.title }));
     for (const [a, b] of [['Time in the room', o.time], ['Things appraised', o.lots], ['Hints from the butler', o.hints]]) c.append(el('div', { class: 'row sum' }, el('span', { text: a }), el('b', { text: b })));
-    c.append(el('p', { text: 'The hall ahead is still being built. The rest of the house is waiting for you.' }));
+    c.append(el('p', { text: o.line }));
     (c.lastChild as HTMLElement).style.cssText = 'text-align:center;margin:14px 0 6px;font-style:italic';
-    c.append(el('button', { class: 'wide main', text: 'Look around a little longer', click: () => { shut(); o.stay(); } }), el('button', { class: 'wide', text: 'Start this room over', click: () => { shut(); o.again(); } }));
+    c.append(el('button', { class: 'wide main', text: 'Look around a little longer', click: () => { shut(); o.stay(); } }), el('button', { class: 'wide', text: 'Start the game over', click: () => { shut(); o.again(); } }));
     const shut = this.veil(c);
   }
 }

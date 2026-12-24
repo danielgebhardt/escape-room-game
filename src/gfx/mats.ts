@@ -150,6 +150,9 @@ export type Mats = Record<MatName, Std> & {
   glass: THREE.MeshPhysicalMaterial; pearl: THREE.MeshPhysicalMaterial; black: Std; wax: Std; pages: Std; bone: Std; bluebottle: THREE.MeshPhysicalMaterial;
   /** a plain material with a colour of its own (kept by colour and gloss) */
   plain: (color: number, rough?: number, metal?: number) => Std;
+  /** whether a material, or a texture, belongs to the whole house */
+  owns: (m: THREE.Material) => boolean;
+  shows: (t: THREE.Texture) => boolean;
 };
 export const tileOf = (m: THREE.Material) => (m.userData.tile as number | undefined) ?? 1;
 
@@ -176,6 +179,9 @@ export function makeMats(r: THREE.WebGLRenderer, maxSize: number): Mats {
   mats.glass = new THREE.MeshPhysicalMaterial({ color: 0xdfeee8, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.13, envMapIntensity: 2.4, depthWrite: false, name: 'glass', specularIntensity: 1 });
   mats.bluebottle = new THREE.MeshPhysicalMaterial({ color: 0x5aa4b8, roughness: 0.08, transparent: true, opacity: 0.42, envMapIntensity: 2, depthWrite: false, name: 'bottle' });
   mats.pearl = new THREE.MeshPhysicalMaterial({ color: 0xd8dcd8, envMapIntensity: 0.6, roughness: 0.24, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 520, clearcoat: 0.6, clearcoatRoughness: 0.1, name: 'pearl' });
+  const all = () => [...(Object.values(mats) as unknown[]).filter((m): m is THREE.Material => !!(m as THREE.Material | null)?.isMaterial), ...plains.values()];
+  mats.owns = (m) => all().includes(m);
+  mats.shows = (t) => all().some((m) => Object.values(m).includes(t));
   mats.black = mats.plain(0x050505, 0.9);
   mats.wax = mats.plain(0xe8dcc0, 0.45);
   mats.bone = mats.plain(0xd8cbb0, 0.5);

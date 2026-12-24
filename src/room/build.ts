@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { dust } from '../gfx/fx.ts';
+import { pointLight, roomLight, spotLight } from '../gfx/light.ts';
 import type { Mats } from '../gfx/mats.ts';
 import { buildBird } from './bird.ts';
 import { buildCabinet } from './cabinet.ts';
@@ -43,14 +44,8 @@ export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promis
   const motes = dust(160, [-2.2, 0.2, -1.6], [2.8, 2.9, 1.8]);
   scene.add(motes);
 
-  const spot = (color: number, at: number[], to: number[], angle: number, pen: number, size: number, near: number, far: number) => {
-    const l = new THREE.SpotLight(color, 0, 0, angle, pen, 2);
-    l.position.set(at[0], at[1], at[2]); l.target.position.set(to[0], to[1], to[2]);
-    l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.camera.near = near; l.shadow.camera.far = far; l.shadow.bias = -0.0008; l.shadow.normalBias = 0.012; l.shadow.radius = 2.5; l.shadow.autoUpdate = false;
-    scene.add(l, l.target);
-    return l;
-  };
-  const point = (color: number, at: number[], dist: number) => { const l = new THREE.PointLight(color, 0, dist, 1.8); l.position.set(at[0], at[1], at[2]); scene.add(l); return l; };
+  const spot = (color: number, at: number[], to: number[], angle: number, pen: number, size: number, near: number, far: number) => spotLight(scene, color, at, to, angle, pen, size, near, far);
+  const point = (color: number, at: number[], dist: number) => pointLight(scene, color, at, dist);
   const S = e.tier.shadow;
   const L: Lights = {
     moon: spot(0x9fc0ee, [8.4, 5.55, -0.75], [-0.6, 0, 0.15], 0.24, 0.25, S, 4.2, 14),
@@ -65,24 +60,7 @@ export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promis
     hall: point(0xffd8b0, [0.45, 2.4, -5.2], 9),
   };
   L.lamp.shadow.radius = 1; L.lamp.shadow.normalBias = 0.002; L.lamp.shadow.bias = -0.0006;
-  // what the room itself throws back: a picture of it in all directions, used for shine and for soft light
-  const cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  const cam = new THREE.CubeCamera(0.1, 30, cube);
-  cam.position.set(0.25, 1.65, 0.35);
-  const pm = new THREE.PMREMGenerator(e.renderer);
-  let env: THREE.WebGLRenderTarget | null = null;
-  const reflect = (hide: THREE.Object3D[] = [], times = 2) => {
-    const vis = hide.map((o) => o.visible);
-    hide.forEach((o) => (o.visible = false));
-    for (let i = 0; i < times; i++) {
-      cam.update(e.renderer, scene);
-      const old = env;
-      env = pm.fromCubemap(cube.texture);
-      scene.environment = env.texture;
-      old?.dispose();
-    }
-    hide.forEach((o, i) => (o.visible = vis[i]));
-  };
+  const throwback = roomLight(e, [0.25, 1.65, 0.35]), reflect = (hide: THREE.Object3D[] = [], times = 2) => throwback.reflect(hide, times);
   const shadows = () => { for (const l of [L.moon, L.lamp, L.fire]) l.shadow.needsUpdate = true; };
   scene.environmentIntensity = 1.3; scene.add(new THREE.HemisphereLight(0x6f8cb8, 0x4a3420, 0.4)); e.exposure = 1.5;
   /** for tools/peek.ts: the room at some point of the game */
@@ -106,6 +84,7 @@ export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promis
     cabinet.doors[0].rotation.y = -1.9; cabinet.doors[1].rotation.y = 1.9;
     shadows();
   };
-  return { dust: motes, open, carryTo, shell, hearth, moth, shelf, desk, bird, cabinet, reception, doors, entry, chair, chandelier, pictures, window: window_, console: console_, lights: L, reflect, shadows, preset };
+  const dispose = throwback.dispose;
+  return { dispose, dust: motes, open, carryTo, shell, hearth, moth, shelf, desk, bird, cabinet, reception, doors, entry, chair, chandelier, pictures, window: window_, console: console_, lights: L, reflect, shadows, preset };
 }
 export type Room = Awaited<ReturnType<typeof buildScene>>;

@@ -1,33 +1,7 @@
-/** Everything in the room that can be appraised: what you say when you look at it, and what goes into the ledger. */
-export interface Lot { id: string; name: string; say: string; worth: string; note: string }
-export const LOTS: Lot[] = [
-  { id: 'coat', name: 'A gray overcoat', say: 'A gray overcoat, left on the rail. It is exactly my size, which is rare. Coats usually have an opinion.', worth: 'Nothing of value', note: 'Worn at the cuffs. Fits.' },
-  { id: 'scratches', name: 'Six scratches in a coat rail', say: 'Somebody has scratched six small lines into the wood. The last one looks a year old.', worth: 'Nothing of value', note: 'Counted twice. Still six.' },
-  { id: 'umbrellas', name: 'Three umbrellas', say: 'Three umbrellas, all dry. Three appraisers came before me. I hope the two facts are not related.', worth: '4 shillings', note: 'Two shillings each, not counting the one with a grudge.' },
-  { id: 'mat', name: 'A doormat', say: 'The doormat says "WELL?" I have been greeted worse.', worth: 'Nothing of value', note: 'Asks a fair question.' },
-  { id: 'front', name: 'The front door', say: 'It bolted itself behind me. The handle is on the outside, which tells you how the house feels about guests.', worth: 'One door', note: 'Opens once.' },
-  { id: 'lantern', name: 'My own lantern', say: 'My lantern. It is the only thing in this house that I can say for certain belongs to me.', worth: 'Not for sale', note: 'Mine. I am nearly sure.' },
-  { id: 'letter', name: 'A letter of engagement', say: '', worth: 'As agreed', note: 'Nobody reads clause nine.' },
-  { id: 'lamp', name: 'An oil lamp with a mirror', say: 'An oil lamp with a polished dish behind the wick, so that all of its light goes one way. That is a strange thing to want from a reading lamp.', worth: '2 pounds', note: 'Good for one wall at a time.' },
-  { id: 'sculpture', name: 'A wire sculpture', say: 'A ball of bent wire on a stand. It turns, and it tips. I have been told that modern art rewards patience.', worth: '11 pence, as wire', note: 'Better from some angles.' },
-  { id: 'panel', name: 'A panel with a pearl moth', say: 'A moth in mother-of-pearl, set into pale wood. It has no hinge, no lock and no handle, and it still looks shut.', worth: '30 pounds', note: 'Shut. Very shut.' },
-  { id: 'books', name: 'A wall of books', say: '"Doors I Have Known." "The Polite Haunting." "Seven Uses for a Held Breath." There are two volumes of "Debt," and only the second one has been read.', worth: '60 pounds', note: 'Arranged by regret.' },
-  { id: 'hearth', name: 'A marble hearth', say: 'The logs are laid and dry, and the kindling is in place. Somebody expected company and then forgot the match.', worth: '45 pounds', note: 'Fixed to the house, as am I.' },
-  { id: 'painting', name: '"The Receiving Room, As It Should Be"', say: 'A painting of the table by the window, and of a woman beside it. The varnish has gone the color of strong tea.', worth: 'To be decided', note: 'A good likeness of a table.' },
-  { id: 'bird', name: 'A brass songbird', say: 'A brass bird on a rail with five notches, and five glass bells in front of it, each one higher than the last. The bird is watching the bells.', worth: '80 pounds', note: 'Does not take requests.' },
-  { id: 'reception', name: 'The Receptionist', say: 'A cabinet with a desk, a number and a pair of closed shutters. A sign on the front says "Out to Lunch." The sign is very dusty.', worth: 'Her weight in patience', note: 'Has been holding my place.' },
-  { id: 'cabinet', name: 'A cabinet of curiosities', say: 'Glass doors, and behind them a shelf of small things with labels. There is a scale under it. The cabinet is locked, so somebody thinks well of all this.', worth: '55 pounds, empty', note: 'Contents extra.' },
-  { id: 'scale', name: 'A pair of scales', say: 'One pan holds an iron weight, sealed in red wax so that nobody can cheat. The other pan is empty. The pointer leans as far as it will go.', worth: '12 pounds', note: 'Honest, which is unusual.' },
-  { id: 'clock', name: 'A clock, approximately', say: 'It has stopped. The dial is signed "O. Vane, approximately." The hands move freely if I push them.', worth: 'Twice a day', note: 'Right twice a day.' },
-  { id: 'globe', name: 'A globe of somewhere else', say: 'I do not know any of these countries. The largest ocean is called the Unpaid Sea, and something red lives in it.', worth: '20 pounds', note: 'Maps nowhere I have been.' },
-  { id: 'bust', name: 'A marble gentleman', say: 'A marble gentleman who has been let down before. He turns on his foot with a click, as if he would rather look at something else.', worth: '25 pounds', note: 'Disappointed in me already.' },
-  { id: 'candles', name: 'Five candles', say: 'Five candles in one brass stand. They have been lit before, but not all of them for the same length of time.', worth: '9 pence', note: 'Pence, not pounds. They are candles.' },
-  { id: 'window', name: 'A view of the sea', say: 'Rain, and a black sea a long way down. I do not remember walking uphill to get here.', worth: 'Not included', note: 'The view stays with the window.' },
-  { id: 'chair', name: 'A red armchair', say: 'A red leather armchair with a dent in the seat. Somebody spent a great deal of time here looking at that window.', worth: '14 pounds', note: 'I did not sit. I usually do not.' },
-  { id: 'portraits', name: 'Three paper portraits', say: 'Three portraits cut from black paper, with neat labels: "First Appraiser," "Second Appraiser," "Third Appraiser." They all look relieved.', worth: 'Nothing of value', note: 'They left to become bakers, I am told.' },
-  { id: 'chandelier', name: 'A chandelier', say: 'Eight candles, and no ladder anywhere in the room. They must be lit by somebody tall, or by somebody who does not need to stand.', worth: '70 pounds', note: 'Out of reach.' },
-  { id: 'notice', name: 'A notice', say: '"Visitors are received by the Receptionist. There are no exceptions. (This means you.)" I looked behind me, in case it meant somebody else.', worth: 'Nothing of value', note: 'It meant me.' },
-  { id: 'door', name: 'The inner door', say: 'A handsome door with a square hole where its handle should be. The rest of the house is on the other side of it.', worth: 'One door', note: 'Opens for people with manners.' },
-  { id: 'tube', name: 'A speaking tube', say: '', worth: 'Priceless, he says', note: 'He asked me to write that.' },
-];
-export const lot = (id: string) => LOTS.find((l) => l.id === id)!;
+/** Every ledger entry of the house by its id. */
+import { PLACES, type Lot } from './book.ts';
+import { BOOKS } from './books.ts';
+
+const ALL = new Map<string, Lot>(PLACES.flatMap((p) => BOOKS[p].lots.map((l) => [l.id, l] as const)));
+export const lot = (id: string): Lot => { const l = ALL.get(id); if (!l) throw new Error(`no ledger entry "${id}"`); return l; };
+export const known = (id: string) => ALL.has(id);

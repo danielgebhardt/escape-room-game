@@ -5,15 +5,24 @@ import { fits, GEARS, EGG_GEAR, PEGS, run, whole, type Layout } from '../puzzles
 import { START_TILT, START_TURN } from '../puzzles/moth.ts';
 import { START, type Table } from '../puzzles/painting.ts';
 import { CURIOS, type Curio } from '../puzzles/scale.ts';
+import { PLACES, type PlaceId } from './book.ts';
+import { carriedConservatory, CONSERVATORY_ITEMS, freshConservatory, repairConservatory, type ConservatoryState } from './conservatory.ts';
+import { carriedHall, freshHall, HALL_ITEMS, repairHall, type HallState } from './hall.ts';
+import { carriedKitchen, freshKitchen, KITCHEN_ITEMS, repairKitchen, type KitchenState } from './kitchen.ts';
+import { carriedModel, freshModel, MODEL_ITEMS, repairModel, type ModelState } from './model.ts';
 
+export const RECEIVING_ITEMS = ['smallkey', 'ember', 'windkey', 'egg', 'gear', 'ticket', 'knob', 'note', 'sheet'] as const;
+export type ReceivingItem = (typeof RECEIVING_ITEMS)[number];
 /** things you carry, in the order they are shown */
-export const ITEMS = ['smallkey', 'ember', 'windkey', 'egg', 'gear', 'ticket', 'knob', 'note', 'sheet'] as const;
+export const ITEMS = [...RECEIVING_ITEMS, ...HALL_ITEMS, ...KITCHEN_ITEMS, ...CONSERVATORY_ITEMS, ...MODEL_ITEMS] as const;
 export type Item = (typeof ITEMS)[number];
-/** these are for reading, not for using */
-export const PAPERS: readonly Item[] = ['note', 'sheet'];
+/** what goes with you from the Receiving Room into the rest of the house; its papers and small keys stay behind */
+const GOES_ALONG: readonly Item[] = ['ember', 'windkey'];
 
 export interface State {
   v: 1;
+  /** the room you are in */
+  at: PlaceId;
   /** seconds played */
   time: number;
   has: Item[];
@@ -45,6 +54,10 @@ export interface State {
   knob: boolean;
   fitted: boolean;
   door: boolean;
+  hall: HallState;
+  kitchen: KitchenState;
+  conservatory: ConservatoryState;
+  model: ModelState;
   /** ids of what has been written into the ledger, in order */
   lots: string[];
   /** how many hints were given for each step */
@@ -54,9 +67,10 @@ export interface State {
 }
 
 export const fresh = (): State => ({
-  v: 1, time: 0, has: [], pocket: false, cabinet: false, pan: [], scale: false, lamp: false, turn: START_TURN, tilt: START_TILT, moth: false, sheet: false, fire: false,
+  v: 1, at: 'receiving', time: 0, has: [], pocket: false, cabinet: false, pan: [], scale: false, lamp: false, turn: START_TURN, tilt: START_TILT, moth: false, sheet: false, fire: false,
   table: { ...START, candles: [...START.candles] }, painted: false, key: false, bird: false, struck: [], song: false, egg: false, eggOpen: false, staff: false, gear: false,
-  layout: {}, face: false, ticket: 'slot', knob: false, fitted: false, door: false, lots: [], hints: {}, said: [],
+  layout: {}, face: false, ticket: 'slot', knob: false, fitted: false, door: false,
+  hall: freshHall(), kitchen: freshKitchen(), conservatory: freshConservatory(), model: freshModel(), lots: [], hints: {}, said: [],
 });
 
 const num = (v: unknown, or: number) => (typeof v === 'number' && Number.isFinite(v) ? v : or);
@@ -80,16 +94,20 @@ export function repair(raw: unknown): State | null {
   if (s.door) s.fitted = true;
   if (s.fitted) s.knob = true;
   if (s.ticket !== 'given') s.knob = s.fitted = s.door = false;
+  s.hall = repairHall(r.hall); s.kitchen = repairKitchen(r.kitchen); s.conservatory = repairConservatory(r.conservatory); s.model = repairModel(r.model);
+  s.at = s.door && PLACES.includes(r.at as PlaceId) ? (r.at as PlaceId) : 'receiving';
   s.has = carried(s);
   return s;
 }
 /** What must be in your pockets, going by what has happened. */
 export function carried(s: State): Item[] {
-  const h: Record<Item, boolean> = {
+  const h: Record<ReceivingItem, boolean> = {
     smallkey: s.pocket && !s.cabinet, note: s.pocket, ember: s.scale && s.said.includes('ember'), sheet: s.sheet, windkey: s.key, egg: s.egg && !s.eggOpen, gear: s.eggOpen && !s.gear,
     ticket: s.ticket === 'held', knob: s.knob && !s.fitted,
   };
-  return ITEMS.filter((i) => h[i]);
+  if (s.at !== 'receiving') for (const i of RECEIVING_ITEMS) if (!GOES_ALONG.includes(i)) h[i] = false;
+  const all: Partial<Record<Item, boolean>> = { ...h, ...carriedHall(s), ...carriedKitchen(s), ...carriedConservatory(s), ...carriedModel(s) };
+  return ITEMS.filter((i) => all[i]);
 }
 export const hasEmber = (s: State) => s.has.includes('ember');
 

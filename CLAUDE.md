@@ -1,7 +1,7 @@
 # Nothing of Value (escape-room-game): notes for Claude
 
 An original first-person puzzle adventure (Three.js, TypeScript, Vite), played in the browser and installable on a phone.
-Room 1, the Receiving Room, is finished; the rest of the house is outlined in `SPOILERS-story.md`.
+Room 1, the Receiving Room, is finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
 
 ## Rules
 - The owner plays it without knowing the plot or the solutions: keep both out of replies, PR text, commit messages and pictures.
@@ -14,14 +14,16 @@ Room 1, the Receiving Room, is finished; the rest of the house is outlined in `S
 ## Commands
 - `npm test` (puzzle rules, hints, saves), `npm run check` (types), `npm run build`, `npx vite --port 5199 --strictPort` (dev server).
 - `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the end card. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
-- `npx tsx tools/see.ts <dir> "name=spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
+- `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
 
 ## Code map
 - `src/name.ts`: the game's name and save key (`nov.*`; the origin is shared with the owner's other games, so never touch other keys or caches).
-- `src/puzzles/`: the rules of each puzzle, pure and tested. `src/story/`: state, repair of a kept game, hints, ledger entries, papers.
-- `src/game/game.ts`: joins puzzles, room and screen. `spots.ts`: where the player can stand and what the camera sees there, upright and sideways. `view.ts`: the camera. `touch.ts`: invisible boxes that can be tapped or dragged (`first: true` = wins when half hidden). `things.ts`: what can be carried.
-- `src/room/`: the models, a file per piece of furniture; positions in `plan.ts`. `src/gfx/`: materials, textures, shapes. `src/core/engine.ts`: renderer and picture effects, in quality tiers. `src/core/audio.ts`: all sound and music.
+- `src/puzzles/`: the rules of each puzzle, pure and tested.
+- `src/story/`: `state.ts` (what a game remembers, repair of a kept one, what is carried), one file per room (its own state, items, hints, ledger entries), joined in `books.ts`, where `BUILT` lists the rooms that can be entered.
+- `src/game/place.ts`: `Place`, what every room has in common (walking, looking, carrying, hints, saving). `view.ts`: the camera. `spots.ts`: how a spot is framed on any screen. `touch.ts`: invisible boxes that can be tapped or dragged (`first: true` = wins when half hidden). `things.ts` and `src/things/<room>.ts`: what can be carried.
+- `src/places/<room>/`: the other rooms, loaded when entered (`house.travel(id)`); one room is on the graphics card at a time (`gfx/discard.ts`). The first room is older: `src/places/receiving.ts` opens `src/game/game.ts` (`Game`) and `src/room/`.
+- `src/room/`: the first room's models, a file per piece of furniture; positions in `plan.ts`. `src/gfx/`: materials, textures, shapes. `src/core/engine.ts`: renderer and picture effects, in quality tiers. `src/core/audio.ts`: all sound and music.
 - `src/ui/`: buttons, captions, papers, ledger, menu, title. Text goes through `quotes()`, because the typeface draws straight quotes as closing ones.
 - `src/main.ts`: loading, frame pacing (60 while something moves, 30 otherwise), quality that adapts.
 

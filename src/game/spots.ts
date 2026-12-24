@@ -5,6 +5,8 @@ import { BIRD, CABINET, HUB, MOTH, RECEPTION } from '../room/plan.ts';
 
 export interface Spot {
   id: string;
+  /** you stand here and may look all around, as in the middle of a room */
+  free?: boolean;
   at: V3;
   to: V3;
   /** how much must be in view at `to`, in metres, whatever the shape of the screen */
@@ -22,7 +24,7 @@ const from = (o: V3, turn: number, p: V3): V3 => { const c = Math.cos(turn), s =
 const REC = 0.34, BRD = 0.62;
 
 export const SPOTS: Record<string, Spot> = Object.fromEntries(([
-  { id: 'hub', at: HUB, to: [0.45, 1.45, -2.8], fit: [3.6, 2.6] },
+  { id: 'hub', at: HUB, to: [0.45, 1.45, -2.8], fit: [3.6, 2.6], free: true },
   // by the front door
   { id: 'coat', at: [1.62, 1.5, 1.35], to: [2.12, 1.3, 2.78], fit: [0.95, 1.15], yaw: 26, pitch: 24 },
   { id: 'front', at: [0.35, 1.5, 0.3], to: [0.5, 1.02, 2.8], fit: [1.7, 2.2], yaw: 34, pitch: 24 },
@@ -58,22 +60,25 @@ void CABINET;
 
 const V = (v: V3) => new THREE.Vector3(...v);
 export interface Pose { pos: THREE.Vector3; yaw: number; pitch: number; fov: number; focus: number }
-const ROOM = { min: V([-2.95, 0.45, -2.55]), max: V([2.95, 3.2, 2.5]) };
+/** how far the eye may go, and the open middle that a walk bends towards */
+export interface Bounds { min: V3; max: V3; mid: [number, number] }
+export const BOUNDS: Bounds = { min: [-2.95, 0.45, -2.55], max: [2.95, 3.2, 2.5], mid: [0.4, 0.3] };
+const AX = ['x', 'y', 'z'] as const;
 const MAXFOV = 66;
 /** Where the eye goes for a spot, on a screen of this shape; `used` = how much of the height the buttons leave free. */
-export function pose(s: Spot, aspect: number, used = 0.84): Pose {
+export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = 0.84): Pose {
   const at = V(s.at), to = V(s.to), dir = to.clone().sub(at);
   let d = dir.length();
   dir.divideScalar(d);
   const pitch = Math.asin(dir.y), yaw = Math.atan2(-dir.x, -dir.z);
-  if (s.id === 'hub') return { pos: at, yaw, pitch, fov: aspect < 0.8 ? 74 : aspect < 1.3 ? 66 : 58, focus: 3 };
+  if (s.free) return { pos: at, yaw, pitch, fov: aspect < 0.8 ? 74 : aspect < 1.3 ? 66 : 58, focus: 3 };
   const half = Math.max(s.fit[1] / used, s.fit[0] / aspect / 0.95) / 2;
   let fov = (Math.atan(half / d) * 360) / Math.PI;
   if (fov > MAXFOV) {
     // step back, as far as the walls allow
     const want = half / Math.tan((MAXFOV * Math.PI) / 360);
     let room = 9;
-    for (const k of ['x', 'y', 'z'] as const) { const v = -dir[k]; if (Math.abs(v) > 1e-4) room = Math.min(room, ((v > 0 ? ROOM.max[k] : ROOM.min[k]) - at[k]) / v); }
+    AX.forEach((k, i) => { const v = -dir[k]; if (Math.abs(v) > 1e-4) room = Math.min(room, ((v > 0 ? box.max[i] : box.min[i]) - at[k]) / v); });
     d += Math.min(want - d, Math.max(0, room));
     at.copy(to).addScaledVector(dir, -d);
     fov = Math.min(92, (Math.atan(half / d) * 360) / Math.PI);

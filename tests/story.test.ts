@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { quotes } from '../src/core/quotes.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
-import { hint, step, STEPS } from '../src/story/hints.ts';
-import { LOTS } from '../src/story/lots.ts';
+import { PLACES } from '../src/story/book.ts';
+import { BOOKS } from '../src/story/books.ts';
+import { hint, step } from '../src/story/hints.ts';
+import { STEPS } from '../src/story/receiving.ts';
 import { carried, fresh, ITEMS, repair, type State } from '../src/story/state.ts';
 
 /** the room from start to end, a step at a time: what is done, and the hint that is meant for the moment before it */
@@ -33,14 +35,14 @@ describe('hints', () => {
   it('there is a hint for every step, and it is the one for what comes next', () => {
     expect(WALK.map(([id]) => id)).toEqual(STEPS.map((x) => x.id));
     const s = fresh();
-    for (const [id, act] of WALK) { expect(step(s)?.id).toBe(id); act(s); s.has = carried(s); }
-    expect(step(s)).toBeNull();
-    expect(hint(s)).toBeNull();
+    for (const [id, act] of WALK) { expect(step(s, 'receiving')?.id).toBe(id); act(s); s.has = carried(s); }
+    expect(step(s, 'receiving')).toBeNull();
+    expect(hint(s, 'receiving').id).toBeNull();
   });
   it('gives three lines a step, and then stays with the last', () => {
-    for (const x of STEPS) { expect(x.lines, x.id).toHaveLength(3); expect(new Set(x.lines).size).toBe(3); }
+    for (const x of PLACES.flatMap((p) => BOOKS[p].steps)) { expect(x.lines, x.id).toHaveLength(3); expect(new Set(x.lines).size).toBe(3); }
     const s = fresh(); s.hints.coat = 9;
-    expect(hint(s)).toMatchObject({ n: 2, more: false });
+    expect(hint(s, 'receiving')).toMatchObject({ n: 2, more: false });
   });
 });
 
@@ -59,6 +61,10 @@ describe('a kept game', () => {
       expect(s.has).toEqual(carried(s));
     }
   });
+  it('a game kept before there were other rooms goes on in the first one', () => {
+    const s = fresh() as Partial<State>; for (const k of ['at', 'hall', 'kitchen', 'conservatory', 'model'] as const) delete s[k];
+    expect(repair({ ...s, door: true })?.at).toBe('receiving');
+  });
   it('what is carried has a use still to come, papers and the flame aside', () => {
     const s = fresh();
     for (const [, act] of WALK) { act(s); for (const i of carried(s)) expect(ITEMS).toContain(i); }
@@ -67,7 +73,9 @@ describe('a kept game', () => {
 });
 
 describe('the ledger', () => {
-  it('has no two entries under one name', () => { expect(new Set(LOTS.map((l) => l.id)).size).toBe(LOTS.length); });
+  it('uses every id once in the whole house, for entries and for steps', () => {
+    for (const k of ['lots', 'steps'] as const) { const ids = PLACES.flatMap((p) => (BOOKS[p][k] as { id: string }[]).map((l) => l.id)); expect(new Set(ids).size).toBe(ids.length); }
+  });
 });
 
 describe('quotes', () => {

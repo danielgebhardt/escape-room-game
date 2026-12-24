@@ -1,12 +1,14 @@
 /** Opens the house: builds the room, shows the title, runs the frames. */
-import { runTweens } from './core/tween.ts';
+import * as THREE from 'three';
+import { endLoops } from './core/audio.ts';
 import { Engine, TIERS, type Quality } from './core/engine.ts';
 import { brightness, settings } from './core/settings.ts';
-import { Game } from './game/game.ts';
+import { runTweens, wait } from './core/tween.ts';
+import type { House, Place } from './game/place.ts';
+import { discard } from './gfx/discard.ts';
 import { makeMats } from './gfx/mats.ts';
-import { START } from './puzzles/painting.ts';
-import { buildScene } from './room/build.ts';
-import { Picture } from './room/picture.ts';
+import { ROOMS } from './places/index.ts';
+import type { PlaceId } from './story/book.ts';
 import { fresh, read, type State } from './story/state.ts';
 import { el, UI } from './ui/ui.ts';
 
@@ -25,41 +27,46 @@ async function start() {
   await step(0.08);
   const mats = makeMats(e.renderer, TIERS[quality].tex);
   await step(0.15);
-  const room = await buildScene(e, mats, step);
-  const pic = new Picture(e, mats, room);
-  const g = new Game(e, mats, room, pic, ui);
-  await step(0.88);
-  pic.paint((t) => { const c = room.console; c.minute.rotation.z = -((t.clock % 60) / 60) * Math.PI * 2; c.hour.rotation.z = -(t.clock / 720) * Math.PI * 2; c.orb.rotation.y = (t.globe * Math.PI) / 180; c.bust.rotation.y = (t.bust * Math.PI) / 180; t.candles.forEach((v, i) => (c.flames[i].on = v ? 1 : 0)); }, () => {});
-  void START;
-  const saved = read();
-  g.set(saved ?? fresh());
-  room.reflect();
-  g.icons();
-  await step(0.96);
-
+  let place: Place | null = null, roam = false, fadeTo = 1, last = performance.now(), spare = 0, slow = 0, seen = 0;
+  const house: House = {
+    e, m: mats, ui,
+    travel: async (to) => { const from = place!.id, s = place!.s; await dark(); await enter(to, s); place!.begin(s, from); fadeTo = 1; },
+    quit: () => { place!.pause(); void place!.view.go('hub').then(title); },
+    restart: () => void anew(),
+  };
+  /** builds a room in place of the one there is, and puts it as `s` says */
+  const enter = async (id: PlaceId, s: State) => {
+    if (place) { const old = place; place = null; old.end(); endLoops(); discard(e.scene, mats); load.classList.remove('gone'); await step(0.1); }
+    e.scene = new THREE.Scene(); e.scene.background = new THREE.Color(0x000000); e.exposure = 1; e.bloom = 0.5; e.flash = 0;
+    const p = await (await ROOMS[id]()).open(house, step);
+    s.at = id; p.set(s); p.view.resize();
+    place = p;
+    await step(0.96); frame(0.016, true); await step(1);
+    load.classList.add('gone');
+  };
+  /** everything from the very beginning */
+  const anew = async () => { await dark(); const s = fresh(); if (place!.id !== 'receiving') await enter('receiving', s); place!.begin(s, 'new'); fadeTo = 1; };
+  const kept = () => { const s = read(); return s && (s.pocket || s.time > 30) ? s : null; };
   const title = () => {
-    const s = read(), at = s && (s.pocket || s.time > 30) ? s : null;
-    const mins = at ? Math.max(1, Math.round(at.time / 60)) : 0;
+    const at = kept(), mins = at ? Math.max(1, Math.round(at.time / 60)) : 0;
     roam = true;
     ui.title({
       going: at ? `${mins} minute${mins === 1 ? '' : 's'} in` : null,
-      begin: () => { roam = false; void dip(() => g.begin(fresh(), true)); },
-      resume: () => { roam = false; void dip(() => g.begin(at as State, false)); },
+      begin: () => { roam = false; void anew(); },
+      resume: () => { roam = false; void dark().then(async () => { if (place!.id !== at!.at) await enter(at!.at, at!); place!.begin(at!, null); fadeTo = 1; }); },
     });
   };
-  /** a blink of black between the title and the game */
-  const dip = async (f: () => void) => { for (let i = 0; i <= 12; i++) { fadeTo = 1 - i / 12; await new Promise((r) => setTimeout(r, 16)); } f(); fadeTo = 1; };
-  g.onQuit = () => { g.pause(); void g.view.go('hub').then(title); };
-  g.onEnd = () => ui.ending({ ...g.stats(), stay: () => {}, again: () => g.restart() });
+  /** closes the eyes */
+  const dark = async () => { fadeTo = 0; await wait(0.45); e.fade = 0; };
 
-  let roam = false, fadeTo = 1, last = performance.now(), spare = 0, slow = 0, seen = 0;
-  const hook = { game: g, engine: e, ui, room, speed: 1, manual: false, still: () => { roam = false; }, frame: (dt: number, draw = true) => { const b = frame(dt, draw); if (!draw) e.scene.updateMatrixWorld(); return b; } };
+  const hook = { get game() { return place!; }, engine: e, ui, house, enter, speed: 1, manual: false, still: () => { roam = false; }, frame: (dt: number, draw = true) => { const b = frame(dt, draw); if (!draw) e.scene.updateMatrixWorld(); return b; } };
   (window as unknown as { __nov: typeof hook }).__nov = hook;
   /** one moment of the game; says whether anything moved */
   function frame(dt: number, draw: boolean): boolean {
     runTweens(dt);
-    if (roam) { g.view.look(-dt * 9, 0); }
-    const busy = g.tick(dt);
+    if (!place) return false;
+    if (roam) place.view.look(-dt * 9, 0);
+    const busy = place.tick(dt);
     e.fade += (fadeTo - e.fade) * Math.min(1, dt * 7);
     e.bright = brightness();
     if (draw) e.render(dt);
@@ -89,11 +96,10 @@ async function start() {
   }
   let busy = true, touched = 0;
   for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(t, () => { touched = Date.now(); }, { passive: true, capture: true });
-  addEventListener('resize', () => { e.resize(); g.view.resize(); });
-  frame(0.016, true);
-  await step(1);
+  addEventListener('resize', () => { e.resize(); place?.view.resize(); });
+  const saved = kept() ?? fresh();
+  await enter(saved.at, saved);
   title();
-  load.classList.add('gone'); setTimeout(() => load.remove(), 900);
   requestAnimationFrame(loop);
 }
 start().catch((err: unknown) => {

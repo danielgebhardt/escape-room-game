@@ -1,0 +1,12 @@
+/** What a room brings to the story: things to appraise and hints. The rooms' own files are beside this one. Pure, nothing here draws. */
+import type { State } from './state.ts';
+
+export const PLACES = ['receiving', 'hall', 'kitchen', 'conservatory', 'model'] as const;
+export type PlaceId = (typeof PLACES)[number];
+
+/** Everything that can be appraised: what you say when you look at it, and what goes into the ledger. Ids are used once in the whole house. */
+export interface Lot { id: string; name: string; say: string; worth: string; note: string }
+/** A step of the way through a room, with three hints: a nudge, a push, and the plain answer. Ids are used once in the whole house. */
+export interface Step { id: string; open: (s: State) => boolean; lines: [string, string, string] }
+/** `done` is what the butler says once every step of the room is behind you. */
+export interface Book { name: string; lots: Lot[]; steps: Step[]; done: string }

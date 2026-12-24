@@ -1,4 +1,4 @@
-/** Pictures of the game itself: npx tsx tools/see.ts <out dir> name=<spot>[:<state json>][:<js to run>] ... (needs `npx vite` on port 5199; SIZE=390x844 for a phone) */
+/** Pictures of the game itself: npx tsx tools/see.ts <out dir> name=[room:]spot[|state json][|js to run] ... (needs `npx vite` on port 5199; SIZE=390x844 for a phone) */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 const [out, ...list] = process.argv.slice(2);
@@ -16,13 +16,18 @@ await p.evaluate(() => { const n = (window as any).__nov; n.manual = true; n.sti
 for (const s of list) {
   const at = s.indexOf('='), name = s.slice(0, at), [spot, state, js] = s.slice(at + 1).split('|');
   await p.evaluate(async ([sp, st, code]) => {
-    const n = (window as any).__nov, g = n.game;
+    const n = (window as any).__nov; let g = n.game;
     const run = async (t: number) => { for (let i = 0; i < t * 20; i++) { n.frame(0.05, false); await 0; await 0; await 0; await 0; } };
     n.run = run;
     const m = await import(/* @vite-ignore */ '/src/story/state.ts' as string);
     const f = m.fresh();
-    g.begin({ ...f, ...JSON.parse(st || '{}'), said: ['walk', 'back', 'use', ...(JSON.parse(st || '{}').said ?? [])] }, false);
-    void g.view.go(sp, { time: 0.01 }); await run(1.5);
+    const own = JSON.parse(st || '{}'), full = { ...f, ...own, said: ['walk', 'back', 'use', ...(own.said ?? [])] };
+    // a room's own part of the state may be given in part
+    for (const k of ['hall', 'kitchen', 'conservatory', 'model']) full[k] = { ...f[k], seen: true, ...own[k] };
+    const [room, spot2] = sp.includes(':') ? sp.split(':') : ['receiving', sp];
+    if (n.game.id !== room) { let on = false; void n.enter(room, full).then(() => { on = true; }); while (!on) { n.frame(0.05, false); await new Promise((r) => setTimeout(r, 0)); } }
+    g = n.game; full.at = room; g.begin(full, null);
+    void g.view.go(spot2, { time: 0.01 }); await run(1.5);
     if (code) { await (0, eval)(`(async (g, n, run) => { ${code} })`)(g, n, run); }
     n.engine.fade = 1; n.frame(0.016, true); n.frame(0.016, true);
   }, [spot, state, js] as const);

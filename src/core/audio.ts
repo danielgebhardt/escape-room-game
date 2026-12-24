@@ -1,4 +1,5 @@
 /** Every sound is made here, from noise and sine waves: the storm, the clockwork, the bells, and now and then some music. */
+import type { PlaceId } from '../story/book.ts';
 import { settings } from './settings.ts';
 
 let ctx: AudioContext | null = null, main: GainNode, fx: GainNode, bed: GainNode, music: GainNode, wet: GainNode, noise: AudioBuffer;
@@ -107,18 +108,28 @@ const loops: Record<string, GainNode> = {};
 function storm() {
   const c = ctx!;
   const mk = (type: BiquadFilterType, f: number, q: number, vol: number) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = vol; s.connect(b); b.connect(g); g.connect(bed); s.start(0, Math.random()); return { b, g }; };
-  mk('highpass', 2600, 0.3, 0.012); mk('bandpass', 700, 0.5, 0.03);
-  const w = mk('bandpass', 260, 2.2, 0.09), lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 110; lfo.connect(lg); lg.connect(w.b.frequency); lfo.start();
-  const lg2 = c.createGain(); lg2.gain.value = 0.04; lfo.connect(lg2); lg2.connect(w.g.gain);
-  loops.fire = mk('lowpass', 240, 0.6, 0).g; loops.works = mk('bandpass', 420, 3, 0).g;
+  loops.rain = mk('highpass', 2600, 0.3, 0).g; loops.patter = mk('bandpass', 700, 0.5, 0).g;
+  const w = mk('bandpass', 260, 2.2, 0), lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 110; lfo.connect(lg); lg.connect(w.b.frequency); lfo.start();
+  const lg2 = c.createGain(), sway = c.createGain(); lg2.gain.value = 0.45; lfo.connect(lg2); lg2.connect(sway.gain); w.g.disconnect(); w.g.connect(sway); sway.connect(bed);
+  loops.fire = mk('lowpass', 240, 0.6, 0).g; loops.works = mk('bandpass', 420, 3, 0).g; loops.water = mk('bandpass', 900, 0.7, 0).g; loops.gale = mk('bandpass', 520, 1.4, 0).g; loops.sea = mk('lowpass', 420, 0.4, 0).g; loops.leaves = mk('highpass', 4200, 0.5, 0).g;
+  loops.wind = w.g; setScene(scene);
 }
-const want: Record<string, number> = { fire: 0, works: 0 };
-export function loop(name: 'fire' | 'works', vol: number) { if (want[name] === vol && loops[name]?.gain.value === vol) return; want[name] = vol; loops[name]?.gain.setTargetAtTime(vol, now(), 0.5); }
+/** what can go on and on: rain on glass and its patter, wind in the chimney, a fire, clockwork, running water, a gale, the sea, leaves */
+export type Loop = 'rain' | 'patter' | 'wind' | 'fire' | 'works' | 'water' | 'gale' | 'sea' | 'leaves';
+const want = { rain: 0, patter: 0, wind: 0, fire: 0, works: 0, water: 0, gale: 0, sea: 0, leaves: 0 } as Record<Loop, number>;
+/** Lets a sound go on at this loudness (0 = stops, 0.01 to 0.4 are usual). */
+export function loop(name: Loop, vol: number) { if (want[name] === vol && loops[name]?.gain.value === vol) return; want[name] = vol; loops[name]?.gain.setTargetAtTime(vol, now(), 0.5); }
+/** how the weather sounds in each room when nothing has been touched */
+const WEATHER: Record<PlaceId, [rain: number, patter: number, wind: number]> = { receiving: [0.012, 0.03, 0.09], hall: [0.002, 0.006, 0.07], kitchen: [0, 0, 0.04], conservatory: [0.004, 0.01, 0.05], model: [0.003, 0.008, 0.04] };
+let scene: PlaceId = 'receiving';
+export function setScene(p: PlaceId) { scene = p; const [r, q, w] = WEATHER[p]; loop('rain', r); loop('patter', q); loop('wind', w); }
+/** Every sound that goes on belongs to a room; this ends them when you leave it. */
+export function endLoops() { for (const k of Object.keys(want) as Loop[]) loop(k, 0); }
 let crack = 0, tock = 0;
 /** small things that happen now and then */
 export function ambient(dt: number) {
   if (!ctx || ctx.state !== 'running') return;
-  for (const k of ['fire', 'works'] as const) if (Math.abs(loops[k].gain.value - want[k]) > 0.002) loops[k].gain.setTargetAtTime(want[k], now(), 0.5);
+  for (const k of Object.keys(want) as Loop[]) if (Math.abs(loops[k].gain.value - want[k]) > 0.002) loops[k].gain.setTargetAtTime(want[k], now(), 0.5);
   if (want.fire && (crack -= dt) < 0) { crack = 0.08 + Math.random() ** 2 * 1.1; hiss({ f: 900 + Math.random() * 3000, q: 2, len: 0.012 + Math.random() * 0.03, vol: 0.03 + Math.random() ** 4 * 0.2, pan: -0.3 }); }
   if (want.works && (tock -= dt) < 0) { tock = 0.25; hiss({ f: 2900, q: 6, len: 0.014, vol: 0.03 }); }
 }

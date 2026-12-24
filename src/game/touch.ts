@@ -35,16 +35,16 @@ export class Touch {
   private fingers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
 
-  constructor(private canvas: HTMLElement, private camera: THREE.PerspectiveCamera) {
+  constructor(private canvas: HTMLElement, private camera: THREE.PerspectiveCamera, signal?: AbortSignal) {
     this.caster.layers.set(LAYER);
     canvas.style.touchAction = 'none';
-    canvas.addEventListener('pointerdown', (e) => this.start(e));
-    canvas.addEventListener('pointermove', (e) => this.move(e));
+    canvas.addEventListener('pointerdown', (e) => this.start(e), { signal });
+    canvas.addEventListener('pointermove', (e) => this.move(e), { signal });
     const up = (e: PointerEvent) => this.end(e, e.type === 'pointercancel');
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); if ((e as PointerEvent).pointerType !== 'touch') this.onBack(); });
+    canvas.addEventListener('pointerup', up, { signal }); canvas.addEventListener('pointercancel', up, { signal });
+    canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); if ((e as PointerEvent).pointerType !== 'touch') this.onBack(); }, { signal });
     let wheel = 0;
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); const now = performance.now(); if (e.deltaY > 0 && Math.abs(e.deltaY) > 8 && now - wheel > 900) { wheel = now; this.onBack(); } }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); const now = performance.now(); if (e.deltaY > 0 && Math.abs(e.deltaY) > 8 && now - wheel > 900) { wheel = now; this.onBack(); } }, { passive: false, signal });
   }
   /** Makes a box that can be touched, `size` metres big, at `at` in `parent`. */
   add(id: string, parent: THREE.Object3D, size: V3, at: V3, o: { at: string[]; on?: () => boolean; tap?: Hot['tap']; drag?: Hot['drag']; rot?: V3; first?: boolean }): Hot {

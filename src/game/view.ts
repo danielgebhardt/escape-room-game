@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { ease, tween } from '../core/tween.ts';
 import { clamp, DEG, lerp } from '../gfx/geo.ts';
-import { pose, SPOTS, type Pose, type Spot } from './spots.ts';
+import { pose, type Bounds, type Pose, type Spot } from './spots.ts';
 
 const near = (a: number, b: number) => b + Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export class View {
-  spot: Spot = SPOTS.hub;
+  spot: Spot;
   /** how far you look aside from where the spot points, in radians */
   turn = 0;
   nod = 0;
@@ -19,18 +19,18 @@ export class View {
   held = 0;
   private p: Pose;
   onMove: () => void = () => {};
-  constructor(private e: Engine) { this.p = pose(this.spot, e.camera.aspect); this.apply(); }
+  constructor(private e: Engine, private spots: Record<string, Spot>, private box: Bounds) { this.spot = spots.hub; this.p = pose(this.spot, e.camera.aspect, box); this.apply(); }
 
-  resize() { if (!this.moving) { this.p = pose(this.spot, this.e.camera.aspect); this.apply(); } }
+  resize() { if (!this.moving) { this.p = pose(this.spot, this.e.camera.aspect, this.box); this.apply(); } }
   private limit() {
-    if (this.spot.id === 'hub') { this.wantNod = clamp(this.wantNod, -0.75, 0.75); return; }
+    if (this.spot.free) { this.wantNod = clamp(this.wantNod, -0.75, 0.75); return; }
     // on a tall screen a spot may not show all of its width: let the player look further
     const y = (this.spot.yaw ?? 12) * DEG, n = (this.spot.pitch ?? 10) * DEG;
     this.wantTurn = clamp(this.wantTurn, -y, y); this.wantNod = clamp(this.wantNod, -n, n);
   }
   /** a drag of the finger over empty space */
   look(dx: number, dy: number) {
-    const k = (this.e.camera.fov * DEG) / innerHeight * (this.spot.id === 'hub' ? 1.25 : 1);
+    const k = (this.e.camera.fov * DEG) / innerHeight * (this.spot.free ? 1.25 : 1);
     this.wantTurn += dx * k; this.wantNod += dy * k;
     this.limit();
   }
@@ -55,19 +55,19 @@ export class View {
     if (Math.abs(c.fov - p.fov) > 1e-4) { c.fov = p.fov; c.updateProjectionMatrix(); }
     c.updateMatrixWorld();
     this.e.focus = lerp(p.focus, 0.42, this.held);
-    const b = this.spot.id === 'hub' ? 0.12 : this.spot.blur ?? 0.7;
+    const b = this.spot.free ? 0.12 : this.spot.blur ?? 0.7;
     this.e.dofOn = lerp(b, 1.3, this.held);
-    this.e.soft = lerp(this.spot.id === 'hub' ? 2.2 : 1.1, 0.5, this.held);
+    this.e.soft = lerp(this.spot.free ? 2.2 : 1.1, 0.5, this.held);
   }
   /** Walks over to a spot. `faceTo`: what to look at once there, in the middle of the room. */
   async go(id: string, o: { time?: number; faceTo?: THREE.Vector3 } = {}) {
-    const s = SPOTS[id], a = { ...this.p, pos: this.p.pos.clone(), yaw: this.p.yaw + this.turn, pitch: this.p.pitch + this.nod };
-    const b = pose(s, this.e.camera.aspect);
+    const s = this.spots[id], a = { ...this.p, pos: this.p.pos.clone(), yaw: this.p.yaw + this.turn, pitch: this.p.pitch + this.nod };
+    const b = pose(s, this.e.camera.aspect, this.box);
     let turn = 0, nod = 0;
-    if (id === 'hub' && o.faceTo) { const d = o.faceTo.clone().sub(b.pos).normalize(); turn = Math.atan2(-d.x, -d.z) - b.yaw; nod = clamp(Math.asin(d.y) - b.pitch, -0.2, 0.2); }
+    if (s.free && o.faceTo) { const d = o.faceTo.clone().sub(b.pos).normalize(); turn = Math.atan2(-d.x, -d.z) - b.yaw; nod = clamp(Math.asin(d.y) - b.pitch, -0.2, 0.2); }
     const yaw = near(b.yaw + turn, a.yaw), pitch = b.pitch + nod, far = a.pos.distanceTo(b.pos);
     // a little towards the middle of the room, so as not to walk through the furniture
-    const mid = a.pos.clone().add(b.pos).multiplyScalar(0.5); mid.x = lerp(mid.x, 0.4, Math.min(0.5, far * 0.12)); mid.z = lerp(mid.z, 0.3, Math.min(0.5, far * 0.12));
+    const mid = a.pos.clone().add(b.pos).multiplyScalar(0.5); mid.x = lerp(mid.x, this.box.mid[0], Math.min(0.5, far * 0.12)); mid.z = lerp(mid.z, this.box.mid[1], Math.min(0.5, far * 0.12));
     this.moving = true; this.onMove();
     const steps = far > 1 ? 0.012 : 0;
     this.spot = s;
@@ -79,7 +79,7 @@ export class View {
       this.turn = this.nod = this.wantTurn = this.wantNod = 0;
       this.apply();
     }, ease.io);
-    this.p = pose(s, this.e.camera.aspect);
+    this.p = pose(s, this.e.camera.aspect, this.box);
     this.turn = this.wantTurn = turn; this.nod = this.wantNod = nod;
     this.moving = false;
     this.apply(); this.onMove();
@@ -94,7 +94,7 @@ export class View {
     await run(s0, s1);
     return async () => {
       await run(s1, s0);
-      this.p = pose(this.spot, this.e.camera.aspect);
+      this.p = pose(this.spot, this.e.camera.aspect, this.box);
       this.turn = this.wantTurn = s0.yaw - this.p.yaw; this.nod = this.wantNod = s0.pitch - this.p.pitch;
       this.moving = false; this.limit(); this.apply(); this.onMove();
     };

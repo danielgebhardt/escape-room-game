@@ -10,10 +10,14 @@ import { buildEmber } from '../room/cabinet.ts';
 import { buildKnob } from '../room/doors.ts';
 import { keyModel, keyTag } from '../room/picture.ts';
 import { ticketModel } from '../room/reception.ts';
-import { NOTE } from '../story/papers.ts';
-import type { Item } from '../story/state.ts';
+import type { Item, ReceivingItem } from '../story/state.ts';
+import { CONSERVATORY_THINGS } from '../things/conservatory.ts';
+import { HALL_THINGS } from '../things/hall.ts';
+import { KITCHEN_THINGS } from '../things/kitchen.ts';
+import { MODEL_THINGS } from '../things/model.ts';
+import type { Thing } from '../things/thing.ts';
 
-export const THINGS: Record<Item, { name: string; line: string }> = {
+const OWN: Record<ReceivingItem, { name: string; line: string }> = {
   smallkey: { name: 'A small key', line: 'Small, plain and a little apologetic. It was made for glass, not for doors.' },
   ember: { name: 'An ember in a bottle', line: 'It has been burning in there for seven years. It is warm, and it seems pleased to be carried.' },
   windkey: { name: 'A winding key', line: 'A square socket, for winding machines. There is a tag on it, with something on each side.' },
@@ -24,6 +28,8 @@ export const THINGS: Record<Item, { name: string; line: string }> = {
   note: { name: 'A note from the coat', line: '' },
   sheet: { name: 'A sheet of music', line: '' },
 };
+const REST: Record<Exclude<Item, ReceivingItem>, Thing> = { ...HALL_THINGS, ...KITCHEN_THINGS, ...CONSERVATORY_THINGS, ...MODEL_THINGS };
+export const THINGS: Record<Item, { name: string; line: string }> = { ...OWN, ...REST };
 /** colors of the five bells, lowest first; the same ones are on the sheet and on the bird's tail */
 export const TINT = [0x7fa0c8, 0x7fc0b0, 0xb8c878, 0xd8a860, 0xc87868];
 
@@ -68,7 +74,8 @@ export function sheetCanvas(): HTMLCanvasElement {
   }).image as HTMLCanvasElement;
 }
 export function itemModel(m: Mats, i: Item): THREE.Group {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), own = (REST as Partial<Record<Item, Thing>>)[i];
+  if (own) { g.add(own.model(m)); return g; }
   if (i === 'smallkey') g.add(smallKey(m));
   if (i === 'ember') { const e = buildEmber(m); e.position.y = -0.036; g.add(e); }
   if (i === 'windkey') { const k = keyModel(m); k.position.y = -0.006; const t = keyTag(m); t.position.set(0.024, -0.016, 0.006); t.scale.setScalar(0.95); g.add(k, t, piece(m.plain(0x8a1a18, 0.7), torus(0.0125, 0.0011, 30, 6), { at: [0.0165, 0.0145, 0.004], rot: [0.3, 0.3, 0] })); }
@@ -80,9 +87,9 @@ export function itemModel(m: Mats, i: Item): THREE.Group {
   if (i === 'sheet') { const t = new THREE.CanvasTexture(sheetCanvas()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; g.add(card(t, 0.08, 0.105), piece(m.paper, box(0.08, 0.105, 0.0008, 0.0002), { at: [0, 0, -0.001] })); }
   return g;
 }
-void NOTE;
 /** how each is turned for its picture, and how big it is held */
-const POSE: Record<Item, [number, number, number, number]> = { smallkey: [0, 0.35, -0.7, 1.5], ember: [0.25, 0.3, 0.12, 1], windkey: [0, 0.3, -0.35, 1.05], egg: [0.3, 0.4, 0.35, 1.6], gear: [-0.35, 0.45, 0, 0.68], ticket: [-0.3, 0.35, 0.18, 1.4], knob: [0.3, -0.5, 0, 0.85], note: [-0.2, 0.3, 0.12, 0.85], sheet: [-0.2, 0.3, 0.1, 0.8] };
+const POSES: Record<ReceivingItem, [number, number, number, number]> = { smallkey: [0, 0.35, -0.7, 1.5], ember: [0.25, 0.3, 0.12, 1], windkey: [0, 0.3, -0.35, 1.05], egg: [0.3, 0.4, 0.35, 1.6], gear: [-0.35, 0.45, 0, 0.68], ticket: [-0.3, 0.35, 0.18, 1.4], knob: [0.3, -0.5, 0, 0.85], note: [-0.2, 0.3, 0.12, 0.85], sheet: [-0.2, 0.3, 0.1, 0.8] };
+const POSE = (i: Item) => (REST as Partial<Record<Item, Thing>>)[i]?.pose ?? POSES[i as ReceivingItem];
 
 /** Draws every item once into a small picture. */
 export function drawIcons(e: Engine, m: Mats, list: readonly Item[]): Record<Item, string> {
@@ -98,7 +105,7 @@ export function drawIcons(e: Engine, m: Mats, list: readonly Item[]): Record<Ite
   const px = new Uint8Array(N * N * 4), cv = document.createElement('canvas'); cv.width = cv.height = N;
   const x = cv.getContext('2d')!, col = new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(col); r.setClearColor(0, 0);
   for (const i of list) {
-    const g = itemModel(m, i), [rx, ry, rz, sc] = POSE[i];
+    const g = itemModel(m, i), [rx, ry, rz, sc] = POSE(i);
     g.rotation.set(rx, ry, rz); g.scale.setScalar(sc * 0.98); s.add(g);
     r.setRenderTarget(a); r.clear(); r.render(s, c); r.setRenderTarget(b); r.clear(); r.render(qs, c);
     r.readRenderTargetPixels(b, 0, 0, N, N, px);
@@ -125,7 +132,7 @@ export class Hand {
     this.item = i; this.model = itemModel(this.m, i);
     this.model.traverse((o) => { o.castShadow = false; });
     this.spin.rotation.set(0, 0, 0);
-    const [rx, ry, rz, s] = POSE[i];
+    const [rx, ry, rz, s] = POSE(i);
     this.spin.quaternion.setFromEuler(new THREE.Euler(rx, ry, rz)); this.spin.scale.setScalar(s);
     this.spin.add(this.model);
     this.at.visible = true;

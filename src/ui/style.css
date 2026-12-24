@@ -59,6 +59,7 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; bor
 .book td:last-child { text-align: right; white-space: nowrap; padding-right: 0; }
 .book td i { display: block; font-size: .86em; color: #6a4c28; }
 .book .sum { text-align: center; font-style: italic; margin-top: 1em; }
+.book tr.room td { padding-top: 18px; font-style: italic; color: #7a4a20; white-space: normal; }
 .blot { display: inline-block; vertical-align: middle; }
 @media (max-width: 520px) { .book td:last-child { white-space: normal; max-width: 6.4em; } }
 

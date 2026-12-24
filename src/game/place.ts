@@ -1,0 +1,184 @@
+/** What every room of the house has in common: walking about, looking, carrying, hints, the ledger, saving. A room is a class of its own on top of this. */
+import * as THREE from 'three';
+import { ambient, setScene, sfx } from '../core/audio.ts';
+import type { Engine } from '../core/engine.ts';
+import { ease, moving, tween } from '../core/tween.ts';
+import { TIME } from '../gfx/fx.ts';
+import type { V3 } from '../gfx/geo.ts';
+import type { Mats } from '../gfx/mats.ts';
+import type { PlaceId } from '../story/book.ts';
+import { GREET, hint } from '../story/hints.ts';
+import { lot } from '../story/lots.ts';
+import { carried, fresh, ITEMS, write, type Item, type State } from '../story/state.ts';
+import type { UI } from '../ui/ui.ts';
+import type { Bounds, Spot } from './spots.ts';
+import { drawIcons, Hand, THINGS } from './things.ts';
+import { Touch } from './touch.ts';
+import { View } from './view.ts';
+
+/** What the house gives a room to work with. */
+export interface House {
+  e: Engine; m: Mats; ui: UI;
+  /** leaves for another room: a blink of black, and there you are */
+  travel(to: PlaceId): Promise<void>;
+  quit(): void;
+  restart(): void;
+}
+/** what is said when a thing is tried where it does nothing */
+const NO = ['That does nothing, and I think we both knew it.', 'No. But I respect the attempt.', 'I have written that down as a mistake.', 'It does not belong there.', 'Those two have nothing to say to each other.'];
+
+export abstract class Place {
+  s: State = fresh();
+  readonly view: View;
+  readonly touch: Touch;
+  readonly hand: Hand;
+  readonly e: Engine;
+  readonly m: Mats;
+  readonly ui: UI;
+  protected busy = 0;
+  protected playing = false;
+  protected lessonT = 0;
+  private no = 0;
+  /** what is said when a thing is tried where it does nothing */
+  protected noLines = NO;
+  /** ends every listener of this room */
+  protected readonly over = new AbortController();
+
+  constructor(protected house: House, readonly id: PlaceId, readonly spots: Record<string, Spot>, bounds: Bounds) {
+    const { e, m, ui } = house, signal = this.over.signal;
+    this.e = e; this.m = m; this.ui = ui;
+    this.view = new View(e, spots, bounds);
+    this.touch = new Touch(e.renderer.domElement, e.camera, signal);
+    this.hand = new Hand(e, m);
+    const t = this.touch, v = this.view;
+    t.spot = () => v.spot.id; t.free = () => this.free; t.selected = () => ui.selected;
+    t.onLook = (dx, dy) => v.look(dx, dy); t.onBack = () => this.back();
+    t.onNothing = (i) => { if (i) this.wrong(i); };
+    v.onMove = () => this.chrome();
+    ui.onBack = () => this.back();
+    ui.onLedger = () => void ui.ledger(this.s.lots, this.id);
+    ui.onAsk = () => void this.ask();
+    ui.onMenu = () => void ui.menu({ restart: () => house.restart(), quit: () => house.quit(), quality: () => location.reload() });
+    ui.onInspect = (i) => void this.inspect(i);
+    ui.onSelect = (i) => { if (i && !this.s.said.includes('use')) { this.once('use'); ui.teach('Now tap where you want to use it. Tap it again to look at it closely.'); this.lessonT = 6; } };
+    ui.onDrop = (i, x, y) => { ui.select(null); t.drop(x, y, i); };
+    ui.onPutAway = () => void this.putAway();
+    for (const i of ITEMS) ui.names[i] = THINGS[i].name;
+    addEventListener('keydown', (k) => this.key(k), { signal });
+    addEventListener('visibilitychange', () => { if (document.hidden && this.playing) this.keep(); }, { signal });
+    addEventListener('pagehide', () => { if (this.playing) this.keep(); }, { signal });
+  }
+
+  // ---------------------------------------------------------------- what a room must bring
+  /** Puts the room as a state says it is, without a sound. Call super.set(s) last. */
+  set(s: State): void {
+    this.s = s; this.hand.drop(); this.hand.k = 0; this.view.held = 0; this.ui.holding(null); this.touch.held = null;
+    this.ui.select(null); s.has = carried(s); this.pictures(s.has); this.ui.carry(s.has, true);
+  }
+  /** Every frame, after the eye has moved. Says whether anything is moving, so that a still room can be drawn less often. */
+  protected abstract live(dt: number): boolean;
+  /** The first moments in the room: from another room, at the very start (`new`), or carrying on from the title (null). */
+  protected abstract arrive(from: PlaceId | 'new' | null): void;
+  /** Shows something carried that is for reading; says whether it was. */
+  protected async read(_i: Item): Promise<boolean> { return false; }
+  /** a tap on the thing held up */
+  protected poke(_i: Item) {}
+  /** Lets go of whatever the room holds that a sweep of the scene doesn't find. */
+  protected dispose() {}
+
+  // ---------------------------------------------------------------- the frame of the game
+  get free() { return this.playing && !this.busy && !this.view.moving && !this.ui.covered && !this.hand.item; }
+  protected async act(f: () => Promise<unknown>) { this.busy++; this.chrome(); try { await f(); } finally { this.busy--; this.chrome(); } }
+  protected chrome() {
+    const on = this.playing && !this.hand.item;
+    this.ui.show({ back: on && !this.busy && !this.view.moving && this.view.spot.id !== 'hub', tools: on, bar: on });
+  }
+  keep() { this.s.has = carried(this.s); this.pictures(this.s.has); this.ui.carry(this.s.has); write(this.s); }
+  protected once(id: string) { if (this.s.said.includes(id)) return false; this.s.said.push(id); return true; }
+  protected say(t: string) { this.ui.say(t); }
+  protected teach(t: string | null, hold = 6) { this.ui.teach(t); this.lessonT = t ? hold : 0; }
+  /** Looks at a thing: says its line, and enters it in the ledger the first time. */
+  protected look(id: string, quiet = false) {
+    const l = lot(id), first = !this.s.lots.includes(id);
+    if (first) { this.s.lots.push(id); this.keep(); this.ui.entered(l.name); sfx.pen(); }
+    if (l.say && (!quiet || first)) this.say(l.say);
+    return first;
+  }
+  protected wrong(_i: Item) { this.ui.select(null); sfx.soft(); this.say(this.noLines[this.no++ % this.noLines.length]); }
+  protected async walk(id: string, first?: string) {
+    if (!this.s.said.includes('walk')) { this.once('walk'); this.teach(null); }
+    const a = this.view.spot.at, b = this.spots[id].at;
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2]) > 1) { sfx.step(); setTimeout(() => sfx.step(), 480); }
+    this.ui.say('');
+    await this.view.go(id);
+    if (first && !this.s.lots.includes(first)) this.look(first);
+    if (!this.s.said.includes('back')) { this.once('back'); this.teach('Tap "Step back" to return to the middle of the room.', 5); }
+  }
+  back() {
+    if (this.hand.item) { void this.putAway(); return; }
+    if (!this.free || this.view.spot.id === 'hub') return;
+    if (this.ui.selected) this.ui.select(null);
+    const s = this.view.spot, to = s.back ?? 'hub';
+    if (this.spots[to].free) { sfx.step(); void this.view.go(to, { faceTo: new THREE.Vector3(...s.to) }); } else void this.view.go(to);
+  }
+  private key(k: KeyboardEvent) {
+    if (!this.playing || this.ui.covered) return;
+    if (k.key === 'Escape' || k.key === 'Backspace') { k.preventDefault(); if (this.ui.selected) this.ui.select(null); else this.back(); return; }
+    const d = { ArrowLeft: [60, 0], a: [60, 0], ArrowRight: [-60, 0], d: [-60, 0], ArrowUp: [0, 40], w: [0, 40], ArrowDown: [0, -40], s: [0, -40] }[k.key];
+    if (d && this.free) this.view.look(d[0], d[1]);
+    if (k.key === 'l') this.ui.onLedger();
+    if (k.key === 'h') void this.ask();
+    const n = Number(k.key);
+    if (n >= 1 && n <= this.s.has.length && this.free) this.ui.select(this.ui.selected === this.s.has[n - 1] ? null : this.s.has[n - 1]);
+  }
+  /** draws the little pictures of things carried, once each */
+  private pictures(list: readonly Item[]) { const l = list.filter((i) => !this.ui.icons[i]); if (l.length) Object.assign(this.ui.icons, drawIcons(this.e, this.m, l)); }
+
+  // ---------------------------------------------------------------- starting, stopping
+  begin(s: State, from: PlaceId | 'new' | null) { this.set(s); s.at = this.id; this.playing = true; setScene(this.id); this.keep(); this.arrive(from); this.chrome(); }
+  /** back to the first screen: the room stays as it is behind it */
+  pause() { this.playing = false; this.keep(); this.ui.say(''); this.teach(null); this.ui.select(null); if (this.hand.item) { this.hand.drop(); this.view.held = 0; this.touch.held = null; this.ui.holding(null); } this.chrome(); }
+  /** Leaves the room for good; the next visit builds it anew. */
+  end() { this.playing = false; this.chrome(); this.over.abort(); this.dispose(); }
+
+  tick(dt: number): boolean {
+    TIME.value += dt;
+    if (this.playing) this.s.time += dt;
+    if (this.lessonT > 0 && (this.lessonT -= dt) <= 0) this.ui.teach(null);
+    this.view.tick(dt); this.hand.tick(TIME.value);
+    const live = this.live(dt);
+    ambient(dt);
+    return live || moving() || !this.view.settled || !!this.hand.item;
+  }
+
+  // ---------------------------------------------------------------- hints, and things in the hand
+  async ask() {
+    if (this.busy || this.ui.covered || !this.playing) return;
+    if (this.hand.item) await this.putAway();
+    this.ui.teach(null);
+    if (this.id === 'receiving' && !this.s.lots.includes('tube')) { this.s.lots.push('tube'); this.keep(); }
+    const n = this.s.hints.greet ?? 0; this.s.hints.greet = n + 1;
+    await this.ui.voice(GREET[n ? 1 + ((n - 1) % (GREET.length - 1)) : 0], () => {
+      const h = hint(this.s, this.id);
+      if (!h.id) return { line: h.line, more: false };
+      this.s.hints[h.id] = (this.s.hints[h.id] ?? 0) + 1; this.keep();
+      return { line: h.line, more: h.more };
+    });
+    this.keep();
+  }
+  protected async inspect(i: Item) {
+    if (!this.free || (await this.read(i))) return;
+    sfx.pick(); this.ui.say(''); this.ui.teach(null);
+    this.hand.take(i); this.chrome(); this.ui.holding(THINGS[i].name, THINGS[i].line);
+    this.touch.held = { drag: (dx, dy) => this.hand.turn(dx, dy), tap: () => { if (!this.busy) this.poke(i); } };
+    await tween(0.45, (k) => { this.hand.k = k; this.view.held = k; }, ease.out);
+  }
+  protected async putAway() {
+    if (!this.hand.item || this.busy) return;
+    this.touch.held = null; this.ui.holding(null); sfx.soft();
+    await this.act(() => tween(0.3, (k) => { this.hand.k = 1 - k; this.view.held = 1 - k; }));
+    this.hand.drop(); this.chrome();
+  }
+  /** A box that can be tapped from the middle of the room (or from any free spot given). */
+  protected area(id: string, size: V3, at: V3, tap: (i: Item | null) => void, on?: () => boolean, rot?: V3, spots: string[] = ['hub']) { return this.touch.add(id, this.e.scene, size, at, { at: spots, tap, on, rot }); }
+}
