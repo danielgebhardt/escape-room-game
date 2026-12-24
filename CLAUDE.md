@@ -14,6 +14,7 @@ The Receiving Room, the Hall of Other Weather (the hub) and the kitchen are fini
 ## Commands
 - `npm test` (puzzle rules, hints, saves), `npm run check` (types), `npm run build`, `npx vite --port 5199 --strictPort` (dev server).
 - `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the door of the hall. `e2e/hall.ts` plays the hall (`--from=wings` / `--to=wings` for half). `e2e/kitchen.ts` plays the kitchen (`--from=soup` / `--to=soup`). All stand on `e2e/kit.ts` (taps, drags, clock, reloads); a new room gets a file like `hall.ts`, starting from a stored game. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
+- `npx tsx e2e/monkey.ts --room=hall --seed=1 --taps=400` pokes about in a room at random: nothing may throw or hang. `--state=` starts it from any point.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
 

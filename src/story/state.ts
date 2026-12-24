@@ -10,11 +10,13 @@ import { carriedConservatory, CONSERVATORY_ITEMS, freshConservatory, repairConse
 import { carriedHall, freshHall, HALL_ITEMS, repairHall, type HallState } from './hall.ts';
 import { carriedKitchen, freshKitchen, KITCHEN_ITEMS, repairKitchen, type KitchenState } from './kitchen.ts';
 import { carriedModel, freshModel, MODEL_ITEMS, repairModel, type ModelState } from './model.ts';
+import { carriedNursery, freshNursery, NURSERY_ITEMS, repairNursery, type NurseryState } from './nursery.ts';
+import { carriedWinding, freshWinding, repairWinding, WINDING_ITEMS, type WindingState } from './winding.ts';
 
 export const RECEIVING_ITEMS = ['smallkey', 'ember', 'windkey', 'egg', 'gear', 'ticket', 'knob', 'note', 'sheet'] as const;
 export type ReceivingItem = (typeof RECEIVING_ITEMS)[number];
 /** things you carry, in the order they are shown */
-export const ITEMS = [...RECEIVING_ITEMS, ...HALL_ITEMS, ...KITCHEN_ITEMS, ...CONSERVATORY_ITEMS, ...MODEL_ITEMS] as const;
+export const ITEMS = [...RECEIVING_ITEMS, ...HALL_ITEMS, ...KITCHEN_ITEMS, ...CONSERVATORY_ITEMS, ...MODEL_ITEMS, ...NURSERY_ITEMS, ...WINDING_ITEMS] as const;
 export type Item = (typeof ITEMS)[number];
 /** what goes with you from the Receiving Room into the rest of the house; its papers and small keys stay behind */
 const GOES_ALONG: readonly Item[] = ['ember', 'windkey'];
@@ -58,6 +60,8 @@ export interface State {
   kitchen: KitchenState;
   conservatory: ConservatoryState;
   model: ModelState;
+  nursery: NurseryState;
+  winding: WindingState;
   /** ids of what has been written into the ledger, in order */
   lots: string[];
   /** how many hints were given for each step */
@@ -70,7 +74,7 @@ export const fresh = (): State => ({
   v: 1, at: 'receiving', time: 0, has: [], pocket: false, cabinet: false, pan: [], scale: false, lamp: false, turn: START_TURN, tilt: START_TILT, moth: false, sheet: false, fire: false,
   table: { ...START, candles: [...START.candles] }, painted: false, key: false, bird: false, struck: [], song: false, egg: false, eggOpen: false, staff: false, gear: false,
   layout: {}, face: false, ticket: 'slot', knob: false, fitted: false, door: false,
-  hall: freshHall(), kitchen: freshKitchen(), conservatory: freshConservatory(), model: freshModel(), lots: [], hints: {}, said: [],
+  hall: freshHall(), kitchen: freshKitchen(), conservatory: freshConservatory(), model: freshModel(), nursery: freshNursery(), winding: freshWinding(), lots: [], hints: {}, said: [],
 });
 
 const num = (v: unknown, or: number) => (typeof v === 'number' && Number.isFinite(v) ? v : or);
@@ -96,7 +100,7 @@ export function repair(raw: unknown): State | null {
   if (s.door) s.fitted = true;
   if (s.fitted) s.knob = true;
   if (s.ticket !== 'given') s.knob = s.fitted = s.door = false;
-  s.hall = repairHall(r.hall); s.kitchen = repairKitchen(r.kitchen); s.conservatory = repairConservatory(r.conservatory); s.model = repairModel(r.model);
+  s.hall = repairHall(r.hall); s.kitchen = repairKitchen(r.kitchen); s.conservatory = repairConservatory(r.conservatory); s.model = repairModel(r.model); s.nursery = repairNursery(r.nursery); s.winding = repairWinding(r.winding);
   if (s.hall.panes.includes('tide')) s.kitchen.pane = true;
   if (s.hall.panes.includes('spring')) s.conservatory.pane = true;
   s.at = s.door && PLACES.includes(r.at as PlaceId) ? (r.at as PlaceId) : 'receiving';
@@ -110,7 +114,7 @@ export function carried(s: State): Item[] {
     ticket: s.ticket === 'held', knob: s.knob && !s.fitted,
   };
   if (s.at !== 'receiving') for (const i of RECEIVING_ITEMS) if (!GOES_ALONG.includes(i)) h[i] = false;
-  const all: Partial<Record<Item, boolean>> = { ...h, ...carriedHall(s), ...carriedKitchen(s), ...carriedConservatory(s), ...carriedModel(s) };
+  const all: Partial<Record<Item, boolean>> = { ...h, ...carriedHall(s), ...carriedKitchen(s), ...carriedConservatory(s), ...carriedModel(s), ...carriedNursery(s), ...carriedWinding(s) };
   if (s.hall.gate) all.stairkey = false;
   return ITEMS.filter((i) => all[i]);
 }
