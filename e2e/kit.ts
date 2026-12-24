@@ -86,8 +86,8 @@ const flat = (x: any) => JSON.stringify(x?.pairs ? { ...x, pairs: [...x.pairs].s
 /** closes the page and carries on from what was kept */
 export async function reload(what: string) { if (QUICK) return; const a = await state(); await open('Continue'); const c = await state(); for (const k of Object.keys(c).filter((q) => !['time', 'spot', 'free', 'v'].includes(q))) if (flat((a as any)[k]) !== flat((c as any)[k])) await fail(`${what}: ${k} was ${JSON.stringify((a as any)[k])}, is ${JSON.stringify((c as any)[k])}`); log(`carried on: ${what}`); }
 
-/** begins from a stored game instead of the very start */
-export const store = (s: object) => p.addInitScript(`if (!localStorage.getItem('nov.save.v1')) localStorage.setItem('nov.save.v1', ${JSON.stringify(JSON.stringify(s))});`);
-export async function finish(what: string) { if (errors.length) await fail('there were errors on the page'); log(`${what} at ${W}x${H}${TOUCH ? ' by touch' : ''}`); await done(0); }
+/** Begins from a stored game instead of the very start. `--with=<file>`: from the game another run kept with `--keep=<file>`, at this one's door (`tools/house.ts` plays the whole house like that). */
+export const store = (own_: { at?: string; [k: string]: unknown }) => { const f = arg('with'), kept = f ? JSON.parse(fs.readFileSync(f, 'utf8')) : null, s = kept ? { ...kept, at: own_.at ?? kept.at } : own_; return p.addInitScript(`if (!localStorage.getItem('nov.save.v1')) localStorage.setItem('nov.save.v1', ${JSON.stringify(JSON.stringify(s))});`); };
+export async function finish(what: string) { const k = arg('keep'); if (k) fs.writeFileSync(k, (await p.evaluate(() => { (window as any).__nov.game.keep(); return localStorage.getItem('nov.save.v1'); })) ?? ''); if (errors.length) await fail('there were errors on the page'); log(`${what} at ${W}x${H}${TOUCH ? ' by touch' : ''}`); await done(0); }
 process.on('unhandledRejection', (e) => void fail(String(e).slice(0, 700)));
 process.on('uncaughtException', (e) => void fail(String(e).slice(0, 700)));
