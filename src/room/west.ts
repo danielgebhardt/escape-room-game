@@ -28,7 +28,7 @@ export function buildHearth(m: Mats) {
     k.add(m.gold, torus(0.032, 0.006, 32, 8), { at: [s * (w / 2 + 0.235), 1.02, z + 0.072] });
     k.add(m.gold, ball(0.015), { at: [s * (w / 2 + 0.235), 1.02, z + 0.07], scale: [1, 1, 0.5] });
     // a scrolled bracket under the shelf
-    k.add(m.mahogany, slab((() => { const q = new THREE.Shape(); q.moveTo(0, 0); q.bezierCurveTo(0.02, 0.05, 0.1, 0.06, 0.12, 0.13); q.lineTo(0, 0.13); q.closePath(); return q; })(), 0.12, 0.004), { at: [s * (w / 2 + 0.235) - 0.06, 1.08, z + 0.06], rot: [0, -Math.PI / 2, 0], scale: [1, 1, -1] });
+    k.add(m.mahogany, slab((() => { const q = new THREE.Shape(); q.moveTo(0, 0); q.bezierCurveTo(0.02, 0.05, 0.1, 0.06, 0.12, 0.13); q.lineTo(0, 0.13); q.closePath(); return q; })(), 0.12, 0.004), { at: [s * (w / 2 + 0.235) + 0.06, 1.08, z + 0.06], rot: [0, -Math.PI / 2, 0] });
   }
   k.box(m.darkmarble, [w + 0.24, 0.12, 0.03], [0, h + 0.05, z + 0.0125]);
   k.box(m.mahogany, [B - 0.1, 0.24, 0.06], [0, 1.09, z + 0.03]);

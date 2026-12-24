@@ -26,7 +26,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, o: { class?: s
 const svg = (d: string) => `<svg viewBox="0 0 24 24">${d}</svg>`;
 const ICON = {
   book: svg('<path d="M4 5.5C6.5 4 9.500 4 12 5.800c2.500-1.800 5.500-1.800 8-.3v13c-2.500-1.500-5.500-1.500-8 .3-2.500-1.800-5.500-1.800-8-.3z"/><path d="M12 5.800v13"/>'),
-  tube: svg('<path d="M4 9.500h3.500L14 5v14l-6.500-4.500H4z"/><path d="M17 9c1.300 1.700 1.300 4.300 0 6M19.500 7c2.300 3 2.300 7 0 10"/>'),
+  ask: svg('<path d="M8 9.200C8 6.700 9.800 5 12.100 5c2.300 0 4 1.500 4 3.700 0 3-4 3.100-4 6.100"/><path d="M12.100 18.700v.2" stroke-width="2.400"/>'),
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
   back: svg('<path d="M12 5v13M6 12.500l6 6 6-6"/>'),
 };
@@ -62,7 +62,7 @@ export class UI {
   constructor() {
     this.back = el('button', { id: 'back', class: 'gone', html: ICON.back + '<span>Step back</span>', click: () => this.onBack() });
     this.book = el('button', { class: 'round', label: 'The ledger', html: ICON.book, click: () => { this.book.classList.remove('new'); this.onLedger(); } });
-    this.tools.append(this.book, el('button', { class: 'round', label: 'Ask the butler for a hint', html: ICON.tube, click: () => this.onAsk() }), el('button', { class: 'round', label: 'Menu', html: ICON.menu, click: () => this.onMenu() }));
+    this.tools.append(this.book, el('button', { class: 'round', label: 'Ask the butler for a hint', html: ICON.ask, click: () => this.onAsk() }), el('button', { class: 'round', label: 'Menu', html: ICON.menu, click: () => this.onMenu() }));
     this.root.append(this.caption, this.lesson, this.entry, this.held, this.bar, this.back, this.tools);
     document.body.append(this.root);
     document.body.classList.toggle('large', settings.text === 'large');
