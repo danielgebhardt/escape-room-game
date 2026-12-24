@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { both, drift, GROWN, hooks, pairOf, PAIRS, pull, season, WEATHERS, type Balloon, type Door, type Weather } from '../src/puzzles/weather.ts';
-import { freshHall, repairHall } from '../src/story/hall.ts';
+import { ANSWER } from '../src/puzzles/gears.ts';
+import { step } from '../src/story/hints.ts';
+import { freshHall, HALL, MET, repairHall } from '../src/story/hall.ts';
+import { carried, fresh, repair, type State } from '../src/story/state.ts';
 
 describe('the windows', () => {
   it('never more than two stand open, and the oldest one shuts', () => {
@@ -53,5 +56,60 @@ describe('a kept hall', () => {
       expect(h.open.length).toBeLessThanOrEqual(2);
       expect(repairHall(h)).toEqual(h);
     }
+  });
+});
+
+/** the hall from start to end: the hint that is meant for each moment, and what is done then */
+const WALK: [string, (s: State) => void][] = [
+  ['h-cords', (s) => { s.hall.seen = true; s.hall.open = ['rain']; s.hall.pairs = ['rain+snow']; }],
+  ['h-mold', (s) => { s.hall.ice = 1; }],
+  ['h-fill', (s) => { s.hall.ice = 2; }],
+  ['h-flame', (s) => { s.hall.bracket = true; }],
+  ['h-freeze', (s) => { s.hall.ice = 3; }],
+  ['h-lock', (s) => { s.hall.ice = 4; }],
+  ['h-bow', (s) => { s.hall.pull = 1; }],
+  ['h-pull', (s) => { s.hall.pull = 2; }],
+  ['h-lift', (s) => { s.hall.open = ['noon', 'gale']; s.hall.balloon = { at: 1, up: true }; }],
+  ['h-arch', (s) => { s.hall.open = ['gale']; s.hall.balloon = { at: 2, up: false }; }],
+  ['h-over', (s) => { s.hall.open = ['gale', 'noon']; s.hall.balloon = { at: 3, up: true }; }],
+  ['h-hook', (s) => { s.hall.open = ['gale']; s.hall.balloon = { at: 3, up: false }; s.hall.green = 1; }],
+  ['h-reel', (s) => { s.hall.green = 2; s.hall.balloon = { at: 0, up: false }; }],
+  ['h-greenlock', (s) => { s.hall.green = 3; }],
+  ['h-kitchen', (s) => { s.kitchen.pane = true; }],
+  ['h-garden', (s) => { s.conservatory.pane = true; }],
+  ['h-panes', (s) => { s.hall.panes = ['spring', 'tide']; }],
+  ['h-grow', (s) => { s.hall.open = ['rain', 'spring']; s.hall.size = GROWN; s.hall.wet = true; }],
+  ['h-sea', (s) => { s.hall.open = ['tide', 'snow']; s.hall.model = 1; }],
+  ['h-dry', (s) => { s.hall.open = ['noon']; s.hall.wet = false; }],
+  ['h-model', (s) => { s.hall.model = 2; }],
+  ['h-upstairs', (s) => { s.model.key = true; }],
+  ['h-gate', (s) => { s.hall.gate = true; }],
+];
+/** a game that has come through the first room */
+const through = (): State => { const s = fresh(); Object.assign(s, { at: 'hall', pocket: true, cabinet: true, scale: true, key: true, eggOpen: true, staff: true, gear: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true }); s.said.push('ember'); s.has = carried(s); return s; };
+describe('the way through the hall', () => {
+  it('has a hint for every step, and comes back from a save at each', () => {
+    expect(WALK.map(([id]) => id)).toEqual(HALL.steps.map((x) => x.id));
+    const s = through();
+    for (const [id, act] of WALK) { expect(step(s, 'hall')?.id).toBe(id); act(s); s.hall.balloon.up = s.hall.open.includes('noon'); s.has = carried(s); expect(repair(JSON.parse(JSON.stringify(s))), id).toEqual(s); }
+    expect(step(s, 'hall')).toBeNull();
+    expect(s.has).toEqual(['windkey']);
+  });
+  it('helps with the balloon first if that is what you have begun', () => {
+    const s = through(); s.hall.pairs = ['rain+noon']; s.hall.pull = 1;
+    expect(step(s, 'hall')?.id).toBe('h-pull');
+    s.hall.ice = 1; expect(step(s, 'hall')?.id).toBe('h-fill');
+  });
+  it('ice does not last beside a flame', () => {
+    const s = through(); s.hall.ice = 3; expect(repair(s)!.hall.ice).toBe(1);
+    s.hall.bracket = true; expect(repair(s)!.hall.ice).toBe(3);
+    s.hall.open = ['noon']; expect(repair(s)!.hall.ice).toBe(1);
+  });
+});
+describe('what is said', () => {
+  it('has a line for every pair of weathers, all short enough for a phone', () => {
+    expect(Object.keys(MET).sort()).toEqual([...PAIRS].sort());
+    for (const l of [...Object.values(MET), ...HALL.lots.map((x) => x.say)]) expect(l.length, l).toBeLessThanOrEqual(140);
+    for (const x of HALL.steps) for (const l of x.lines) expect(l.length, l).toBeLessThanOrEqual(200);
   });
 });

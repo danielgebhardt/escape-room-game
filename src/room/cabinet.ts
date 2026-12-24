@@ -182,7 +182,7 @@ export function buildCabinet(m: Mats) {
   // the needle is geared up: it swings much further than the beam
   const needle = new THREE.Group();
   needle.position.set(0, AY, 0.0);
-  needle.add(piece(m.plain(0x7a1410, 0.4), slab((() => { const q = new THREE.Shape(); q.moveTo(-0.004, 0); q.lineTo(-0.0012, 0.112); q.lineTo(0, 0.122); q.lineTo(0.0012, 0.112); q.lineTo(0.004, 0); q.closePath(); return q; })(), 0.002, 0), { at: [0, 0, -0.004] }));
+  needle.add(piece(m.plain(0xb8281c, 0.4), slab((() => { const q = new THREE.Shape(); q.moveTo(-0.005, 0); q.lineTo(-0.0022, 0.112); q.lineTo(0, 0.123); q.lineTo(0.0022, 0.112); q.lineTo(0.005, 0); q.closePath(); return q; })(), 0.002, 0), { at: [0, 0, -0.004] }));
   sc.add(needle);
   const mkPan = (x: number) => {
     const g = new THREE.Group(); g.position.set(x, AY - 0.012, 0.012);

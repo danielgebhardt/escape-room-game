@@ -4,17 +4,17 @@ import { box, frame, Kit, strip, type P2, type V3 } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
 import { D, DOOR, FRONT, H, HEARTH, MOTH, W, WAINSCOT, WALLS, WINDOW } from './plan.ts';
 
-type Hole = [x0: number, x1: number, y0: number, y1: number];
+export type Hole = [x0: number, x1: number, y0: number, y1: number];
 export const MOTHHOLE = 0.68;
 
-function plane(k: Kit, m: THREE.Material, x0: number, x1: number, y0: number, y1: number, z = 0) {
+export function plane(k: Kit, m: THREE.Material, x0: number, x1: number, y0: number, y1: number, z = 0) {
   const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
   const u = g.attributes.uv;
   for (let i = 0; i < u.count; i++) u.setXY(i, x0 + u.getX(i) * (x1 - x0), y0 + u.getY(i) * (y1 - y0));
   k.add(m, g, { at: [(x0 + x1) / 2, (y0 + y1) / 2, z] });
 }
 /** a rectangle with holes cut out of it, as smaller rectangles */
-function holed(k: Kit, m: THREE.Material, r: Hole, holes: Hole[], z = 0) {
+export function holed(k: Kit, m: THREE.Material, r: Hole, holes: Hole[], z = 0) {
   const xs = [...new Set([r[0], r[1], ...holes.flatMap((h) => [h[0], h[1]])])].filter((x) => x >= r[0] && x <= r[1]).sort((a, b) => a - b);
   for (let i = 0; i + 1 < xs.length; i++) {
     const [a, b] = [xs[i], xs[i + 1]];
@@ -27,11 +27,11 @@ function holed(k: Kit, m: THREE.Material, r: Hole, holes: Hole[], z = 0) {
   }
 }
 
-const PANEL: P2[] = [[0, 0.004], [0.006, 0.012], [0.014, 0.014], [0.02, 0.022], [0.032, 0.022], [0.036, 0.012], [0.04, 0]];
-const SKIRT: P2[] = [[0, 0.034], [0.13, 0.034], [0.14, 0.03], [0.15, 0.03], [0.165, 0.02], [0.175, 0.012], [0.18, 0]];
-const RAIL: P2[] = [[-0.05, 0], [-0.045, 0.014], [-0.03, 0.018], [-0.02, 0.034], [-0.008, 0.046], [0.008, 0.046], [0.014, 0.036], [0.022, 0.034], [0.028, 0]];
-const PICRAIL: P2[] = [[-0.025, 0], [-0.02, 0.014], [0, 0.018], [0.01, 0.03], [0.02, 0.03], [0.022, 0]];
-const CORNICE: P2[] = [[-0.26, 0], [-0.25, 0.02], [-0.22, 0.025], [-0.21, 0.045], [-0.17, 0.06], [-0.12, 0.095], [-0.085, 0.15], [-0.075, 0.19], [-0.055, 0.195], [-0.045, 0.23], [0, 0.24]];
+export const PANEL: P2[] = [[0, 0.004], [0.006, 0.012], [0.014, 0.014], [0.02, 0.022], [0.032, 0.022], [0.036, 0.012], [0.04, 0]];
+export const SKIRT: P2[] = [[0, 0.034], [0.13, 0.034], [0.14, 0.03], [0.15, 0.03], [0.165, 0.02], [0.175, 0.012], [0.18, 0]];
+export const RAIL: P2[] = [[-0.05, 0], [-0.045, 0.014], [-0.03, 0.018], [-0.02, 0.034], [-0.008, 0.046], [0.008, 0.046], [0.014, 0.036], [0.022, 0.034], [0.028, 0]];
+export const PICRAIL: P2[] = [[-0.025, 0], [-0.02, 0.014], [0, 0.018], [0.01, 0.03], [0.02, 0.03], [0.022, 0]];
+export const CORNICE: P2[] = [[-0.26, 0], [-0.25, 0.02], [-0.22, 0.025], [-0.21, 0.045], [-0.17, 0.06], [-0.12, 0.095], [-0.085, 0.15], [-0.075, 0.19], [-0.055, 0.195], [-0.045, 0.23], [0, 0.24]];
 
 export function buildShell(m: Mats): THREE.Group {
   const k = new Kit();

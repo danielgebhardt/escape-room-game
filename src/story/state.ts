@@ -3,7 +3,7 @@ import { SAVE_KEY } from '../name.ts';
 import { BELLS, SONG } from '../puzzles/bird.ts';
 import { fits, GEARS, EGG_GEAR, PEGS, run, whole, type Layout } from '../puzzles/gears.ts';
 import { START_TILT, START_TURN } from '../puzzles/moth.ts';
-import { START, type Table } from '../puzzles/painting.ts';
+import { allPainted, START, type Table } from '../puzzles/painting.ts';
 import { CURIOS, type Curio } from '../puzzles/scale.ts';
 import { PLACES, type PlaceId } from './book.ts';
 import { carriedConservatory, CONSERVATORY_ITEMS, freshConservatory, repairConservatory, type ConservatoryState } from './conservatory.ts';
@@ -90,6 +90,8 @@ export function repair(raw: unknown): State | null {
   if (Array.isArray(r.lots)) s.lots = [...new Set(r.lots.filter((x) => typeof x === 'string'))];
   if (Array.isArray(r.said)) s.said = [...new Set(r.said.filter((x) => typeof x === 'string'))];
   if (r.hints && typeof r.hints === 'object') for (const [k, v] of Object.entries(r.hints)) s.hints[k] = num(v, 0);
+  // a table that matches by firelight has done its work
+  if (s.fire && allPainted(s.table)) s.painted = true;
   // what comes later needs what comes before
   if (s.door) s.fitted = true;
   if (s.fitted) s.knob = true;
@@ -109,6 +111,7 @@ export function carried(s: State): Item[] {
   };
   if (s.at !== 'receiving') for (const i of RECEIVING_ITEMS) if (!GOES_ALONG.includes(i)) h[i] = false;
   const all: Partial<Record<Item, boolean>> = { ...h, ...carriedHall(s), ...carriedKitchen(s), ...carriedConservatory(s), ...carriedModel(s) };
+  if (s.hall.gate) all.stairkey = false;
   return ITEMS.filter((i) => all[i]);
 }
 export const hasEmber = (s: State) => s.has.includes('ember');
