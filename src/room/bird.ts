@@ -101,8 +101,8 @@ export function buildBird(m: Mats) {
     const fk = new Kit();
     fk.add(m.brass, slab(w, 0.0016, 0.0005, 10), { at: [0, 0, -0.0008] });
     fk.add(m.copper, limbs([0, 0.004, 0.0012], [0, 0.066, 0.0012], 0.0011, 0.0006, 6));
-    const enamel = new THREE.MeshPhysicalMaterial({ color: tint[i], roughness: 0.15, clearcoat: 1, emissive: tint[i], emissiveIntensity: 0.05 });
-    for (const z of [0.001, -0.0012]) fk.add(enamel, new THREE.SphereGeometry(0.0062, 14, 10), { at: [0, 0.057, z], scale: [1, 1.25, 0.32] });
+    const enamel = new THREE.MeshPhysicalMaterial({ color: tint[i], roughness: 0.45, emissive: tint[i], emissiveIntensity: 0.05 });
+    for (const z of [0.001, -0.0012]) fk.add(enamel, new THREE.SphereGeometry(0.0085, 16, 12), { at: [0, 0.057, z], scale: [1, 1.25, 0.32] });
     f.add(fk.build());
     f.userData.enamel = enamel;
     f.rotation.set(-0.95, 0, -(i - 2) * 0.33);

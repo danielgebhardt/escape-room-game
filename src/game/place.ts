@@ -112,7 +112,7 @@ export abstract class Place {
     this.ui.say('');
     await this.view.go(id);
     if (first && !this.s.lots.includes(first)) this.look(first);
-    if (!this.s.said.includes('back')) { this.once('back'); this.teach('Tap "Step back" to return to the middle of the room.', 5); }
+    if (!this.s.said.includes('back')) { this.once('back'); this.teach('Tap "Step back" to move away again.', 5); }
   }
   back() {
     if (this.hand.item) { void this.putAway(); return; }

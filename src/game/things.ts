@@ -1,6 +1,7 @@
 /** The things you carry: their models, names, pictures for the bar, and holding one up to look at it. */
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
+import { ease, tween } from '../core/tween.ts';
 import { canvasTexture, card, FELL, paperGround, write } from '../gfx/draw.ts';
 import { box, cyl, gear, Kit, piece, torus } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
@@ -141,6 +142,11 @@ export class Hand {
   turn(dx: number, dy: number) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.009, dx * 0.009, 0));
     this.spin.quaternion.premultiply(q);
+  }
+  /** Turns the thing back to how it was when it was picked up. */
+  upright() {
+    const a = this.spin.quaternion.clone(), [x, y, z] = POSE(this.item!), b = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+    return a.angleTo(b) < 0.02 ? Promise.resolve() : tween(0.35, (k) => { this.spin.quaternion.slerpQuaternions(a, b, k); }, ease.io);
   }
   tick(t: number) {
     if (!this.item) return;

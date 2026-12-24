@@ -16,7 +16,9 @@ function curtain(m: Mats, side: number): THREE.Mesh {
     const s = p.getX(i) + 0.5, v = 0.5 - p.getY(i);
     const y = top - v * h;
     const tie = Math.exp(-(((v - 0.62) / 0.13) ** 2));
-    const wide = 0.52 - 0.33 * tie - 0.12 * Math.max(0, 1 - Math.abs(v - 0.45) / 0.45) * 0.6 + 0.05 * v;
+    const full = 0.52 - 0.33 * tie - 0.12 * Math.max(0, 1 - Math.abs(v - 0.45) / 0.45) * 0.6 + 0.05 * v;
+    // below the cord it hangs beside the table, not through it
+    const wide = v > 0.62 ? Math.min(full, 0.27) : full;
     const f = s * Math.PI * 2 * 6.5;
     const deep = (0.045 + 0.02 * Math.sin(s * 9)) * (1 - 0.55 * tie);
     const x = (s - 0.06) * wide;
