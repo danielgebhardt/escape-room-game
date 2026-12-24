@@ -9,4 +9,6 @@ export const ROOMS: Record<PlaceId, () => Promise<Opener>> = {
   kitchen: () => import('./kitchen/index.ts'),
   conservatory: () => import('./conservatory/index.ts'),
   model: () => import('./model/index.ts'),
+  nursery: () => import('./nursery/index.ts'),
+  winding: () => import('./winding/index.ts'),
 };

@@ -1,7 +1,7 @@
 /** What a room brings to the story: things to appraise and hints. The rooms' own files are beside this one. Pure, nothing here draws. */
 import type { State } from './state.ts';
 
-export const PLACES = ['receiving', 'hall', 'kitchen', 'conservatory', 'model'] as const;
+export const PLACES = ['receiving', 'hall', 'kitchen', 'conservatory', 'model', 'nursery', 'winding'] as const;
 export type PlaceId = (typeof PLACES)[number];
 
 /** Everything that can be appraised: what you say when you look at it, and what goes into the ledger. Ids are used once in the whole house. */

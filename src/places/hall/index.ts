@@ -68,6 +68,7 @@ class Hall extends Place {
   protected arrive(from: PlaceId | 'new' | null) {
     const s = this.s, h = s.hall;
     if (from === 'kitchen' || from === 'conservatory') { void this.view.go('mid', { time: 0.01, faceTo: V([0, 1.5, -9]) }); return; }
+    if (from === 'nursery' || from === 'winding') { void this.view.go('far', { time: 0.01, faceTo: V([0, 1.5, 0]) }); return; }
     if (from === 'model') { void this.view.go('far', { time: 0.01, faceTo: V([0.3, 1.4, -12]) }); return; }
     if (h.seen) return;
     h.seen = true; this.keep();
@@ -317,6 +318,7 @@ class Hall extends Place {
     this.upstairs();
   }
   private upstairs() {
+    if (BUILT.includes('nursery')) return void this.house.travel('nursery');
     const s = this.s, m = Math.max(1, Math.round(s.time / 60)), n = Object.entries(s.hints).filter(([k]) => k !== 'greet').reduce((a, [, v]) => a + v, 0), all = BUILT.flatMap((b) => BOOKS[b].lots);
     this.ui.ending({ title: 'Upstairs', line: 'The top of the house is still being built. Everything below it is behind you.', time: `${m} minutes`, lots: `${all.filter((l) => s.lots.includes(l.id)).length} of ${all.length}`, hints: n ? String(n) : 'None', stay: () => {}, again: () => this.house.restart() });
   }

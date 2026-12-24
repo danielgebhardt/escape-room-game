@@ -120,7 +120,7 @@ const want = { rain: 0, patter: 0, wind: 0, fire: 0, works: 0, water: 0, gale: 0
 /** Lets a sound go on at this loudness (0 = stops, 0.01 to 0.4 are usual). */
 export function loop(name: Loop, vol: number) { if (want[name] === vol && loops[name]?.gain.value === vol) return; want[name] = vol; loops[name]?.gain.setTargetAtTime(vol, now(), 0.5); }
 /** how the weather sounds in each room when nothing has been touched */
-const WEATHER: Record<PlaceId, [rain: number, patter: number, wind: number]> = { receiving: [0.012, 0.03, 0.09], hall: [0.002, 0.006, 0.07], kitchen: [0, 0, 0.04], conservatory: [0.004, 0.01, 0.05], model: [0.003, 0.008, 0.04] };
+const WEATHER: Record<PlaceId, [rain: number, patter: number, wind: number]> = { receiving: [0.012, 0.03, 0.09], hall: [0.002, 0.006, 0.07], kitchen: [0, 0, 0.04], conservatory: [0.004, 0.01, 0.05], model: [0.003, 0.008, 0.04], nursery: [0.02, 0.05, 0.07], winding: [0, 0, 0.12] };
 let scene: PlaceId = 'receiving';
 export function setScene(p: PlaceId) { scene = p; const [r, q, w] = WEATHER[p]; loop('rain', r); loop('patter', q); loop('wind', w); }
 /** Every sound that goes on belongs to a room; this ends them when you leave it. */

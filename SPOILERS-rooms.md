@@ -6,7 +6,8 @@ which is the quickest way to see its puzzles). Room 1 is the standard for looks,
 ## How the rooms hang together
 ```
 Receiving Room -> HALL (hub) -> KITCHEN       -> gives `tidepane`   \
-                            \-> CONSERVATORY  -> gives `springpane`  > both go into empty window frames of the HALL -> MODEL ROOM -> gives `stairkey` -> (later: Nursery, Winding Room)
+                            \-> CONSERVATORY  -> gives `springpane`  > both go into empty window frames of the HALL -> MODEL ROOM -> gives `stairkey`
+                            \-> the gate (stairkey) -> NURSERY -> gives `towerkey` -> WINDING ROOM -> the end
 ```
 The hall's windows are panes of glass that hold a weather each: rain, snow, a hot noon, a gale. Two frames are empty. The kitchen and the conservatory can be done in either order.
 You arrive in a wing through its door from the hall and can always go back (`house.travel('hall')`); from the hall you can come back to a wing any time, finished or not. Nothing you need may be lost by leaving.
@@ -57,3 +58,27 @@ A round attic room with an exact model of the house on a table, opened like a do
 a giant spool to climb, a tiny lamp that lights a whole room, the light of a model window falling into the real one, two sizes of the same clock that must agree, a mouse who has moved in. The model shows the Receiving Room, the Hall, the Kitchen and the Conservatory; draw them as small stage sets of their own, since those rooms are built at the same time.
 Once, and only once, you reach into the model and see your own huge hand come down through the ceiling behind you. Under the glove, at the wrist, there is a gleam of brass. Nobody remarks on it. Easy to miss, and meant to be.
 Lesson of the room: worth as attention. Ending: the little stair of the model is unlocked, and so is the big one: **`stairkey`**, which is found tiny and has to be brought to its right size. A note by Mr. Sloane arrives by pneumatic tube somewhere on the way: still cheerful, less so than the one in the hall, asking whether you have come across "a sort of spring".
+
+## The Nursery of Unfinished Things (`nursery`)
+At the top of the stair, under the roof: a long low nursery with one round window and rain on the slates (at the hall end of the night it is about four in the morning). Nobody was ever a child here. It is where Ottoline put what did not work, and she could not throw any of it away: rows of prototypes on shelves,
+toys with one thing wrong with them, sketches, a cradle with a clock in it. You come in from the hall by the stairs, and leave by a narrow blue door at the far end, "Winding Room": in the key case downstairs its label says "she has it."
+**She** is the small appraiser: a brass and walnut figure the size of a child of six, in a coat like yours, with a notebook, sitting very upright. Attempt number six. She can say only what things **cost**. She has the blue key round her neck and will not hand it over: she has priced it, and nobody has met the price.
+The idea of the room: **she prices everything you show her, by a rule, and you work out the rule.** Trying is quick and free: hold up a thing (blocks, animals, wheels, parts from the toy shelf) and she says pence, always truthfully. Teach it with easy cases, then use it. Four to five puzzles, for example:
+- **What things cost.** Her prices follow from what a thing is made of and how it is made (metal, wood, wheels, how many holes...), with one twist that takes a few tries to notice (two alike side by side are cheaper, say). Build a toy out of heads, bodies and bases that costs exactly what a locked shop drawer asks. Unique, or every right one accepted; prove it.
+- **The zoetrope.** A slotted drum with picture cards out of order. Put them in order so that what moves in it moves properly; turn it by hand and look through. Once it runs smoothly, the figure steps out of the drum, or shows how something in the room is worked. The pictures must tell you the order without a caption.
+- **Six ledgers.** Half burned, on a low shelf, one for each earlier year, all in your handwriting. Six short notes about one thing in this room; five are true and one is wrong, and only one reading holds together. (Planted in room 1: some of your own notes help, some are jokes, one is wrong.)
+- **Mending her.** With what you learned she can be given what she lacks. She has to hear, or be shown, that some things cost little and are worth much: use as worth (kitchen), time (conservatory), attention (model). No quiz: something you do with her.
+- **Then she looks at you, and prices you**, by the same rule the player has learned: so a player who paid attention can work out from the price what you are made of, before anybody says it. Nobody explains. Let it be quiet, and a little funny. After that she tries again, stops, and says she would have to write "Nothing of value." She gives you the key: `nursery.key`, item **`towerkey`**.
+Also there: a mirror turned to the wall (it may be turned round only after her price: it shows the room, and a coat, and brass above the collar. This is the ONE time in the house a reflection is shown; do it well, from behind or in the dark if a face would spoil it), and a wooden stand the shape of a grown person,
+with a square hole for a shaft between the shoulder blades and a tag, "Lot 1." It is empty, and the dust on it is one year old. A letter from Mr. Sloane arrives by tube: he is on his way, and no longer cheerful. Mr. Harrow, asked for a hint, stays kind and says less than he knows.
+Lesson of the room: what a thing costs is not what it is worth. Not used here because the Winding Room has them: folding paper, drawing machines and pendulums, filling names into a list, sealing wax, signing.
+The blue door: `towerkey` on it sets `nursery.up`, then `house.travel('winding')` if that is in `BUILT`, and otherwise `ui.ending` with "still being built", as the hall does it.
+
+## The Winding Room (`winding`)
+The end. Top of the house, windows all round, dawn coming with each step you take (never by the clock on your wall). In the middle the Mainspring, running down. Below, Mr. Sloane is knocking.
+1. **The fold.** The firm's copy of the contract comes up the tube, and has no clause nine. Ottoline drew it up, and drew it so that it can be folded: some lines tuck away and the rest read on as one sentence, while her drawing in the margin closes up. There is clause nine, with its schedule.
+2. **The schedule.** Six lines that say what a thing did for somebody, without naming it, and six empty places. Write in the right entries out of your own ledger; every third right one dries. Seven: the last place is blotted.
+3. **The signing machine.** Ottoline has to countersign, and is dead. Her machine signs for her: two pendulums at right angles move one pen. Set the bobs (how many beats) and how far apart they are let go, and it draws her O, her V and the knot under them, as they are on every label in the house.
+4. **The seal.** Wax (the ember melts it) and a breath: the held breath from room 1 has come up by the tube, and its label has changed. She says one sentence.
+5. **The Mainspring** is wound with key No. 1, and the key has to stay in it.
+6. **Lot 1.** The blot on the first line lifts. You write what it is worth, and sign, with your finger. Mr. Sloane reads clause nine and puts his hat on. Breakfast.
