@@ -17,15 +17,26 @@ import { buildHearth, buildMothPanel, buildShelf } from './west.ts';
 /** how far the Receptionist's lid falls open */
 export const LID_OPEN = 2.18;
 export interface Lights {
-  moon: THREE.SpotLight; lamp: THREE.SpotLight; lampFill: THREE.PointLight; fire: THREE.SpotLight; fireFill: THREE.PointLight; candles: THREE.PointLight; lantern: THREE.PointLight; crown: THREE.PointLight; carry: THREE.PointLight;
+  moon: THREE.SpotLight; lamp: THREE.SpotLight; lampFill: THREE.PointLight; fire: THREE.SpotLight; fireFill: THREE.PointLight; candles: THREE.PointLight; lantern: THREE.PointLight; crown: THREE.PointLight; carry: THREE.PointLight; hall: THREE.PointLight;
 }
-export function buildScene(e: Engine, m: Mats) {
+/** `step` is told how far along the building is, and may take a breath */
+export async function buildScene(e: Engine, m: Mats, step: (k: number) => Promise<void> = async () => {}) {
   const scene = e.scene;
   const shell = buildShell(m);
   scene.add(shell, buildRug());
   const window_ = buildWindow(m);
   const console_ = buildConsole(m);
-  const hearth = buildHearth(m), moth = buildMothPanel(m), shelf = buildShelf(m), desk = buildDesk(m), bird = buildBird(m), cabinet = buildCabinet(m), reception = buildReception(m), doors = buildDoors(m), entry = buildEntry(m);
+  await step(0.2);
+  const hearth = buildHearth(m), moth = buildMothPanel(m), shelf = buildShelf(m), desk = buildDesk(m);
+  await step(0.35);
+  const bird = buildBird(m);
+  await step(0.45);
+  const cabinet = buildCabinet(m);
+  await step(0.6);
+  const reception = buildReception(m), doors = buildDoors(m);
+  await step(0.7);
+  const entry = buildEntry(m);
+  await step(0.8);
   const chair = buildChair(m), chandelier = buildChandelier(m), pictures = buildPictures(m);
   chair.position.set(2.45, 0, 1.75); chair.rotation.y = -2.35;
   scene.add(window_.root, window_.rays, console_.root, hearth.root, moth.root, shelf.root, desk.root, bird.root, cabinet.root, reception.root, doors.root, entry.root, chair, chandelier.root, pictures.root);
@@ -48,9 +59,10 @@ export function buildScene(e: Engine, m: Mats) {
     fire: spot(0xff9048, [-W / 2 + 0.1, 0.32, -0.1], [1, 0.75, -0.1], 1.25, 0.6, S / 2, 0.3, 8),
     fireFill: point(0xff9450, [-W / 2 + 0.16, 0.5, -0.1], 4.5),
     candles: point(0xffb468, [W / 2 - 0.55, 1.36, -0.22], 5),
-    lantern: point(0xffbd80, [-0.32, 1.05, 2.42], 8),
+    lantern: point(0xffbd80, [1.4, 1.05, 2.36], 8),
     crown: point(0xffc07a, [0, 2.75, 0], 9),
     carry: point(0xffd2a0, [0, 1.5, 0], 3.2),
+    hall: point(0xffd8b0, [0.45, 2.4, -5.2], 9),
   };
   L.lamp.shadow.radius = 1; L.lamp.shadow.normalBias = 0.002; L.lamp.shadow.bias = -0.0006;
   // what the room itself throws back: a picture of it in all directions, used for shine and for soft light
@@ -59,10 +71,10 @@ export function buildScene(e: Engine, m: Mats) {
   cam.position.set(0.25, 1.65, 0.35);
   const pm = new THREE.PMREMGenerator(e.renderer);
   let env: THREE.WebGLRenderTarget | null = null;
-  const reflect = (hide: THREE.Object3D[] = []) => {
+  const reflect = (hide: THREE.Object3D[] = [], times = 2) => {
     const vis = hide.map((o) => o.visible);
     hide.forEach((o) => (o.visible = false));
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < times; i++) {
       cam.update(e.renderer, scene);
       const old = env;
       env = pm.fromCubemap(cube.texture);
@@ -96,4 +108,4 @@ export function buildScene(e: Engine, m: Mats) {
   };
   return { dust: motes, open, carryTo, shell, hearth, moth, shelf, desk, bird, cabinet, reception, doors, entry, chair, chandelier, pictures, window: window_, console: console_, lights: L, reflect, shadows, preset };
 }
-export type Room = ReturnType<typeof buildScene>;
+export type Room = Awaited<ReturnType<typeof buildScene>>;

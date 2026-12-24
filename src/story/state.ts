@@ -1,0 +1,102 @@
+/** What a game remembers: plain data, saved after every change. Nothing here draws. */
+import { SAVE_KEY } from '../name.ts';
+import { BELLS, SONG } from '../puzzles/bird.ts';
+import { fits, GEARS, EGG_GEAR, PEGS, run, whole, type Layout } from '../puzzles/gears.ts';
+import { START_TILT, START_TURN } from '../puzzles/moth.ts';
+import { START, type Table } from '../puzzles/painting.ts';
+import { CURIOS, type Curio } from '../puzzles/scale.ts';
+
+/** things you carry, in the order they are shown */
+export const ITEMS = ['smallkey', 'ember', 'windkey', 'egg', 'gear', 'ticket', 'knob', 'note', 'sheet'] as const;
+export type Item = (typeof ITEMS)[number];
+/** these are for reading, not for using */
+export const PAPERS: readonly Item[] = ['note', 'sheet'];
+
+export interface State {
+  v: 1;
+  /** seconds played */
+  time: number;
+  has: Item[];
+  /** the coat's pocket has been emptied */
+  pocket: boolean;
+  cabinet: boolean;
+  pan: Curio[];
+  scale: boolean;
+  lamp: boolean;
+  turn: number;
+  tilt: number;
+  moth: boolean;
+  sheet: boolean;
+  fire: boolean;
+  table: Table;
+  /** the painting has let go of the key */
+  painted: boolean;
+  key: boolean;
+  bird: boolean;
+  struck: number[];
+  song: boolean;
+  egg: boolean;
+  eggOpen: boolean;
+  staff: boolean;
+  gear: boolean;
+  layout: Layout;
+  face: boolean;
+  ticket: 'slot' | 'held' | 'given';
+  knob: boolean;
+  fitted: boolean;
+  door: boolean;
+  /** ids of what has been written into the ledger, in order */
+  lots: string[];
+  /** how many hints were given for each step */
+  hints: Record<string, number>;
+  /** small one-time lines and lessons */
+  said: string[];
+}
+
+export const fresh = (): State => ({
+  v: 1, time: 0, has: [], pocket: false, cabinet: false, pan: [], scale: false, lamp: false, turn: START_TURN, tilt: START_TILT, moth: false, sheet: false, fire: false,
+  table: { ...START, candles: [...START.candles] }, painted: false, key: false, bird: false, struck: [], song: false, egg: false, eggOpen: false, staff: false, gear: false,
+  layout: {}, face: false, ticket: 'slot', knob: false, fitted: false, door: false, lots: [], hints: {}, said: [],
+});
+
+const num = (v: unknown, or: number) => (typeof v === 'number' && Number.isFinite(v) ? v : or);
+/** Makes a sound game out of whatever was stored; what can't be true is put right, so nobody is ever stuck. */
+export function repair(raw: unknown): State | null {
+  if (!raw || typeof raw !== 'object' || (raw as State).v !== 1) return null;
+  const r = raw as Partial<State>, s = fresh();
+  for (const k of ['pocket', 'cabinet', 'scale', 'lamp', 'moth', 'sheet', 'fire', 'painted', 'key', 'bird', 'song', 'egg', 'eggOpen', 'staff', 'gear', 'face', 'knob', 'fitted', 'door'] as const) s[k] = r[k] === true;
+  s.time = Math.max(0, num(r.time, 0)); s.turn = num(r.turn, s.turn); s.tilt = num(r.tilt, s.tilt);
+  s.pan = Array.isArray(r.pan) ? CURIOS.filter((c) => r.pan!.includes(c)) : [];
+  const t = r.table;
+  if (t) s.table = { clock: ((Math.round(num(t.clock, START.clock)) % 720) + 720) % 720, globe: num(t.globe, START.globe), bust: num(t.bust, START.bust), candles: START.candles.map((_, i) => t.candles?.[i] === true) };
+  s.struck = Array.isArray(r.struck) ? r.struck.filter((b) => Number.isInteger(b) && b >= 0 && b < BELLS).slice(0, s.song ? SONG.length : SONG.length - 1) : [];
+  if (r.layout && typeof r.layout === 'object') for (const [k, g] of Object.entries(r.layout)) if (PEGS[Number(k)] && GEARS[g] && !Object.values(s.layout).includes(g) && (g !== EGG_GEAR || s.gear) && fits(s.layout, Number(k), g)) s.layout[Number(k)] = g;
+  if (s.face && !whole(run(s.layout))) s.face = false;
+  s.ticket = r.ticket === 'given' && s.face ? 'given' : r.ticket === 'held' || r.ticket === 'given' ? 'held' : 'slot';
+  if (Array.isArray(r.lots)) s.lots = [...new Set(r.lots.filter((x) => typeof x === 'string'))];
+  if (Array.isArray(r.said)) s.said = [...new Set(r.said.filter((x) => typeof x === 'string'))];
+  if (r.hints && typeof r.hints === 'object') for (const [k, v] of Object.entries(r.hints)) s.hints[k] = num(v, 0);
+  // what comes later needs what comes before
+  if (s.door) s.fitted = true;
+  if (s.fitted) s.knob = true;
+  if (s.ticket !== 'given') s.knob = s.fitted = s.door = false;
+  s.has = carried(s);
+  return s;
+}
+/** What must be in your pockets, going by what has happened. */
+export function carried(s: State): Item[] {
+  const h: Record<Item, boolean> = {
+    smallkey: s.pocket && !s.cabinet, note: s.pocket, ember: s.scale && s.said.includes('ember'), sheet: s.sheet, windkey: s.key, egg: s.egg && !s.eggOpen, gear: s.eggOpen && !s.gear,
+    ticket: s.ticket === 'held', knob: s.knob && !s.fitted,
+  };
+  return ITEMS.filter((i) => h[i]);
+}
+export const hasEmber = (s: State) => s.has.includes('ember');
+
+export function read(): State | null {
+  try { return repair(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')); } catch { return null; }
+}
+export function write(s: State): boolean {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch { return false; }
+}
+export function clear() { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing was kept */ } }

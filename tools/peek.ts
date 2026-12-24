@@ -15,7 +15,7 @@ await Promise.all(['24px "IM Fell English"', 'italic 24px "IM Fell English"', '2
 const e = new Engine(document.getElementById('app')!, (q.get('q') as Quality) ?? 'medium');
 const t0 = performance.now();
 const mats = makeMats(e.renderer, 1024);
-const s = buildScene(e, mats);
+const s = await buildScene(e, mats);
 const pic = new Picture(e, mats, s);
 const show = (t: Table) => { const c = s.console; c.minute.rotation.z = -((t.clock % 60) / 60) * Math.PI * 2; c.hour.rotation.z = -(t.clock / 720) * Math.PI * 2; c.orb.rotation.y = (t.globe * Math.PI) / 180; c.bust.rotation.y = (t.bust * Math.PI) / 180; t.candles.forEach((v, i) => (c.flames[i].on = v ? 1 : 0)); };
 pic.paint(show, () => show(START));

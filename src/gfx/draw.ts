@@ -1,4 +1,5 @@
 /** Pictures and lettering drawn on a canvas: labels, dials, the globe, the Receptionist's faces. */
+import { quotes } from '../core/quotes.ts';
 import * as THREE from 'three';
 
 export function canvasTexture(w: number, h: number, draw: (x: CanvasRenderingContext2D, w: number, h: number) => void): THREE.CanvasTexture {
@@ -22,7 +23,7 @@ export function write(x: CanvasRenderingContext2D, lines: string[], cx: number, 
   const wide = Math.max(...lines.map((l) => x.measureText(l).width));
   if (o.max && wide > o.max) f((size *= o.max / wide));
   const lead = size * (o.lead ?? 1.15);
-  lines.forEach((l, i) => x.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lead));
+  lines.forEach((l, i) => x.fillText(quotes(l), cx, cy + (i - (lines.length - 1) / 2) * lead));
 }
 export function paperGround(x: CanvasRenderingContext2D, w: number, h: number, base = '#d9c69c', dark = '#a88a58') {
   const g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.7);

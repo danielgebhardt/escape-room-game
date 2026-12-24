@@ -12,6 +12,9 @@ export const BENCH = 0.9;
 export const SHELF = 1.52;
 /** where the pan hangs level, and how far a pan goes down at the end of the scale */
 export const PAN: V3 = [0.2, BENCH + 0.235, 0.26];
+/** the needle's swing for one mark on the arc, and the beam's */
+export const NEEDLE = 0.185;
+export const LEAN = 0.028;
 export const CARDS: Record<Curio, string[]> = {
   stone: ['A STONE', 'that has been lied to'],
   breath: ['A HELD BREATH', 'Not mine yet.'],
@@ -27,7 +30,7 @@ export function curioModel(m: Mats, c: Curio): THREE.Group {
     // it frowns, slightly
     const f = carve(0.006, rough(melt(0.02, egg([0, 0.034, 0], [0.05, 0.036, 0.04]), egg([-0.018, 0.045, 0.004], [0.03, 0.026, 0.03])), 0.0016, 90),
       limb([-0.022, 0.05, 0.043], [-0.008, 0.045, 0.047], 0.0035), limb([0.022, 0.05, 0.038], [0.008, 0.045, 0.045], 0.0035), limb([-0.012, 0.022, 0.044], [0, 0.026, 0.047], 0.0028), limb([0, 0.026, 0.047], [0.012, 0.022, 0.044], 0.0028));
-    k.add(m.stone, sculpt(f, [-0.062, -0.006, -0.05], [0.062, 0.084, 0.056], 0.0035));
+    k.add(m.plain(0x9c9486, 0.92), sculpt(f, [-0.062, -0.006, -0.05], [0.062, 0.084, 0.056], 0.0035));
   } else if (c === 'word') {
     // a small horn, stopped with red wax
     k.add(m.brass, lathe([[0.005, 0], [0.006, 0.02], [0.009, 0.045], [0.017, 0.068], [0.034, 0.082], [0.036, 0.084], [0.033, 0.0835], [0.016, 0.071]], 32), { at: [-0.035, 0.03, 0], rot: [0, 0, -Math.PI / 2 + 0.24] });
@@ -138,10 +141,10 @@ export function buildCabinet(m: Mats) {
   CURIOS.forEach((c, i) => {
     const x = -0.5 + i * 0.2;
     const [a, b] = CARDS[c];
-    const l = card(canvasTexture(384, 176, (g, W, H) => { paperGround(g, W, H, '#e4d6b2', '#c2a878'); g.strokeStyle = '#5a4020'; g.lineWidth = 4; g.strokeRect(8, 8, W - 16, H - 16); write(g, [a], W / 2, 66, 38, { max: W - 44 }); write(g, [b], W / 2, 116, 33, { max: W - 44, italic: true }); }), 0.125, 0.057);
-    l.position.set(x, SHELF - 0.045, 0.268); l.rotation.x = -0.12;
+    const l = card(canvasTexture(448, 208, (g, W, H) => { paperGround(g, W, H, '#e4d6b2', '#c2a878'); g.strokeStyle = '#5a4020'; g.lineWidth = 4; g.strokeRect(8, 8, W - 16, H - 16); write(g, a.length > 14 ? a.split(/ (?=LAST|OF)/) : [a], W / 2, a.length > 14 ? 74 : 78, 46, { max: W - 50, lead: 0.98 }); write(g, [b], W / 2, 158, 38, { max: W - 40, italic: true }); }), 0.168, 0.078);
+    l.position.set(x, SHELF - 0.055, 0.268); l.rotation.x = -0.12;
     root.add(l);
-    root.add(piece(m.brass, box(0.131, 0.063, 0.003, 0.001), { at: [x, SHELF - 0.045, 0.265], rot: [-0.12, 0, 0] }));
+    root.add(piece(m.brass, box(0.174, 0.084, 0.003, 0.001), { at: [x, SHELF - 0.055, 0.265], rot: [-0.12, 0, 0] }));
     const g = new THREE.Group();
     g.add(curioModel(m, c));
     g.position.set(x, SHELF, 0.15);
@@ -174,10 +177,13 @@ export function buildCabinet(m: Mats) {
   b.add(m.brass, slab((() => { const q = new THREE.Shape(); q.moveTo(-0.205, 0.004); q.bezierCurveTo(-0.12, 0.012, -0.05, 0.022, 0, 0.024); q.bezierCurveTo(0.05, 0.022, 0.12, 0.012, 0.205, 0.004); q.lineTo(0.205, -0.004); q.bezierCurveTo(0.1, -0.006, 0.05, -0.012, 0, -0.014); q.bezierCurveTo(-0.05, -0.012, -0.1, -0.006, -0.205, -0.004); q.closePath(); return q; })(), 0.007, 0.0015), { at: [0, 0, -0.0035] });
   b.add(m.brass, cyl(0.012, 0.02, 20), { rot: [Math.PI / 2, 0, 0] });
   for (const e of [-1, 1]) b.add(m.brass, torus(0.008, 0.0022, 20, 6), { at: [e * 0.2, -0.004, 0] });
-  // pointer, up
-  b.add(m.black, slab((() => { const q = new THREE.Shape(); q.moveTo(-0.003, 0.01); q.lineTo(-0.0008, 0.12); q.lineTo(0.0008, 0.12); q.lineTo(0.003, 0.01); q.closePath(); return q; })(), 0.002, 0), { at: [0, 0, 0.003] });
   beam.add(b.build());
   sc.add(beam);
+  // the needle is geared up: it swings much further than the beam
+  const needle = new THREE.Group();
+  needle.position.set(0, AY, 0.0);
+  needle.add(piece(m.plain(0x7a1410, 0.4), slab((() => { const q = new THREE.Shape(); q.moveTo(-0.004, 0); q.lineTo(-0.0012, 0.112); q.lineTo(0, 0.122); q.lineTo(0.0012, 0.112); q.lineTo(0.004, 0); q.closePath(); return q; })(), 0.002, 0), { at: [0, 0, -0.004] }));
+  sc.add(needle);
   const mkPan = (x: number) => {
     const g = new THREE.Group(); g.position.set(x, AY - 0.012, 0.012);
     const q = new Kit(), drop = 0.135 + 0.01;
@@ -202,7 +208,7 @@ export function buildCabinet(m: Mats) {
   drawer.add(dr.build()); sc.add(drawer);
   root.add(sc);
   root.updateMatrixWorld(true);
-  return { root, doors, lock, curios, home, scale: sc, beam, left, right, drawer };
+  return { root, doors, lock, curios, home, scale: sc, beam, needle, left, right, drawer };
 }
 
 /** a glass bottle with a coal in it that never goes out */

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { quotes } from '../src/core/quotes.ts';
+import { ANSWER } from '../src/puzzles/gears.ts';
+import { hint, step, STEPS } from '../src/story/hints.ts';
+import { LOTS } from '../src/story/lots.ts';
+import { carried, fresh, ITEMS, repair, type State } from '../src/story/state.ts';
+
+/** the room from start to end, a step at a time: what is done, and the hint that is meant for the moment before it */
+const WALK: [string, (s: State) => void][] = [
+  ['coat', (s) => { s.pocket = true; }],
+  ['cabinet', (s) => { s.cabinet = true; }],
+  ['scale', (s) => { s.scale = true; s.pan = ['breath', 'word', 'wishbone', 'apology']; }],
+  ['ember', (s) => { s.said.push('ember'); }],
+  ['lamp', (s) => { s.lamp = true; }],
+  ['moth', (s) => { s.moth = true; s.turn = 0; s.tilt = 0; }],
+  ['sheet', (s) => { s.sheet = true; }],
+  ['fire', (s) => { s.fire = true; }],
+  ['table', (s) => { s.painted = true; s.table = { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }; }],
+  ['key', (s) => { s.key = true; }],
+  ['wind', (s) => { s.bird = true; }],
+  ['song', (s) => { s.song = true; }],
+  ['egg', (s) => { s.egg = true; }],
+  ['open', (s) => { s.eggOpen = true; }],
+  ['staff', (s) => { s.staff = true; }],
+  ['gears', (s) => { s.gear = true; s.layout = { ...ANSWER }; s.face = true; }],
+  ['ticket', (s) => { s.ticket = 'held'; }],
+  ['present', (s) => { s.ticket = 'given'; }],
+  ['take', (s) => { s.knob = true; }],
+  ['door', (s) => { s.fitted = true; s.door = true; }],
+];
+
+describe('hints', () => {
+  it('there is a hint for every step, and it is the one for what comes next', () => {
+    expect(WALK.map(([id]) => id)).toEqual(STEPS.map((x) => x.id));
+    const s = fresh();
+    for (const [id, act] of WALK) { expect(step(s)?.id).toBe(id); act(s); s.has = carried(s); }
+    expect(step(s)).toBeNull();
+    expect(hint(s)).toBeNull();
+  });
+  it('gives three lines a step, and then stays with the last', () => {
+    for (const x of STEPS) { expect(x.lines, x.id).toHaveLength(3); expect(new Set(x.lines).size).toBe(3); }
+    const s = fresh(); s.hints.coat = 9;
+    expect(hint(s)).toMatchObject({ n: 2, more: false });
+  });
+});
+
+describe('a kept game', () => {
+  it('comes back as it was, at every step', () => {
+    const s = fresh();
+    for (const [id, act] of WALK) { act(s); s.has = carried(s); expect(repair(JSON.parse(JSON.stringify(s))), id).toEqual(s); }
+  });
+  it('nothing can be stored that breaks the game or leaves the player stuck', () => {
+    for (const bad of [null, 3, 'x', [], {}, { v: 2 }]) expect(repair(bad)).toBeNull();
+    const junk = [undefined, null, true, -1, NaN, 'x', [], {}, [null, 'word', 99], { 5: 5, x: 1, 124: 124 }];
+    for (const k of Object.keys(fresh()).filter((x) => x !== 'v')) for (const j of junk) {
+      const s = repair({ ...fresh(), [k]: j })!;
+      expect(s, `${k} ${String(j)}`).not.toBeNull();
+      expect(Number.isFinite(s.time + s.turn + s.tilt + s.table.clock + s.table.globe + s.table.bust)).toBe(true);
+      expect(s.has).toEqual(carried(s));
+    }
+  });
+  it('what is carried has a use still to come, papers and the flame aside', () => {
+    const s = fresh();
+    for (const [, act] of WALK) { act(s); for (const i of carried(s)) expect(ITEMS).toContain(i); }
+    expect(carried(s)).toEqual(['ember', 'windkey', 'note', 'sheet']);
+  });
+});
+
+describe('the ledger', () => {
+  it('has no two entries under one name', () => { expect(new Set(LOTS.map((l) => l.id)).size).toBe(LOTS.length); });
+});
+
+describe('quotes', () => {
+  it('open before a word and close after it', () => {
+    expect(quotes('"No. 1." It\'s "At Your Service."')).toBe('\u201cNo. 1.\u201d It\u2019s \u201cAt Your Service.\u201d');
+  });
+});

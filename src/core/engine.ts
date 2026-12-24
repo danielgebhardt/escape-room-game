@@ -100,7 +100,7 @@ export class Engine {
 
   constructor(parent: HTMLElement, quality: Quality) {
     this.quality = quality;
-    this.tier = TIERS[quality];
+    this.tier = { ...TIERS[quality] };
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }));
     r.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname);
     r.shadowMap.enabled = true;

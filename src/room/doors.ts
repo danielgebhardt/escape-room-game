@@ -15,8 +15,8 @@ export function buildKnob(m: Mats): THREE.Group {
   k.box(m.steel, [0.011, 0.011, 0.05], [0, 0, -0.018], { bevel: 0.001 });
   k.lathe(m.brass, [[0, 0], [0.018, 0], [0.019, 0.004], [0.012, 0.01], [0.01, 0.024], [0.016, 0.032], [0.031, 0.042], [0.036, 0.055], [0.032, 0.068], [0.02, 0.076], [0, 0.078]], [0, 0, 0], { rot: [Math.PI / 2, 0, 0], seg: 48 });
   // a moth on the face of it
-  for (const s of [-1, 1]) for (const [x, y, r, w, h] of [[0.0095, 0.004, 0.5, 0.01, 0.005], [0.007, -0.006, -0.6, 0.007, 0.0042]]) k.add(m.copper, ball(1, 14), { at: [s * x, y, 0.0755 - x * 0.18], rot: [0, 0, s * r], scale: [w, h, 0.0022] });
-  k.add(m.copper, ball(1, 12), { at: [0, -0.001, 0.0775], scale: [0.0022, 0.0095, 0.002] });
+  for (const s of [-1, 1]) for (const [x, y, r, w, h] of [[0.0095, 0.004, 0.5, 0.01, 0.005], [0.007, -0.006, -0.6, 0.007, 0.0042]]) k.add(m.copper, ball(1, 14), { at: [s * x * 1.25, y * 1.25, 0.0772 - x * 0.12], rot: [0, 0, s * r], scale: [w * 1.25, h * 1.25, 0.003] });
+  k.add(m.copper, ball(1, 12), { at: [0, -0.001, 0.0785], scale: [0.0028, 0.012, 0.003] });
   return k.build();
 }
 
@@ -125,6 +125,9 @@ export function buildDoors(m: Mats) {
   return { root, leaf, hall, suns, sign, tube: tubeG, knobAt };
 }
 
+/** where the umbrellas and your lantern stand, along the wall by the front door */
+const UMB = 0.3, LAN = -1.46;
+
 export function buildEntry(m: Mats) {
   const root = new THREE.Group();
   const wall = WALLS.s;
@@ -144,13 +147,13 @@ export function buildEntry(m: Mats) {
   // six scratches in the wood
   for (let i = 0; i < 6; i++) k.box(m.plain(0xa08050, 0.9), [0.0018, 0.028, 0.001], [cx + 0.42 + i * 0.007, 1.775 + (i % 2) * 0.002, 0.0268], { bevel: 0, rot: [0, 0, 0.12], cast: false });
   // umbrella stand
-  k.lathe(m.copper, [[0, 0], [0.11, 0], null, [0.112, 0.015], [0.1, 0.03], [0.095, 0.3], [0.11, 0.5], [0.118, 0.51], [0.11, 0.515], [0.1, 0.5], [0.086, 0.3], [0.088, 0.04], [0, 0.03]], [-1.47, 0, 0.2]);
-  const um = (dx: number, dz: number, tilt: V3, mat: THREE.Material) => k.in([-1.47 + dx, 0.05, 0.2 + dz], tilt, () => { k.lathe(mat, [[0.002, 0], [0.012, 0.05], [0.026, 0.3], [0.022, 0.52], [0.008, 0.6]], [0, 0, 0], { seg: 9 }); k.add(m.walnut, cyl(0.007, 0.28, 10), { at: [0, 0.7, 0] }); k.add(m.walnut, torus(0.032, 0.0075, 20, 8, Math.PI), { at: [0.032, 0.84, 0] }); });
+  k.lathe(m.copper, [[0, 0], [0.11, 0], null, [0.112, 0.015], [0.1, 0.03], [0.095, 0.3], [0.11, 0.5], [0.118, 0.51], [0.11, 0.515], [0.1, 0.5], [0.086, 0.3], [0.088, 0.04], [0, 0.03]], [UMB, 0, 0.2]);
+  const um = (dx: number, dz: number, tilt: V3, mat: THREE.Material) => k.in([UMB + dx, 0.05, 0.2 + dz], tilt, () => { k.lathe(mat, [[0.002, 0], [0.012, 0.05], [0.026, 0.3], [0.022, 0.52], [0.008, 0.6]], [0, 0, 0], { seg: 9 }); k.add(m.walnut, cyl(0.007, 0.28, 10), { at: [0, 0.7, 0] }); k.add(m.walnut, torus(0.032, 0.0075, 20, 8, Math.PI), { at: [0.032, 0.84, 0] }); });
   um(0.03, 0.02, [0.06, 0.4, -0.08], m.plain(0x14161c, 0.8)); um(-0.04, 0, [-0.03, 1.9, 0.1], m.plain(0x3a1418, 0.8)); um(0, -0.04, [0.08, 3, 0.03], m.plain(0x1c2c22, 0.8));
   // mat
   root.add(k.build());
   const mat = card(canvasTexture(640, 360, (c, a, b) => { c.fillStyle = '#6a5230'; c.fillRect(0, 0, a, b); for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${30 + Math.random() * 110},${20 + Math.random() * 80},${10 + Math.random() * 30},.35)`; c.fillRect(Math.random() * a, Math.random() * b, 2, 5); } c.strokeStyle = '#2a1c0e'; c.lineWidth = 12; c.strokeRect(20, 20, a - 40, b - 40); write(c, ['WELL?'], a / 2, b / 2 + 8, 150, { color: '#22160a' }); }), 0.86, 0.48, { rough: 1 });
-  mat.rotation.set(-Math.PI / 2, 0, Math.PI); mat.position.set(x, 0.012, 0.42); root.add(mat);
+  mat.rotation.set(-Math.PI / 2, 0, 0); mat.position.set(x, 0.012, 0.42); root.add(mat);
 
   // the coat
   const coat = new THREE.Group();
@@ -175,13 +178,8 @@ export function buildEntry(m: Mats) {
   root.add(coat);
 
   // a small table with your lantern on it
-  const tab = new THREE.Group();
-  tab.position.set(-1.62 + 0.52, 0, 0.26);
-  const tk = new Kit();
-  void tk;
-  root.add(tab);
   const lant = new THREE.Group();
-  lant.position.set(0.32, 0, 0.3);
+  lant.position.set(LAN, 0, 0.3);
   const lk = new Kit(), T = 0.72;
   lk.lathe(m.walnut, [[0, 0], [0.13, 0], null, [0.13, 0.02], [0.05, 0.05], [0.022, 0.1], [0.03, 0.3], [0.02, 0.5], [0.05, 0.66], [0.16, 0.69], [0.19, T - 0.012], [0.19, T], null, [0, T]], [0, 0, 0], { seg: 40 });
   lk.lathe(m.iron, [[0, 0], [0.062, 0], null, [0.064, 0.012], [0.056, 0.03], [0.03, 0.034], null, [0, 0.034]], [0, T, 0]);
@@ -195,6 +193,6 @@ export function buildEntry(m: Mats) {
   const glow = halo([0, T + 0.09, 0], 0.9, 0xff9a40, 0.16);
   lant.add(flame, glow);
   root.add(lant);
-  return { root, coat, pocket, note, mat, lantern: lant, flame, glow, umbrella: [-1.47, 0.3, 0.2] as V3, coatX: cx - 0.12 };
+  return { root, coat, pocket, note, mat, lantern: lant, flame, glow, umbrella: [UMB, 0.3, 0.2] as V3, coatX: cx - 0.12 };
 }
 export { box, limbs, egg };

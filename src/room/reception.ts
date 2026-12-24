@@ -239,7 +239,7 @@ export function buildReception(m: Mats) {
   thanks.position.set(0, 0, 0.0185); drawer.add(thanks);
   root.add(drawer);
   root.updateMatrixWorld(true);
-  return { root, arbor, plate, spring, lid, gears, drums, shutters, strip, number, ticket, slot, drawer };
+  return { root, lunch, arbor, plate, spring, lid, gears, drums, shutters, strip, number, ticket, slot, drawer };
 }
 
 export function ticketModel(): THREE.Mesh {

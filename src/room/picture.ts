@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
+import { canvasTexture, card, write } from '../gfx/draw.ts';
 import { cyl, Kit, lathe, piece, torus, tube } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
 import { egg, limb, melt, mirror, sculpt } from '../gfx/sculpt.ts';
@@ -39,6 +40,16 @@ export function keyModel(m: Mats): THREE.Group {
   }
   k.add(m.brass, cyl(0.0042, 0.03, 12), { at: [0, 0.032, 0] });
   return k.build();
+}
+/** the brass tag that hangs from it */
+export function keyTag(m: Mats): THREE.Group {
+  const g = new THREE.Group();
+  g.add(piece(m.brass, cyl(0.0165, 0.0014, 36), { rot: [Math.PI / 2, 0, 0] }), piece(m.brass, torus(0.004, 0.0009, 18, 6), { at: [0, 0.0195, 0] }));
+  const side = (lines: string[], size: number) => { const c = card(canvasTexture(256, 256, (x) => { const q = x.createRadialGradient(110, 100, 10, 128, 128, 140); q.addColorStop(0, '#e0b868'); q.addColorStop(1, '#8f6a2c'); x.fillStyle = q; x.fillRect(0, 0, 256, 256); x.strokeStyle = '#3a240c'; x.lineWidth = 4; x.beginPath(); x.arc(128, 128, 108, 0, 7); x.stroke(); write(x, lines, 128, 132, size, { color: '#2a1808', max: 176 }); }), 1, 1, { rough: 0.35, metal: 0.6 }); c.geometry = new THREE.CircleGeometry(0.0158, 36); return c; };
+  const a = side(['No. 1'], 84), b = side(['Do not lose.', 'Do not explain.'], 34);
+  a.position.z = 0.0009; b.position.z = -0.0009; b.rotation.y = Math.PI;
+  g.add(a, b);
+  return g;
 }
 /** the key with its ribbon and brass tag, hung round the marble gentleman's neck */
 export function hungKey(m: Mats): THREE.Group {
