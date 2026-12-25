@@ -162,7 +162,7 @@ class Winding extends Place {
     if (i && i !== 'ember') return this.wrong(i);
     if (!i) {
       if (this.look('w-spoon')) return;
-      return this.say(w.wax ? 'The spoon is empty. There is a little red left at the edge.' : this.s.has.includes('ember') ? 'The burner under the spoon is empty. It wants a flame.' : 'The burner under the spoon wants a flame. I left mine in the hall, on the bracket.');
+      return this.say(w.wax ? 'The spoon is empty. There is a little red left at the edge.' : this.s.has.includes('ember') ? 'The burner under the spoon is not lit, and the wax is hard.' : 'The burner under the spoon is not lit. I left my ember in the hall, on the bracket.');
     }
     this.ui.select(null);
     if (w.wax) { sfx.soft(); return this.say('There is no wax left to melt.'); }
@@ -215,7 +215,7 @@ class Winding extends Place {
       if (next) {
         w.marks++; this.keep(); await wait(0.4); sfx.right(); g.show(w.marks, w.slip === 0);
         this.say(w.marks === 1 ? 'That is the first of the three. The machine has copied it onto the slip below.' : w.marks === 2 ? 'That is the second one, and it has gone onto the slip next to the first.' : 'And there is the third. The slip has the whole signature on it now.'); await wait(1.6);
-      } else await wait(0.7);
+      } else await wait(1.8); // long enough to compare it with the plate
       sfx.slide(0.9); await tween(0.9, (k) => { g.roll(k); g.wipe(k); }, ease.lin); g.clean(); await tween(0.4, (k) => g.roll(1 - k)); g.roll(0);
       if (next) return;
       if (hit >= 0 && w.marks === MARKS.length) this.say('Very neat. The slip already has that one.');
@@ -240,7 +240,7 @@ class Winding extends Place {
     await this.act(async () => {
       if (this.view.spot.id !== 'spring') await this.view.go('spring');
       w.wound = true; this.keep(); const z = g.key.position.z; g.key.visible = true; await tween(0.6, (k) => { g.key.position.z = z + 0.2 * (1 - k); }); g.key.position.z = z; sfx.key(); await wait(0.7);
-      this.say('It fits. It has always fitted.');
+      this.say('It fits. It always has.');
       for (let n = 0; n < 5; n++) { sfx.wind(); await tween(1.15, (k) => { g.key.rotation.z = -Math.PI * (n + k); g.tighten(lerp(0.08, 1, (n + k) / 5)); }); await wait(0.12); }
       g.key.rotation.z = 0; sfx.bolt(); await wait(0.6); this.look('w-spring', true); sfx.great();
       void this.view.go('clock'); await wait(1.2); const h = this.hands; await tween(2, (k) => { this.hands = h + k * 1.5; }); sfx.ding();
@@ -288,7 +288,7 @@ class Winding extends Place {
     const a = (id: string, size: V3, at: V3, spot: string, lot?: string) => this.area(id, size, at, () => { void this.walk(spot, lot); });
     a('@spring', [1.4, 1.9, 0.5], [0, 1.4, SPRING[2]], 'spring', 'w-spring'); a('@clock', [3.4, 1.4, 0.05], [0, DIAL.y + 1.0, -L], 'clock', 'w-clock'); a('@clock2', [3.4, 2.4, 0.02], [0, DIAL.y - 0.3, -L - 0.03], 'clock', 'w-clock');
     a('@desk', [0.8, 0.95, 1.5], [DESK[0], 0.45, DESK[2]], 'desk'); a('@page', [0.12, 0.62, 0.5], [DESK[0] + PAGE.z, 1.26, DESK[2]], 'page', 'w-contract'); a('@signer', [0.55, 2.05, 1.2], [SIGNER[0], 1.02, SIGNER[2]], 'signer', 'w-signer');
-    a('@tube', [0.42, 1.5, 0.5], [TUBE[0] + 0.14, 1.4, TUBE[2]], 'tube'); a('@ledger', [0.7, 1.25, 0.75], [LECTERN[0], 0.62, LECTERN[2]], 'ledger');
+    a('@tube', [0.42, 1.5, 0.5], [TUBE[0] + 0.14, 1.4, TUBE[2]], 'tube'); a('@ledger', [0.7, 0.42, 0.75], [LECTERN[0], 1.06, LECTERN[2]], 'ledger'); a('@stand', [0.3, 0.85, 0.3], [LECTERN[0], 0.42, LECTERN[2]], 'ledger');
     a('@clocks', [1.7, 0.5, 0.25], [CLOCKS[0], CLOCKS[1] + 0.1, L - 0.1], 'clocks', 'w-clocks'); a('@plan', [0.5, 0.7, 0.05], [0.05, 1.5, L - 0.02], 'plan', 'w-plan'); a('@hook', [0.3, 0.4, 0.16], [DOOR.x - DOOR.w / 2 - 0.34, 1.5, L - 0.06], 'hook', 'w-hook');
     a('@chair', [0.55, 1.05, 0.55], [CHAIR[0], 0.5, CHAIR[2]], 'chair', 'w-chair'); a('@jar', [0.3, 0.32, 0.75], [W - 0.14, 0.98, 1.92], 'jar', 'w-springs');
     PANES.forEach((p, i) => a(`@view${i}`, [0.1, 1.5, 0.85], [p.side * W, 1.7, p.z], `view${i}`));
@@ -312,8 +312,9 @@ class Winding extends Place {
     for (const side of [0, 1] as const) { const x = (side ? 1 : -1) * SIGNER_AT.x; add(side ? 'up' : 'across', [0.16, 0.56, 0.32], onSigner([x, SIGNER_AT.pivot + 0.24, 0.04]), ['signer'], (i) => { if (i) this.wrong(i); }, { drag: () => this.slide(side) }).tap = (i, hit) => { if (i) return this.wrong(i); this.weigh(side, this.notch(hit.y)); this.keep(); }; }
     add('late', [0.06, 0.22, 0.22], onSigner([0, SIGNER_AT.dial, -0.09]), ['signer'], (i) => { if (i) return this.wrong(i); const q = w().set; q.late = (q.late + 1) % LATE.length; r.signer.set(q); sfx.notch(); this.keep(); });
     add('push', [0.16, 0.1, 0.18], onSigner([0, SIGNER_AT.base + 0.02, 0.13]), ['signer'], (i) => { if (i) this.wrong(i); else void this.pull(); }, { first: true });
-    add('slip', [0.05, 0.11, 0.19], onSigner([0, SIGNER_AT.slip, -0.09]), ['signer'], (i) => { if (i) this.wrong(i); else if (w().slip) this.say('The slot for the slip is empty.'); else this.takeSlip(); });
-    see('plate', [0.04, 0.17, 0.3], onSigner([0, SIGNER_AT.base + 0.992, -0.1]), ['signer'], 'w-signer'); add('sheet', [0.04, 0.32, 0.32], onSigner([0, SIGNER_AT.sheet.y, -0.09]), ['signer'], (i) => { if (i) this.wrong(i); else this.say('A sheet of paper, and a pen on two rails. One rail goes from side to side, and the other goes up and down.'); });
+    add('slip', [0.05, 0.11, 0.19], onSigner([0, SIGNER_AT.slip, -0.09]), ['signer', 'plate'], (i) => { if (i) this.wrong(i); else if (w().slip) this.say('The slot for the slip is empty.'); else this.takeSlip(); });
+    add('plate', [0.04, 0.17, 0.3], onSigner([0, SIGNER_AT.plate, -0.1]), ['signer', 'plate'], (i) => { if (i) this.wrong(i); else if (this.view.spot.id !== 'plate') void this.walk('plate', 'w-signer'); else this.say('"For Correspondence." Under that is her signature: an O, a V, and a long knot below them.'); });
+    add('sheet', [0.04, 0.32, 0.32], onSigner([0, SIGNER_AT.sheet.y, -0.09]), ['signer', 'plate'], (i) => { if (i) this.wrong(i); else this.say('A sheet of paper, and a pen on two rails. One rail goes from side to side, and the other goes up and down.'); });
     // the Mainspring
     add('shaft', [0.26, 0.26, 0.2], [0, SPRING[1], SPRING[2] + 0.19], ['spring', 'shaft'], (i) => void this.wind(i), { first: true }); see('coil', [1.3, 1.3, 0.2], SPRING, ['spring'], 'w-spring'); add('gauge', [0.26, 0.26, 0.06], [0, SPRING[1] + 0.76, SPRING[2] + 0.12], ['spring'], (i) => { if (i) this.wrong(i); else this.say(w().wound ? 'The needle points straight at "Wound."' : 'A gauge with "Wound" at one end and "Down" at the other. The needle is well into the red.'); }, { first: true });
     // the rest

@@ -62,7 +62,7 @@ export const hung = (s: State, p: Pane) => s.hall.panes.includes(p);
 const LOTS: Lot[] = [
   { id: 'h-cords', name: 'Six cords', say: 'Six cords on a rail, each with a little enamel sign. Their lines run along the ceiling and down to the windows.', worth: '3 pounds', note: 'Pull their weight.' },
   { id: 'h-case', name: 'A key case', say: 'A case with five hooks and five labels. Only one hook has anything on it, and that is not a key.', worth: '5 pounds', note: 'Arranged by absence.' },
-  { id: 'h-bracket', name: 'An iron bracket', say: 'An iron ring on the wall, about as wide as a small bottle. The sign asks visitors to leave open flames here.', worth: '9 pence', note: 'Politely worded.' },
+  { id: 'h-bracket', name: 'An iron bracket', say: 'An iron bracket with a brass ring on it, about as wide as a small bottle. The sign asks visitors to leave open flames here.', worth: '9 pence', note: 'Politely worded.' },
   { id: 'h-umbrellas', name: 'Three more umbrellas', say: 'These three are wet. Nobody came in after me, so I would like to know who has been using them.', worth: '6 shillings', note: 'Damp, and not saying why.' },
   { id: 'h-glass', name: 'A barometer', say: 'A barometer with fifteen marks around the edge. Each mark shows two kinds of weather side by side.', worth: '40 pounds', note: 'Keeps a list. So do I.' },
   { id: 'h-post', name: 'A pneumatic tube', say: 'A brass tube for mail, with a basket under it. The label says "It finds you." I would call that a threat.', worth: '18 pounds', note: 'The firm has this address.' },
@@ -83,7 +83,7 @@ const LOTS: Lot[] = [
   { id: 'h-blankets', name: 'A pile of blankets', say: 'Folded blankets, for anybody who finds the hall cold. I had not noticed that it was.', worth: '3 shillings', note: 'Never unfolded.' },
   { id: 'h-picture', name: '"The House from Outside"', say: 'A painting of this house on its hill. There is a different color in every window, and one small light at the very top.', worth: '35 pounds', note: 'The top light has been painted over six times.' },
   { id: 'h-ice', name: 'The sea, frozen', say: 'The sea has stopped where it was. I am standing on it in indoor shoes, and my feet have no complaints.', worth: 'Not mine to sell', note: 'Holds one appraiser.' },
-  { id: 'h-boat', name: 'A rowing boat', say: 'A rowing boat, frozen in at an angle. Somebody went out for the evening and did not check with the house.', worth: '8 pounds, thawed', note: 'One oar. Goes in circles.' },
+  { id: 'h-boat', name: 'A rowboat', say: 'A rowboat, frozen in at an angle. Somebody went out for the evening and did not check with the house.', worth: '8 pounds, thawed', note: 'One oar. Goes in circles.' },
 ];
 /** the kitchen's side of the hall waits while you are busy with the balloon's */
 const cold = ({ hall: h }: State) => h.ice > 0 || h.pull === 0 || h.green === 3;
@@ -117,7 +117,7 @@ const STEPS: Step[] = [
     'Pick the key of ice, then tap the lock of the low oak door.'] },
   { id: 'h-bow', open: (s) => s.hall.pull === 0, lines: [
     'One of the cords has nothing to hold on to. Madam always knew where to find the spare, given the right weather.',
-    'There is a verse in cross-stitch across from the kitchen, and a china pot under it. The pot is only empty most of the time.',
+    'There is a verse in cross-stitch across from the kitchen, and a china pot under it. The pot is empty most of the time, but not always.',
     'Open the rain window and the noon window together. A rainbow comes down in the china pot. Take what is in it.'] },
   { id: 'h-pull', open: (s) => s.hall.pull === 1, lines: [
     'There is a leaf on that. I believe it belongs to the autumn.',
@@ -201,7 +201,7 @@ export const MET: Record<string, string> = {
   'noon+tide': 'Noon in one window and moonlight in another. I have stopped trying to guess the time.',
   'noon+spring': 'A fine spring noon. I believe this is what people mean when they say weather.',
   'gale+tide': 'The wind has found the waves. There is salt on the glass, and it is on our side.',
-  'gale+spring': 'The wind has got hold of the blossoms. It looks like a wedding that nobody came to.',
+  'gale+spring': 'The wind has picked up all of the blossoms. It looks like a wedding that nobody came to.',
   'tide+spring': 'This must be what they call a spring tide. I apologize. There is nobody here to stop me.',
 };
 export const POSTED = {

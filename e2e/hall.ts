@@ -43,7 +43,7 @@ if (arg('from') === 'wings' || arg('from') === 'gate') {
   await home(); await tap('@bracket'); await use('ember', 'ring'); await must('the ember is left behind', (s) => s.hall.bracket && !s.has.includes('ember')); await pic('bracket');
   await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('a key of ice', (s) => s.has.includes('icekey'));
   await reload('with a key of ice'); await cords(); await cord('noon'); await must('noon melts it', (s) => s.hall.ice === 1); await cord('noon', 'rain');
-  await home(); await tap('@wrain'); await use('mold', 'win0'); await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('another key of ice', (s) => s.hall.ice === 3);
+  await home(); await use('mold', 'wet0', 40); await must('the rain on the floor is as good as the window', (s) => s.hall.ice === 2); await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('another key of ice', (s) => s.hall.ice === 3);
   await home(); await tap('@kitchen'); await tap('kdoor'); await use('icekey', 'klock', 40); await must('the kitchen is open', (s) => s.hall.ice === 4); await wing('kitchen'); await pic('kitchen');
   await home(); await tap('@bracket'); await tap('ring'); await must('the ember again', (s) => s.has.includes('ember'));
   // the end of the rainbow

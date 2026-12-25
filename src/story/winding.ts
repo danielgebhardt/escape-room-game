@@ -84,9 +84,9 @@ export const LAST = {
   body: [
     'Dear Appraiser,',
     'Your page has reached me under the door. I have read clause nine four times. It is in our contract, on our paper, and we signed it. I had thought she was only drawing a moth.',
-    'It appears that the firm has no claim to anything in this house. That includes an umbrella I left in the hall in the spring of that year. Please let it stay dry.',
+    'It appears that the firm has no claim to anything in this house. That includes an umbrella, which I left by the front door seven years ago. Please keep it dry.',
     'I have put my hat back on. It is going to be a fine morning, I am told.',
-    '-Yours faithfully, P. Sloane',
+    '-Respectfully, P. Sloane',
     '~P.S. The three who became bakers. Did they seem happy to you?',
   ],
 };
@@ -98,9 +98,9 @@ const LOTS: Lot[] = [
   { id: 'w-clock', name: 'A great clock, from behind', say: 'The clock on the front of the tower, seen from inside. From here, the time runs backward. That must be pleasant.', worth: 'Nothing of value', note: 'Belongs to anyone who looks up.' },
   { id: 'w-contract', name: 'A page of a contract', say: 'One page of a contract, in Ottoline’s handwriting. There is a drawing in the margin, and it has been folded so often that the creases are soft.', worth: 'As agreed', note: 'It will not lie flat.' },
   { id: 'w-signer', name: 'A signing machine', say: 'Two metronomes and one pen. A brass plate says "For Correspondence." Someone who builds a machine to sign her letters is behind on her letters.', worth: 'Nothing of value', note: 'Has beautiful handwriting.' },
-  { id: 'w-spoon', name: 'A spoon for sealing wax', say: 'A brass spoon over an empty burner, with a stub of red wax in it. The wax is hard. The burner wants a flame.', worth: '8 pence', note: 'For letters that matter.' },
+  { id: 'w-spoon', name: 'A spoon for sealing wax', say: 'A brass spoon over a small burner, with a stub of red wax in it. The wax is hard, and the burner is not lit.', worth: '8 pence', note: 'For letters that matter.' },
   { id: 'w-tube', name: 'Another basket for the mail', say: 'The tube comes all the way up here. I had hoped that Mr. Sloane was afraid of heights.', worth: '18 pounds, with the pipe', note: 'There is no getting away from the mail.' },
-  { id: 'w-clocks', name: 'Seven small clocks', say: 'Seven clocks, and all of them stopped at ten past four. Under each one is a year. Nobody has needed an eighth.', worth: 'Nothing of value', note: 'They agree with each other, which is rare.' },
+  { id: 'w-clocks', name: 'Seven small clocks', say: 'Seven clocks, and all of them stopped at ten past four. The labels run from "the first" to "the sixth," and the last one says "tonight."', worth: 'Nothing of value', note: 'They agree with each other, which is rare.' },
   { id: 'w-plan', name: 'A drawing on the wall', say: 'A plan of a machine the size of a person, with a square hole between the shoulders. Beside the hands it says "must be able to hold a pen."', worth: 'Nothing of value', note: 'The proportions are familiar.' },
   { id: 'w-view', name: 'The sea in the morning', say: 'The sea, a long way down. I came here in the dark, so I had not seen how much of it there is.', worth: 'Not included', note: 'It was here the whole time.' },
   { id: 'w-chair', name: 'A chair by the window', say: 'A plain chair with a shawl over the back. From here you would see the sun come up every day, if you were the kind of person who works all night.', worth: 'Nothing of value', note: 'She was.' },
@@ -137,7 +137,7 @@ const STEPS: Step[] = [
     'Pick the slip, then tap the page on the desk.'] },
   { id: 'w-wax', open: (s) => !w(s).wax, lines: [
     'She was old-fashioned about seals. Red, and warm.',
-    'There is a stub of red wax in the spoon next to the page. It wants a flame, and you know one that never goes out.',
+    'There is a stub of red wax in the spoon next to the page. It has to be melted, and you know a flame that never goes out.',
     'Pick the ember in its bottle, then tap the spoon with the wax. If you left the ember in the hall, it is on the bracket by the door you first came in through.'] },
   { id: 'w-breath', open: (s) => w(s).breath < 2, lines: [
     'I have sent something up to you. I hope you do not mind. It has been downstairs long enough.',
@@ -157,7 +157,7 @@ const STEPS: Step[] = [
     'Tap the ledger on the stand. You will know what to write. I have every confidence in you.'] },
   { id: 'w-sign', open: (s) => !w(s).done, lines: [
     'All that is missing is a name.',
-    'The ledger wants to be signed, and nobody else can do it for you.',
+    'The ledger has to be signed, and nobody else can do it for you.',
     'Tap the ledger, and sign with your finger or the mouse. Any name will do, as long as it is yours.'] },
 ];
 export const WINDING: Book = { name: 'The Winding Room', lots: LOTS, steps: STEPS, done: 'There is nothing left to hint at. That has never happened to me before. Good morning.' };
