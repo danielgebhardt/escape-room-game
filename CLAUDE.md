@@ -19,6 +19,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `npx tsx e2e/nursery.ts` plays the nursery (`--from=marbles` / `--to=marbles` for half), with the same options.
 - `npx tsx e2e/winding.ts` plays the last room (`--from=page` / `--to=page`). `npx tsx e2e/house.ts --quick` plays the whole house in one game: each part starts from the save the one before it left (`--start=<part>` goes on from there; about ten minutes in all).
 - `npx tsx e2e/monkey.ts --room=hall --seed=1 --taps=400` pokes about in a room at random: nothing may throw or hang. `--state=` starts it from any point.
+- `npx tsx e2e/scale.ts --part=sets|orders|taps`: the scale of the first room, every set and order of things on it, and that a tap never takes off the wrong one.
 - `npx tsx e2e/lost.ts` (`--with=<kept game> --rooms=hall,kitchen`, `--rooms=again`) takes the graphics card away, as Android does in the background: the room must look as it did. Do a few rooms at a time.
 - Every `e2e/*.ts` plays what is in `dist/`: run `npm run build` first, also after a pull, or it checks the old game.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.

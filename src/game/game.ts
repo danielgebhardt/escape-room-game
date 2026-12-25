@@ -266,7 +266,9 @@ export class Game extends Place {
     t.add('cablock', cb.doors[1], [0.11, 0.16, 0.06], [-0.62, -0.06, 0.02], { at: ['cabinet'], on: () => !this.s.cabinet, tap: (i) => void this.unlock(i) });
     t.add('cabfront', cb.root, [1.3, 1.35, 0.1], [0, 1.55, 0.43], { at: ['cabinet'], tap: (i) => { if (!this.s.cabinet) return void this.unlock(i); this.ui.select(null); void this.walk('scale', 'scale'); } });
     see('cabbase', cb.root, [1.3, 0.85, 0.1], [0, 0.42, 0.5], ['cabinet'], 'cabinet');
-    for (const k of CURIOS) t.add(`curio-${k}`, cb.curios[k], [0.13, 0.13, 0.12], [0, 0.045, 0], { at: ['scale', 'pointer'], tap: (i) => { if (i) return this.wrong(i); this.weighOne(k); } });
+    for (const k of CURIOS) t.add(`curio-${k}`, cb.curios[k], [0.13, 0.13, 0.12], [0, 0.045, 0], { at: ['scale', 'pointer', 'pan'], first: true, tap: (i, hit) => { if (i) return this.wrong(i); if (this.s.pan.includes(k)) this.lift(hit); else this.weighOne(k); } });
+    // its place on the shelf and its label do as well: each has room for a finger, which the pan hasn't on a phone
+    for (const k of CURIOS) { const h = cb.home[k]; t.add(`place-${k}`, cb.root, [0.19, 0.2, 0.04], [h.x, h.y - 0.01, 0.25], { at: ['scale', 'pointer'], tap: (i) => { if (i) return this.wrong(i); this.weighOne(k); } }); }
     t.add('scaledrawer', cb.drawer, [0.24, 0.075, 0.1], [0, 0.04, 0.09], { at: ['scale', 'pointer'], on: () => !this.s.scale, tap: (i) => { if (i) return this.wrong(i); this.say('A small drawer in the foot of the scale. It will not open. The scale has not made up its mind yet.'); } });
     t.add('ember', this.ember, [0.09, 0.11, 0.09], [0, 0.04, 0.01], { at: ['scale', 'pointer'], on: () => this.ember.visible, tap: () => void this.takeEmber() });
     t.add('scaledial', cb.scale, [0.27, 0.15, 0.05], [0, 0.445, 0.0], { at: ['scale', 'pointer', 'dial'], first: true, tap: (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'dial') return void this.walk('dial', 'scale'); const d = pointer(this.s.pan); this.say(pegged(this.s.pan) ? 'It is past the last mark, resting against its peg.' : `The pointer is ${d ? `on ${Math.abs(d)}, to the ${d < 0 ? 'left' : 'right'}` : 'exactly in the middle'}.`); } });
@@ -355,6 +357,23 @@ export class Game extends Place {
     else if (card) { const [a, b] = CARDS[c]; this.say(`${a[0]}${a.slice(1).toLowerCase()}. "${b[0].toUpperCase()}${b.slice(1)}${/[.]$/.test(b) ? '' : '.'}"`); }
     else this.say('');
   }
+  private readonly caster = new THREE.Raycaster();
+  /** Which thing on the pan is meant by a tap at `hit`; null if that can't be told from here, because two are about as near. */
+  private meant(hit: THREE.Vector3): Curio | null {
+    const cam = this.e.camera, cu = this.room.cabinet.curios, on = (v: THREE.Vector3) => { v.project(cam); return new THREE.Vector2(v.x * innerWidth / 2, v.y * innerHeight / 2); }, f = on(hit.clone());
+    const near = this.s.pan.map((c) => ({ c, d: on(cu[c].localToWorld((cu[c].userData.mid as THREE.Vector3).clone())).distanceTo(f) })).sort((a, b) => a.d - b.d);
+    const close = this.view.spot.id === 'pan', coarse = matchMedia('(pointer: coarse)').matches;
+    if (near.length < 2) return near[0].c;
+    if (close || !coarse) {
+      // the very thing that is seen there
+      this.caster.set(cam.getWorldPosition(V(0, 0, 0)), hit.clone().sub(cam.position).normalize());
+      let o: THREE.Object3D | null = this.caster.intersectObjects(this.s.pan.map((c) => cu[c]), true)[0]?.object ?? null;
+      for (; o; o = o.parent) { const c = this.s.pan.find((k) => cu[k] === o); if (c) return c; }
+    }
+    return close || near[1].d - near[0].d >= (coarse ? 26 : 9) ? near[0].c : null;
+  }
+  /** Takes a thing off the pan, or goes closer first, so that never the wrong one comes off. */
+  private lift(hit: THREE.Vector3) { const c = this.meant(hit); if (c) this.weighOne(c); else void this.walk('pan'); }
   /** Sets the things on the pan side by side, and puts the one taken off back on its shelf. */
   private stack(time: number, off: Curio | null = null) {
     const cb = this.room.cabinet, list = this.s.pan;
@@ -365,13 +384,14 @@ export class Game extends Place {
       const f = (k: number) => { g.position.lerpVectors(p, to, k); g.position.y += Math.sin(k * Math.PI) * up; g.scale.setScalar(lerp(s0, sc, k)); g.rotation.set(0, lerp(r0, ry, k), 0); this.stir(); };
       if (time) void tween(time, f); else f(1);
     };
-    const n = list.length, sc = n === 1 ? 0.85 : n === 2 ? 0.72 : n < 5 ? 0.6 : 0.52, R = n === 1 ? 0 : n === 2 ? 0.036 : n < 5 ? 0.044 : 0.05;
-    list.forEach((c, i) => { const a = (i / n) * TURN + (n === 2 ? 0 : 0.6); send(c, cb.right, V(Math.cos(a) * R, -0.1565, Math.sin(a) * R), sc, 0); });
+    // spread from left to right, the flat ones in front, so that each can be seen and tapped
+    const n = list.length, sc = n === 1 ? 0.85 : n === 2 ? 0.72 : n < 5 ? 0.58 : 0.48, R = [0, 0, 0.034, 0.046, 0.05, 0.053, 0.056][n], low = ['word', 'wishbone', 'thimble'];
+    list.forEach((c, i) => send(c, cb.right, V(n > 1 ? lerp(-R, R, i / (n - 1)) : 0, -0.1565, n < 3 ? 0 : low.includes(c) ? 0.026 : -0.022), sc, 0));
     if (off) send(off, cb.root, cb.home[off], 1, 0);
   }
   private remark(dt: number) {
     const a = this.aside; if (!a.line || (a.t -= dt) > 0) return;
-    const line = a.line; a.line = ''; if (this.free && ['scale', 'pointer', 'dial'].includes(this.view.spot.id)) this.say(line);
+    const line = a.line; a.line = ''; if (this.free && ['scale', 'pointer', 'dial', 'pan'].includes(this.view.spot.id)) this.say(line);
   }
   private poise() {
     const c = this.room.cabinet, p = this.lean.p, a = p * LEAN;
@@ -390,7 +410,7 @@ export class Game extends Place {
     this.s.scale = true; this.lean.still = 9; this.keep();
     await this.act(async () => {
       sfx.right(); await wait(1);
-      if (['scale', 'dial'].includes(this.view.spot.id)) await this.view.go('pointer');
+      if (['scale', 'dial', 'pan'].includes(this.view.spot.id)) await this.view.go('pointer');
       this.say('Level. Something in the foot of the scale has let go.');
       sfx.slide(0.7); this.ember.visible = true;
       const d = this.room.cabinet.drawer; await tween(0.8, (k) => { d.position.z = 0.13 * k; this.stir(); }, ease.out);

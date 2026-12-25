@@ -147,6 +147,7 @@ export function buildCabinet(m: Mats) {
     root.add(piece(m.brass, box(0.174, 0.084, 0.003, 0.001), { at: [x, SHELF - 0.055, 0.265], rot: [-0.12, 0, 0] }));
     const g = new THREE.Group();
     g.add(curioModel(m, c));
+    g.userData.mid = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
     g.position.set(x, SHELF, 0.15);
     curios[c] = g; home[c] = g.position.clone();
     root.add(g);

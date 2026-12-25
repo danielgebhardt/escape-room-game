@@ -53,6 +53,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'scale', at: [2.2, 1.47, -1.18], to: [2.2, 1.27, -2.54], fit: [1.24, 0.78], back: 'cabinet', yaw: 8, pitch: 10, blur: 0.4 },
   { id: 'pointer', at: [2.2, 1.34, -1.6], to: [2.2, 1.14, -2.54], fit: [0.58, 0.64], back: 'scale', yaw: 8, pitch: 10, blur: 0.3 },
   { id: 'dial', at: [2.2, 1.37, -1.9], to: [2.2, 1.34, -2.54], fit: [0.32, 0.24], back: 'scale', yaw: 6, pitch: 8, blur: 0.2 },
+  { id: 'pan', at: [2.4, 1.31, -1.9], to: [2.4, 1.125, -2.53], fit: [0.2, 0.25], back: 'scale', yaw: 6, pitch: 8, blur: 0.2 },
   // the inner door
   { id: 'door', at: [0.52, 1.5, -0.75], to: [0.45, 1.36, -2.8], fit: [2.1, 1.75], yaw: 26, pitch: 24 },
   { id: 'hall', at: [0.45, 1.5, -1.75], to: [0.45, 1.42, -8], fit: [2.6, 6.2], back: 'door', yaw: 16, pitch: 10, blur: 0.15 },
