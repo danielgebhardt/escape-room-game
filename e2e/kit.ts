@@ -83,8 +83,8 @@ export async function open(button: string) {
   const l = p.locator('#title button', { hasText: button }); if (TOUCH) await l.tap(); else await l.click();
   await p.waitForTimeout(500); await run(0.5); await settle();
 }
-/** the pairs of weathers seen are a set: their order means nothing */
-const flat = (x: any) => JSON.stringify(x?.pairs ? { ...x, pairs: [...x.pairs].sort() } : x);
+/** the pairs of weathers seen are a set: their order means nothing; and one clock in the nursery goes on by itself */
+const flat = (x: any) => JSON.stringify(x?.pairs ? { ...x, pairs: [...x.pairs].sort() } : x?.cloth !== undefined ? { ...x, clock: 0 } : x);
 /** closes the page and carries on from what was kept */
 export async function reload(what: string) { if (QUICK) return; const a = await state(); await open('Continue'); const c = await state(); for (const k of Object.keys(c).filter((q) => !['time', 'spot', 'free', 'v'].includes(q))) if (flat((a as any)[k]) !== flat((c as any)[k])) await fail(`${what}: ${k} was ${JSON.stringify((a as any)[k])}, is ${JSON.stringify((c as any)[k])}`); log(`carried on: ${what}`); }
 

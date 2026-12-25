@@ -101,8 +101,8 @@ export function repair(raw: unknown): State | null {
   if (s.fitted) s.knob = true;
   if (s.ticket !== 'given') s.knob = s.fitted = s.door = false;
   s.hall = repairHall(r.hall); s.kitchen = repairKitchen(r.kitchen); s.conservatory = repairConservatory(r.conservatory); s.model = repairModel(r.model); s.nursery = repairNursery(r.nursery); s.winding = repairWinding(r.winding);
-  if (s.hall.panes.includes('tide')) s.kitchen.pane = true;
-  if (s.hall.panes.includes('spring')) s.conservatory.pane = true;
+  if (s.hall.panes.includes('tide')) s.kitchen = repairKitchen({ ...s.kitchen, pane: true });
+  if (s.hall.panes.includes('spring')) s.conservatory = repairConservatory({ ...s.conservatory, pane: true });
   s.at = s.door && PLACES.includes(r.at as PlaceId) ? (r.at as PlaceId) : 'receiving';
   s.has = carried(s);
   return s;
