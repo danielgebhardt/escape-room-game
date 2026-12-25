@@ -4,12 +4,14 @@
  */
 import { repairModel } from '../src/story/model.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
+import { repairKitchen } from '../src/story/kitchen.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
 import { arg, back, click, finish, home, must, open, p, pic, reload, run, settle, state, store, tap, use } from './kit.ts';
 
 const DOOR = { v: 1, at: 'hall', time: 1800, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 /** the conservatory, when it has given what it has to give */
 const GROWN = repairConservatory({ seen: true, pane: true });
+const COOKED = repairKitchen({ seen: true, pane: true });
 const cord = async (...l: string[]) => { for (const w of l) { await tap(`cord${['rain', 'gale', 'snow', 'noon'].indexOf(w) >= 0 ? ['rain', 'gale', 'snow', 'noon'].indexOf(w) : (await state()).hall.panes.indexOf(w) + 4}`, 60); await run(0.5); await settle(60); } };
 const far = async () => { await home(); await tap('@floor'); await tap('@far'); };
 const cords = async () => { await home(); await tap('@cords'); };
@@ -25,7 +27,7 @@ const wing = async (id: string) => {
 const noWing = async () => { await p.waitForTimeout(300); if (await p.locator('.card', { hasText: 'Look around a little longer' }).count()) await click('Look around a little longer'); };
 
 if (arg('from') === 'wings' || arg('from') === 'gate') {
-  await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: { seen: true, pane: true }, conservatory: GROWN });
+  await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: COOKED, conservatory: GROWN });
   await open('Continue');
 } else {
   await store(DOOR); await open('Continue'); await run(8); await settle(); await must('in the hall', (s) => s.at === 'hall' && s.hall.seen);
@@ -44,7 +46,7 @@ if (arg('from') === 'wings' || arg('from') === 'gate') {
   await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('a key of ice', (s) => s.has.includes('icekey'));
   await reload('with a key of ice'); await cords(); await cord('noon'); await must('noon melts it', (s) => s.hall.ice === 1); await cord('noon', 'rain');
   await home(); await tap('@wrain'); await use('mold', 'win0'); await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('another key of ice', (s) => s.hall.ice === 3);
-  await home(); await tap('@kitchen'); await tap('kdoor'); await use('icekey', 'klock', 40); await must('the kitchen is open', (s) => s.hall.ice === 4); await noWing(); await pic('kitchen');
+  await home(); await tap('@kitchen'); await tap('kdoor'); await use('icekey', 'klock', 40); await must('the kitchen is open', (s) => s.hall.ice === 4); await wing('kitchen'); await pic('kitchen');
   await home(); await tap('@bracket'); await tap('ring'); await must('the ember again', (s) => s.has.includes('ember'));
   // the end of the rainbow
   await home(); await tap('@pot'); await tap('pot'); await must('nothing in the pot', (s) => s.hall.pull === 0);
@@ -60,7 +62,7 @@ if (arg('from') === 'wings' || arg('from') === 'gate') {
   await back(); await tap('@garden'); await tap('gdoor'); await use('greenkey', 'glock', 40); await must('the conservatory is open', (s) => s.hall.green === 3); await wing('conservatory');
   if (arg('to') === 'wings') await finish('the first half of the hall is solved');
   // what the wings would have given
-  await p.evaluate((grown) => { const g = (window as any).__nov.game; g.s.kitchen.pane = true; Object.assign(g.s.conservatory, grown); g.keep(); }, GROWN);
+  await p.evaluate(([cooked, grown]) => { const g = (window as any).__nov.game; Object.assign(g.s.kitchen, cooked); Object.assign(g.s.conservatory, grown); g.keep(); }, [COOKED, GROWN] as const);
 }
 if (arg('from') !== 'gate') {
   await far(); await pic('far'); await tap('@east'); await use('tidepane', 'win5', 40); await must('the sea is back', (s) => s.hall.panes.join() === ',tide');

@@ -1,7 +1,7 @@
 # Nothing of Value (escape-room-game): notes for Claude
 
 An original first-person puzzle adventure (Three.js, TypeScript, Vite), played in the browser and installable on a phone.
-The Receiving Room, the Hall of Other Weather (the hub), the Conservatory, the Model Room and the Winding Room are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
+The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conservatory, the Model Room and the Winding Room are finished; the rest of the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
 
 ## Rules
 - The owner plays it without knowing the plot or the solutions: keep both out of replies, PR text, commit messages and pictures.
@@ -13,7 +13,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the Conservatory, the M
 
 ## Commands
 - `npm test` (puzzle rules, hints, saves), `npm run check` (types), `npm run build`, `npx vite --port 5199 --strictPort` (dev server).
-- `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the door of the hall. `e2e/hall.ts` plays the hall (`--from=wings` / `--to=wings` for half). Both stand on `e2e/kit.ts` (taps, drags, clock, reloads); a new room gets a file like `hall.ts`, starting from a stored game. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
+- `npm run e2e`: `e2e/play.ts` plays the room in a real browser from the title to the door of the hall. `e2e/hall.ts` plays the hall (`--from=wings` / `--to=wings` for half). `e2e/kitchen.ts` plays the kitchen (`--from=soup` / `--to=soup`). All stand on `e2e/kit.ts` (taps, drags, clock, reloads); a new room gets a file like `hall.ts`, starting from a stored game. `--size=390x844 --touch`, `--shots=<dir>`, `--from=reception` / `--to=reception` for half of it, `--quick` without reloading.
 - `npx tsx e2e/conservatory.ts` plays the conservatory (`--from=lock` / `--to=lock` for half), with the same options.
 - `npx tsx e2e/model.ts` plays the Model Room (`--from=audience|inch` / `--to=audience|inch` for a third), with the same options.
 - `npx tsx e2e/winding.ts` plays the last room (`--from=page` / `--to=page`). `npx tsx e2e/house.ts --quick` plays the whole house in one game: each part starts from the save the one before it left (`--start=<part>` goes on from there; about ten minutes in all).
