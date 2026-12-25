@@ -28,6 +28,10 @@ await home();
 await tap('cabinet'); await tap('cablock'); await use('smallkey', 'cablock');
 await must('the cabinet is open', (s) => s.cabinet && s.spot === 'scale');
 await tap('curio-stone'); await run(2); await tap('curio-stone');
+// a thing that changes nothing you can see: the scale says why
+await run(5); await tap('curio-wishbone'); await run(5); await must('the pointer is at its peg, and says so', () => true);
+if (!/against its peg/.test((await p.locator('#caption').textContent()) ?? '')) await fail('nothing was said about the peg');
+await tap('scaledial'); await must('close to the dial', (s) => s.spot === 'dial'); await pic('dial'); await tap('scaledial'); await back(); await tap('curio-wishbone');
 await pic('scale');
 for (const c of ['breath', 'word', 'wishbone', 'apology']) await tap(`curio-${c}`);
 await run(8); await settle();

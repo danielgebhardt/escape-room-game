@@ -5,7 +5,7 @@ import { TIME } from '../gfx/fx.ts';
 import { ball, box, cyl, frame, Kit, lathe, limbs, piece, rnd, slab, torus, tube, type V3 } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
 import { carve, egg, limb, melt, rough, sculpt, sph } from '../gfx/sculpt.ts';
-import { CURIOS, type Curio } from '../puzzles/scale.ts';
+import { CURIOS, STOP, type Curio } from '../puzzles/scale.ts';
 import { CABINET } from './plan.ts';
 
 export const BENCH = 0.9;
@@ -164,12 +164,17 @@ export function buildCabinet(m: Mats) {
   const AY = 0.38, AR = 0.125;
   const arc = canvasTexture(1024, 512, (g, W, H) => {
     g.clearRect(0, 0, W, H); g.translate(W / 2, H * 0.98);
-    g.fillStyle = '#e8d9b0'; g.beginPath(); g.arc(0, 0, 480, Math.PI * 1.1, Math.PI * 1.9); g.arc(0, 0, 350, Math.PI * 1.9, Math.PI * 1.1, true); g.closePath(); g.fill(); g.strokeStyle = '#2a1a0c'; g.lineWidth = 6; g.stroke();
-    for (let i = -6; i <= 6; i++) { const a = -Math.PI / 2 + i * 0.0925 * 2; g.save(); g.rotate(a + Math.PI / 2); g.fillStyle = i ? '#2a1a0c' : '#9a1f18'; const big = i % 2 === 0; g.fillRect(big ? -4 : -2.5, -474, big ? 8 : 5, big ? 48 : 34); g.font = `700 46px "IM Fell English", serif`; g.textAlign = 'center'; if (big) g.fillText(String(Math.abs(i)), 0, -372); g.restore(); }
+    g.fillStyle = '#e8d9b0'; g.beginPath(); g.arc(0, 0, 480, Math.PI * 1.1, Math.PI * 1.9); g.arc(0, 0, 350, Math.PI * 1.9, Math.PI * 1.1, true); g.closePath(); g.fill();
+    // past the last mark
+    for (const e of [-1, 1]) { const a = -Math.PI / 2 + e * NEEDLE * 6.3, z = -Math.PI / 2 + e * Math.PI * 0.4; g.fillStyle = '#3a2414'; g.beginPath(); g.arc(0, 0, 480, Math.min(a, z), Math.max(a, z)); g.arc(0, 0, 350, Math.max(a, z), Math.min(a, z), true); g.closePath(); g.fill(); }
+    g.beginPath(); g.arc(0, 0, 480, Math.PI * 1.1, Math.PI * 1.9); g.arc(0, 0, 350, Math.PI * 1.9, Math.PI * 1.1, true); g.closePath(); g.strokeStyle = '#2a1a0c'; g.lineWidth = 6; g.stroke();
+    for (let i = -6; i <= 6; i++) { const a = -Math.PI / 2 + i * 0.0925 * 2; g.save(); g.rotate(a + Math.PI / 2); g.fillStyle = i ? '#2a1a0c' : '#9a1f18'; const big = i % 2 === 0; g.fillRect(big ? -4 : -2.5, -474, big ? 8 : 5, big ? 48 : 34); g.font = `700 74px "IM Fell English", serif`; g.textAlign = 'center'; if (big) g.fillText(String(Math.abs(i)), 0, -366); g.restore(); }
   });
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.135), new THREE.MeshStandardMaterial({ map: arc, transparent: true, alphaTest: 0.5, roughness: 0.5, side: THREE.DoubleSide }));
   plate.position.set(0, AY + 0.0655, -0.012); sc.add(plate);
   s.add(m.brass, torus(AR + 0.0025, 0.0035, 50, 6, Math.PI * 0.8), { at: [0, AY, -0.012], rot: [0, 0, Math.PI * 0.1] });
+  // the pegs that stop it
+  for (const e of [-1, 1]) { const a = e * (NEEDLE * STOP + 0.045); s.add(m.brass, cyl(0.0034, 0.022, 12), { at: [Math.sin(a) * 0.103, AY + Math.cos(a) * 0.103, -0.003], rot: [Math.PI / 2, 0, 0] }); }
   sc.add(s.build());
   const beam = new THREE.Group();
   beam.position.set(0, AY - 0.005, 0.012);

@@ -8,7 +8,7 @@ import { answer, BELLS, rightSong, SONG } from '../puzzles/bird.ts';
 import { EGG_GEAR, fits, GEARS, PEGS, radius, run, springPeg, whole } from '../puzzles/gears.ts';
 import { isMoth, TILT_MAX } from '../puzzles/moth.ts';
 import { allPainted, asPainted, THINGS as PAINTED_THINGS, type Table, type Thing } from '../puzzles/painting.ts';
-import { balanced, CURIOS, pointer, type Curio } from '../puzzles/scale.ts';
+import { balanced, CURIOS, pegged, pointer, STOP, type Curio } from '../puzzles/scale.ts';
 import { buildEgg, HOP } from '../room/bird.ts';
 import { LID_OPEN, type Room } from '../room/build.ts';
 import { buildEmber, CARDS, LEAN, NEEDLE } from '../room/cabinet.ts';
@@ -48,6 +48,8 @@ export class Game extends Place {
   private sheet!: THREE.Mesh | THREE.Group;
   private given!: THREE.Group;
   private lean = { p: 0, v: 0, still: 0 };
+  /** what there is to say about the pointer, and in how many seconds */
+  private aside = { t: 0, line: '' };
   private clear: Record<Thing, number> = { clock: 0, globe: 0, bust: 0, candles: 0 };
   private gone = 0;
   private strikes: number[] = [];
@@ -114,7 +116,7 @@ export class Game extends Place {
   }
   protected live(dt: number): boolean {
     this.room.carryTo(this.e.camera);
-    this.storm(dt); this.lights(dt); this.weigh(dt); this.turnWorks(dt); this.sway();
+    this.storm(dt); this.lights(dt); this.weigh(dt); this.remark(dt); this.turnWorks(dt); this.sway();
     if (this.castNow) { this.room.shadows(); this.castNow = false; }
     if (this.envDue > 0 && !this.view.moving && (this.envDue -= dt) <= 0) this.room.reflect([this.hand.at], 1);
     return this.works || this.lean.still < 0.3 || this.glowing;
@@ -267,6 +269,7 @@ export class Game extends Place {
     for (const k of CURIOS) t.add(`curio-${k}`, cb.curios[k], [0.13, 0.13, 0.12], [0, 0.045, 0], { at: ['scale', 'pointer'], tap: (i) => { if (i) return this.wrong(i); this.weighOne(k); } });
     t.add('scaledrawer', cb.drawer, [0.24, 0.075, 0.1], [0, 0.04, 0.09], { at: ['scale', 'pointer'], on: () => !this.s.scale, tap: (i) => { if (i) return this.wrong(i); this.say('A small drawer in the foot of the scale. It will not open. The scale has not made up its mind yet.'); } });
     t.add('ember', this.ember, [0.09, 0.11, 0.09], [0, 0.04, 0.01], { at: ['scale', 'pointer'], on: () => this.ember.visible, tap: () => void this.takeEmber() });
+    t.add('scaledial', cb.scale, [0.27, 0.15, 0.05], [0, 0.445, 0.0], { at: ['scale', 'pointer', 'dial'], first: true, tap: (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'dial') return void this.walk('dial', 'scale'); const d = pointer(this.s.pan); this.say(pegged(this.s.pan) ? 'It is past the last mark, resting against its peg.' : `The pointer is ${d ? `on ${Math.abs(d)}, to the ${d < 0 ? 'left' : 'right'}` : 'exactly in the middle'}.`); } });
     t.add('scales', cb.scale, [0.62, 0.5, 0.2], [0, 0.3, -0.06], { at: ['scale', 'pointer'], tap: (i) => { if (i) return this.wrong(i); if (this.view.spot.id === 'scale') return void this.walk('pointer'); if (this.s.pan.length) this.say('The iron weight is still sealed, and the pointer is still honest.'); else this.look('scale'); } });
     idle('topshelf', [1.24, 0.24, 0.22], [0, 1.97, 0.145], ['scale'], 'The things on the top shelf have no labels. Even she could not think of anything to say about them.', cb.root);
     idle('cupboard', [1.3, 0.72, 0.1], [0, 0.45, 0.5], ['scale'], 'The cupboard underneath is full of spare labels, all of them blank.', cb.root);
@@ -340,12 +343,16 @@ export class Game extends Place {
   private weighOne(c: Curio) {
     const s = this.s;
     if (s.scale) { this.say('The scale has made up its mind. I will leave it alone.'); return; }
-    const on = s.pan.includes(c);
+    const on = s.pan.includes(c), was = pegged(s.pan);
     s.pan = on ? s.pan.filter((x) => x !== c) : [...s.pan, c];
     this.lean.still = 0; sfx.pan(); if (!on) sfx.soft();
     this.stack(0.42, on ? c : null); this.keep();
-    if (c === 'breath' && !on && this.once('breath')) this.say('The bottle is pulling the pan up, not down.');
-    else if (!on && this.once(`card:${c}`)) { const [a, b] = CARDS[c]; this.say(`${a[0]}${a.slice(1).toLowerCase()}. "${b[0].toUpperCase()}${b.slice(1)}${/[.]$/.test(b) ? '' : '.'}"`); }
+    const pulls = c === 'breath' && !on && this.once('breath'), card = !pulls && !on && this.once(`card:${c}`), peg = pegged(s.pan);
+    // against a peg the pointer can't show what was added or taken away: say so, or it looks as if that thing weighed nothing
+    const line = !peg || !s.pan.length ? '' : peg === was ? 'The pointer is still against its peg. If that made a difference, it is past the last mark, where I cannot read it.' : this.once('pegged') ? 'The pointer has gone past the last mark and is resting against a peg. The real difference could be anything beyond that.' : '';
+    this.aside = { t: pulls || card ? 3.4 : 1.1, line };
+    if (pulls) this.say('The bottle is pulling the pan up, not down.');
+    else if (card) { const [a, b] = CARDS[c]; this.say(`${a[0]}${a.slice(1).toLowerCase()}. "${b[0].toUpperCase()}${b.slice(1)}${/[.]$/.test(b) ? '' : '.'}"`); }
     else this.say('');
   }
   /** Sets the things on the pan side by side, and puts the one taken off back on its shelf. */
@@ -362,6 +369,10 @@ export class Game extends Place {
     list.forEach((c, i) => { const a = (i / n) * TURN + (n === 2 ? 0 : 0.6); send(c, cb.right, V(Math.cos(a) * R, -0.1565, Math.sin(a) * R), sc, 0); });
     if (off) send(off, cb.root, cb.home[off], 1, 0);
   }
+  private remark(dt: number) {
+    const a = this.aside; if (!a.line || (a.t -= dt) > 0) return;
+    const line = a.line; a.line = ''; if (this.free && ['scale', 'pointer', 'dial'].includes(this.view.spot.id)) this.say(line);
+  }
   private poise() {
     const c = this.room.cabinet, p = this.lean.p, a = p * LEAN;
     c.needle.rotation.z = -p * NEEDLE; c.beam.rotation.z = -a;
@@ -370,7 +381,7 @@ export class Game extends Place {
   private weigh(dt: number) {
     const l = this.lean, to = pointer(this.s.pan);
     if (l.still > 3) return;
-    for (let i = 0; i < 4; i++) { const h = Math.min(dt, 0.05) / 4; l.v += ((to - l.p) * 26 - l.v * 3.1) * h; l.p += l.v * h; if (Math.abs(l.p) > 6.05) { l.p = Math.sign(l.p) * 6.05; l.v *= -0.25; } }
+    for (let i = 0; i < 4; i++) { const h = Math.min(dt, 0.05) / 4; l.v += ((to - l.p) * 26 - l.v * 3.1) * h; l.p += l.v * h; if (Math.abs(l.p) > STOP) { l.p = Math.sign(l.p) * STOP; l.v *= -0.25; } }
     this.poise();
     if (Math.abs(l.v) < 0.12 && Math.abs(l.p - to) < 0.04) { l.still += dt; if (l.still < 0.3) this.stir(); } else { l.still = 0; this.stir(); }
     if (l.still > 0.5 && !this.s.scale && balanced(this.s.pan) && this.free) void this.level();
@@ -379,7 +390,7 @@ export class Game extends Place {
     this.s.scale = true; this.lean.still = 9; this.keep();
     await this.act(async () => {
       sfx.right(); await wait(1);
-      if (this.view.spot.id === 'scale') await this.view.go('pointer');
+      if (['scale', 'dial'].includes(this.view.spot.id)) await this.view.go('pointer');
       this.say('Level. Something in the foot of the scale has let go.');
       sfx.slide(0.7); this.ember.visible = true;
       const d = this.room.cabinet.drawer; await tween(0.8, (k) => { d.position.z = 0.13 * k; this.stir(); }, ease.out);

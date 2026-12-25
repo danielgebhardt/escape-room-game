@@ -21,6 +21,14 @@ describe('scale', () => {
   });
 });
 
+describe('the end of the scale', () => {
+  const sets = Array.from({ length: 64 }, (_, m) => scale.CURIOS.filter((_, i) => (m >> i) & 1));
+  it('never looks like the last mark when the difference is more than that', () => {
+    for (const s of sets) { const d = scale.load(s) - scale.SEALED, p = scale.pointer(s); if (Math.abs(d) <= scale.SPAN) expect(p).toBe(d); else { expect(Math.abs(p)).toBe(scale.STOP); expect(Math.sign(p)).toBe(Math.sign(d)); } }
+  });
+  it('does not care in what order things are put on', () => { for (const s of sets) expect(scale.pointer([...s].reverse())).toBe(scale.pointer(s)); });
+});
+
 describe('bird', () => {
   it('sings the song for the worked-out bells, and not for the song itself', () => {
     expect(bird.rightSong(bird.solution())).toBe(true);
