@@ -16,6 +16,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'page', at: [px + 0.72, 1.24, DESK[2]], to: [px, 1.155, DESK[2]], fit: [0.47, 0.76], back: 'desk', yaw: 6, pitch: 14, blur: 0.2 },
   { id: 'spoon', at: [DESK[0] + 0.66, 1.2, DESK[2] - 0.42], to: onDesk([0.52, TOP + 0.08, 0.14]), fit: [0.36, 0.28], back: 'desk', yaw: 10, pitch: 12, blur: 0.4 },
   { id: 'signer', at: [sx - 1.45, 1.42, SIGNER[2]], to: [sx, 1.36, SIGNER[2]], fit: [1.02, 1.24], yaw: 14, pitch: 18, blur: 0.15 },
+  { id: 'plate', at: [sx - 0.95, 1.6, SIGNER[2]], to: [sx, 1.655, SIGNER[2]], fit: [0.35, 0.56], back: 'signer', yaw: 8, pitch: 10, blur: 0.15 },
   { id: 'tube', at: [TUBE[0] + 1.0, 1.4, TUBE[2] - 0.12], to: [TUBE[0] + 0.14, TUBE[1] + 0.02, TUBE[2]], fit: [0.56, 0.62], yaw: 16, pitch: 30 },
   { id: 'ledger', at: [LECTERN[0] - 0.62, 1.56, LECTERN[2] + 0.2], to: [LECTERN[0], 1.05, LECTERN[2]], fit: [0.66, 0.5], yaw: 12, pitch: 14, blur: 0.2 },
   { id: 'clocks', at: [CLOCKS[0] - 0.1, 1.62, L - 1.7], to: [CLOCKS[0], CLOCKS[1] + 0.04, L - 0.15], fit: [1.66, 0.6], yaw: 18, pitch: 16 },

@@ -10,7 +10,7 @@ export const STRIPS = [
   'as being of no value',
   'to the firm are to be put outside, and',
   'shall remain',
-  'there for the dustman. No one is to argue',
+  'there for the junkman. No one is to argue',
   'with the house.',
   'The house has been told.',
 ] as const;

@@ -50,7 +50,7 @@ class Hall extends Place {
     r.hang(h.panes); h.panes.forEach((p, i) => setTag(r.win.ropes[4 + i].tag, p));
     for (const w of WEATHERS) r.now[w] = h.open.includes(w) ? 1 : 0;
     r.show();
-    r.win.ropes[1].pull.visible = h.pull === 2; r.win.ropes[1].bare.visible = h.pull !== 2; r.win.ropes.forEach((q, i) => { if (i !== 1) q.bare.visible = false; });
+    r.win.ropes[1].pull.visible = h.pull === 2; r.win.ropes[1].bare.visible = h.pull !== 2; r.win.ropes.forEach((q, i) => { if (i !== 1) q.bare.visible = false; q.g.position.y = this.hang(i); });
     f.case.mold.visible = h.ice === 0; f.bracket.ember.visible = h.bracket;
     for (const g of [this.molds.empty, this.molds.water, this.frost]) g.visible = false;
     f.doors.icekey.visible = false; f.doors.rime.visible = h.ice < 4; f.doors.kleaf.rotation.y = h.ice === 4 ? 1.25 : 0;
@@ -89,7 +89,7 @@ class Hall extends Place {
     if (Math.abs(this.drawn.y - this.air.y) + Math.abs(this.drawn.z - this.air.z) > 0.004) { this.string(); this.castNow = true; }
     f.bracket.glow.material.uniforms.power.value = 0.35 + 0.05 * Math.sin(t * 6.1) * Math.sin(t * 2.7);
     r.lamps.forEach((l, i) => (l.intensity = [6.5, 6.5, 9, 7][i] * (0.97 + 0.03 * Math.sin(t * 6.3 + i * 2)) * (1 - 0.35 * r.now.noon)));
-    r.win.ropes.forEach((q, i) => { q.g.rotation.z = Math.sin(t * 0.8 + i) * (0.003 + 0.02 * w); q.g.position.y = q.g.position.y; });
+    r.win.ropes.forEach((q, i) => { q.g.rotation.z = Math.sin(t * 0.8 + i) * (0.003 + 0.02 * w); });
     f.glass.needle.rotation.z = lerp(f.glass.needle.rotation.z, this.needle(), 1 - Math.exp(-dt * 3));
     if (this.castNow && r.sun.intensity > 0) { r.sun.shadow.needsUpdate = true; this.castNow = false; }
     if (this.envDue > 0 && !this.view.moving && !this.busy && (this.envDue -= dt) <= 0) r.reflect([this.hand.at, g], 1);
@@ -116,6 +116,8 @@ class Hall extends Place {
   }
   /** the leaves behind the glass draw back once the door is open */
   private leaves(k: number) { const l = this.room.f.doors.leafy; l.position.z = lerp(-0.13, -1.1, k); l.scale.setScalar(lerp(1, 1.7, k)); }
+  /** the cord of an open window hangs lower than the others */
+  private hang(i: number) { const w = WINDOWS[i].w ?? this.s.hall.panes[i - 4]; return w && this.s.hall.open.includes(w) ? -0.075 : 0; }
   private sounds() {
     const o = this.out ? [] : this.s.hall.open, on = (w: Weather) => (o.includes(w) ? 1 : 0);
     loop('rain', this.out ? 0 : 0.003 + on('rain') * 0.05); loop('patter', this.out ? 0 : 0.008 + on('rain') * 0.1); loop('wind', this.out ? 0.16 : 0.05 + on('snow') * 0.09 + on('gale') * 0.08);
@@ -140,7 +142,7 @@ class Hall extends Place {
     });
   }
   private async change(i: number, w: Weather) {
-    const s = this.s, h = s.hall, r = this.room, f = r.f, was = [...h.open], rope = r.win.ropes[i].g;
+    const s = this.s, h = s.hall, r = this.room, f = r.f, was = [...h.open], ropes = r.win.ropes, hung = ropes.map((_, k) => this.hang(k));
     this.say(''); this.teach(null);
     // first everything that follows from it, so that it is kept even if the game is closed now
     h.open = pull(was, w);
@@ -150,11 +152,11 @@ class Hall extends Place {
     const caught = h.green === 0 && hooks(h.balloon); if (caught) h.green = 1;
     this.look('h-cords', true); this.keep();
 
-    sfx.notch(); void tween(0.22, (k) => { rope.position.y = -0.09 * k; }).then(() => tween(0.5, (k) => { rope.position.y = -0.09 * (1 - k); }, ease.back));
+    sfx.notch(); void tween(0.22, (k) => { ropes[i].g.position.y = hung[i] - 0.09 * k; }).then(() => tween(0.5, (k) => { ropes[i].g.position.y = lerp(hung[i] - 0.09, this.hang(i), k); }, ease.back));
     await wait(0.2); sfx.slide(1); this.sounds();
-    const a = { ...r.now }, third = was.length === 2 && h.open.length === 2 && this.once('h-third');
+    const a = { ...r.now }, third = was.length === 2 && h.open.length === 2 && !s.said.includes('h-third');
     if (!this.bow()) f.pot.pull.visible = false;
-    await tween(1.25, (k) => { for (const q of WEATHERS) r.now[q] = lerp(a[q], h.open.includes(q) ? 1 : 0, k); r.show(); this.castNow = true; }); this.envDue = 0.3;
+    await tween(1.25, (k) => { for (const q of WEATHERS) r.now[q] = lerp(a[q], h.open.includes(q) ? 1 : 0, k); ropes.forEach((q, n) => { if (n !== i) q.g.position.y = lerp(hung[n], this.hang(n), k); }); r.show(); this.castNow = true; }); this.envDue = 0.3;
     if (this.bow() && h.pull === 0) f.pot.pull.visible = true;
     if (met) { sfx.shimmer(); const l = f.glass.lamps[PAIRS.indexOf(pair)].material; void tween(1, (k) => { l.emissiveIntensity = 2.6 * k; }); }
 
@@ -165,7 +167,9 @@ class Hall extends Place {
     if (met) {
       this.say(MET[pair]);
       if (pair === 'rain+noon' || pair === 'snow+tide') { await wait(0.5); const back = await this.view.glance(pair === 'rain+noon' ? V([POT[0] - 0.25, 0.75, POT[2]]) : V([WINDOWS[r.where('tide')].side * 1.5, 1.5, WINDOWS[r.where('tide')].z]), pair === 'rain+noon' ? 46 : 18, 1); await wait(2); await back(); }
-    } else if (third) this.say('That would have made three. The window that was open longest has shut itself.');
+      else if (third) await wait(4);
+    }
+    if (third && this.once('h-third')) { this.keep(); this.say('That would have made three. The window that was open longest has shut itself.'); }
   }
   /** The balloon goes up or down first, then along. */
   private async sail(a: Balloon, b: Balloon, caught: boolean) {
@@ -180,7 +184,7 @@ class Hall extends Place {
     if (back) { await wait(0.5); await back(); }
     if (caught || this.s.hall.green !== 0) return;
     const id = `h-sail${b.at}${b.up ? 'u' : 'd'}`; if (!this.once(id)) return; this.keep();
-    const line: Record<string, string> = { 'h-sail0u': 'The balloon has gone up to the ceiling. It seems to like the heat.', 'h-sail1u': 'The wind has taken it as far as the arch. It is up against the wood and cannot get through.', 'h-sail1d': 'The balloon has come down again, just in front of the arch.', 'h-sail2d': 'It has blown under the arch and along the hall, and now the gate has stopped it.', 'h-sail2u': 'The balloon is up at the ceiling again, on the near side of the gate.', 'h-sail3u': 'It has gone over the gate. It is above the landing now, right over that key.', 'h-sail0d': 'Without the heat, the balloon has come down into its cradle.' };
+    const line: Record<string, string> = { 'h-sail0u': 'The balloon has gone up to the ceiling. It seems to like the heat.', 'h-sail1u': 'The wind has taken it as far as the arch. It is up against the wood and cannot get through.', 'h-sail1d': 'The balloon has come down again, just in front of the arch.', 'h-sail2d': 'It has blown under the arch and along the hall, and now the gate has stopped it.', 'h-sail2u': 'The balloon is up at the ceiling again, on the near side of the gate.', 'h-sail3u': 'It has gone over the gate. It is above the landing now, right over a green key on a stand.', 'h-sail0d': 'Without the heat, the balloon has come down into its cradle.' };
     if (line[id]) { await wait(0.2); this.say(line[id]); }
   }
   /** The little door grows, or dries: you go and see. */
@@ -266,14 +270,14 @@ class Hall extends Place {
   private async kitchen(i: Item | null) {
     const h = this.s.hall, d = this.room.f.doors;
     if (h.ice === 4) { this.ui.select(null); return this.enter('kitchen'); }
-    if (i === 'mold' || i === 'moldwater') { this.ui.select(null); sfx.soft(); return this.say(i === 'mold' ? 'The hollow of a key does not open anything. It wants filling.' : 'It runs straight out of the keyhole again. The shape is right, but it will not hold.'); }
+    if (i === 'mold' || i === 'moldwater') { this.ui.select(null); sfx.soft(); return this.say(i === 'mold' ? 'The mold is only the hollow of a key, and there is nothing in it yet.' : 'It runs straight out of the keyhole again. The shape is right, but it will not hold.'); }
     if (i !== 'icekey') { if (i) return this.wrong(i); if (!this.look('h-kitchen')) this.say('It is locked, and there is frost around the keyhole.'); return; }
     this.ui.select(null);
     await this.act(async () => {
       if (this.view.spot.id !== 'klock') await this.view.go('klock');
       h.ice = 4; this.keep(); const k = d.icekey; k.visible = true; const z = k.position.z;
       await tween(0.7, (q) => { k.position.z = z + 0.09 * (1 - q); }); sfx.key(); await wait(0.25);
-      await tween(0.6, (q) => { k.rotation.y = q * 1.4; }); this.say('It turns. The lock has gone, the frost has gone, and in a moment the key will have gone as well.'); sfx.bolt();
+      await tween(0.6, (q) => { k.rotation.y = q * 1.4; }); this.say('It turns. The lock is open, the frost is melting, and the key is going with it.'); sfx.bolt();
       await tween(1.2, (q) => { k.scale.setScalar(1 - q); d.rime.scale.setScalar(1 - q); }); k.visible = d.rime.visible = false; k.scale.setScalar(1);
       await this.view.go('kitchen', { time: 0.9 }); sfx.creak(); sfx.right(); await tween(1.8, (q) => { d.kleaf.rotation.y = 1.25 * q; }); await wait(1.4);
     });
@@ -297,7 +301,7 @@ class Hall extends Place {
     if (h.model === 2) { this.ui.select(null); return this.enter('model'); }
     if (i !== 'modelkey') {
       if (i) return this.wrong(i); if (this.look('h-little')) return;
-      this.say(h.size === GROWN ? (h.wet ? 'It is locked, and it is swollen tight in its frame. Wet wood does that.' : 'It is locked. It looks very pleased with its size.') : h.size ? 'It is still not big enough for me, but it is trying.' : 'I could post a letter through it, if I folded the letter twice.'); return;
+      this.say(h.size === GROWN ? (h.wet ? 'It is locked, and it is swollen tight in its frame. Wet wood does that.' : 'It is locked. It looks very pleased with its size.') : h.size ? 'It is still not big enough for me, but it is trying.' : 'I could push a letter through it, if I folded the letter twice.'); return;
     }
     this.ui.select(null); sfx.soft();
     if (h.size < GROWN) return this.say(h.size ? 'The keyhole is still too small for the key.' : 'The key is longer than the door is high.');
@@ -327,7 +331,7 @@ class Hall extends Place {
   private window(i: number, item: Item | null) {
     const h = this.s.hall, w = WINDOWS[i].w ?? h.panes[i - 4], open = !!w && h.open.includes(w);
     const pane = item ? PANES[item] : undefined;
-    if (pane) { if (i < 4 || w) { this.ui.select(null); sfx.soft(); return this.say('This window already has a weather.'); } return void this.glaze(i, pane); }
+    if (pane) { if (i < 4 || w) { this.ui.select(null); sfx.soft(); return this.say('This window already has weather of its own.'); } return void this.glaze(i, pane); }
     if (item === 'mold' || item === 'moldwater') {
       if (item === 'mold' && w === 'rain') return void this.fill();
       if (item === 'moldwater' && w === 'snow') return void this.freeze();
@@ -374,7 +378,11 @@ class Hall extends Place {
     WINDOWS.forEach((w, i) => a(`@${windowSpot(i)}`, [0.16, 2.3, 1.55], [w.side * 1.46, 1.8, w.z], windowSpot(i), LOT[i], i < 2 ? ['hub', 'mid'] : i < 4 ? ['hub', 'mid', 'far'] : ['mid', 'far']));
     a('@kitchen', [0.18, 2.0, 1.1], [-1.46, 0.95, DOORS.kitchen.z], 'kitchen', 'h-kitchen', ['hub', 'mid', 'far']); a('@garden', [0.18, 2.5, 1.2], [1.46, 1.2, DOORS.conservatory.z], 'conservatory', 'h-green', ['hub', 'mid', 'far']);
     a('@reel', [0.36, 1.05, 0.36], [REEL[0], 0.5, REEL[2]], 'reel', 'h-balloon', ['hub', 'mid', 'far']); this.touch.add('@balloon', this.room.f.balloon.g, [0.44, 0.8, 0.44], [0, -0.12, 0], { at: ['hub', 'mid', 'far'], tap: () => { void this.walk('reel', 'h-balloon'); } });
-    a('@pot', [0.5, 0.42, 0.42], [POT[0], 0.16, POT[2]], 'pot', 'h-pot', ['hub', 'mid'], true); a('@sampler', [0.1, 0.4, 0.34], SAMPLER, 'sampler', 'h-sampler', ['hub', 'mid'], true);
+    // from the middle of the hall the balloon hangs in front of these two, and then it is the balloon that is tapped
+    for (const [n, from] of [['', 'hub'], ['2', 'mid']]) {
+      this.area(`@pot${n}`, [0.5, 0.42, 0.42], [POT[0], 0.16, POT[2]], () => { void this.walk('pot', this.s.hall.pull === 0 && this.bow() ? undefined : 'h-pot'); }, undefined, undefined, [from]).first = !n;
+      a(`@sampler${n}`, [0.1, 0.4, 0.34], SAMPLER, 'sampler', 'h-sampler', [from], !n);
+    }
     a('@arch', [3, 1.2, 0.36], [0, 2.95, ARCH.z], 'arch', 'h-arch', ['hub', 'mid', 'far']);
     a('@gate', [3, 2.3, 0.1], [0, 1.15, GATE.z], 'gate', 'h-gate', ['mid', 'far']);
     // through the arch, from the entrance, you see the far end: go there
@@ -393,16 +401,18 @@ class Hall extends Place {
     const add = (id: string, size: V3, at: V3, spots: string[], tap: (i: Item | null) => void, o: { on?: () => boolean; first?: boolean; parent?: THREE.Object3D } = {}) => t.add(id, o.parent ?? T, size, at, { at: spots, tap, on: o.on, first: o.first });
     const see = (id: string, size: V3, at: V3, spots: string[], lot: string) => add(id, size, at, spots, (i) => { if (i) this.wrong(i); else this.look(lot); });
     r.win.ropes.forEach((q, i) => add(`cord${i}`, [0.165, 0.36, 0.1], [0, 1.34, 0], ['cords'], (it) => this.cord(i, it), { parent: q.g }));
-    add('rule', [0.62, 0.24, 0.05], [0, 2.42, CORDS[2] + 0.09], ['cords'], () => this.say('"Two windows at a time. The house catches cold."'));
+    add('rule', [0.62, 0.24, 0.05], [0, 2.42, CORDS[2] + 0.09], ['hub', 'cords'], () => this.say('"Two windows at a time. The house catches cold."'));
     // by the entrance
     add('mold', [0.13, 0.19, 0.1], [0, 0, 0.01], ['case'], (i) => { if (i) this.wrong(i); else this.takeMold(); }, { parent: f.case.mold, on: () => this.s.hall.ice === 0 });
-    see('casein', [0.1, 0.5, 0.72], CASE, ['case'], 'h-case');
+    add('casein', [0.1, 0.5, 0.72], CASE, ['case'], (i) => { if (i) this.wrong(i); else if (this.s.hall.ice) this.say('Five hooks and five labels, and now there is nothing on any of the hooks.'); else this.look('h-case'); });
     ([['Kitchen: lost, see mold.', -2], ['Conservatory: sent up by air.', -1], ['Model Room: too small to hang.', 0], ['Nursery: not yet.', 1], ['Winding Room: she has it.', 2]] as [string, number][]).forEach(([l, x]) => add(`label${x + 2}`, [0.1, 0.11, 0.118], [1.46, CASE[1] - 0.145, CASE[2] + x * 0.122], ['case'], () => this.say(`The label says "${l}"`)));
     add('ring', [0.34, 0.34, 0.3], [-1.33, BRACKET[1] + 0.03, BRACKET[2]], ['bracket'], (i) => this.flame(i)); add('cloak', [0.05, 0.2, 0.44], [-1.48, BRACKET[1] + 0.3, BRACKET[2]], ['bracket'], () => this.say('"Cloakroom. Kindly leave wet umbrellas and open flames at the door."'));
     add('glass', [0.44, 0.44, 0.08], [GLASS[0], GLASS[1], -0.04], ['glass'], (i) => { if (i) return this.wrong(i); void this.walk('dial').then(() => this.marks()); }); add('dial', [0.4, 0.4, 0.06], [GLASS[0], GLASS[1], -0.04], ['dial'], () => this.marks());
     add('mail', [0.4, 0.34, 0.34], [PIPE[0], PIPE[1] - 0.06, -0.13], ['post'], (i) => void this.mail(i)); see('pipe', [0.2, 1.7, 0.2], [PIPE[0], 2.3, -0.08], ['post'], 'h-post');
     // windows
-    WINDOWS.forEach((w, i) => add(`win${i}`, [0.2, 2.1, 1.5], [w.side * 1.48, 1.85, w.z], [windowSpot(i)], (it) => this.window(i, it)));
+    WINDOWS.forEach((w, i) => add(`win${i}`, [0.2, 2.85, 1.5], [w.side * 1.48, 1.48, w.z], [windowSpot(i)], (it) => this.window(i, it)));
+    // the rain and the snow that have come in: as good as the window itself
+    for (const i of [0, 2]) this.area(`wet${i}`, [1.15, 0.1, 1.7], [WINDOWS[i].side * 0.9, 0.05, WINDOWS[i].z], (it) => { if (it || this.view.spot.id === windowSpot(i)) this.window(i, it); else void this.walk(windowSpot(i), LOT[i]); }, () => this.s.hall.open.includes(WINDOWS[i].w!), undefined, ['hub', 'mid', 'far', windowSpot(i)]);
     // the middle of the hall
     add('kdoor', [0.1, 1.85, 0.9], [-1.5, 0.93, DOORS.kitchen.z], ['kitchen'], (i) => { if (!i && this.s.hall.ice < 4) return void this.walk('klock', 'h-kitchen'); void this.kitchen(i); }); add('klock', [0.12, 0.34, 0.3], [-1.47, 0.95, DOORS.kitchen.z - 0.3], ['klock'], (i) => void this.kitchen(i));
     add('gdoor', [0.1, 2.35, 1.0], [1.5, 1.15, DOORS.conservatory.z], ['conservatory'], (i) => { if (!i && this.s.hall.green < 3) return void this.walk('clock', 'h-green'); void this.garden(i); }); add('glock', [0.12, 0.36, 0.3], [1.47, 1.0, DOORS.conservatory.z + 0.42], ['clock'], (i) => void this.garden(i));

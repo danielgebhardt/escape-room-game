@@ -57,7 +57,7 @@ export function buildWindows(m: Mats) {
     // along the ceiling to its window
     const y = 3.3 + (i % 3) * 0.022; rail.add(line, limbs([x, 3.22, CORDS[2]], [x, y, CORDS[2] - 0.03], 0.0032, 0.0032, 5), { cast: false }); rail.add(line, limbs([x, y, CORDS[2] - 0.03], [wx - w.side * (0.08 + i * 0.004), y, w.z], 0.0032, 0.0032, 5), { cast: false }); rail.add(line, limbs([wx - w.side * (0.08 + i * 0.004), y, w.z], [wx, WIN.y1 + 0.1, w.z], 0.0032, 0.0032, 5), { cast: false });
     const g = new THREE.Group(); g.position.set(x, 0, CORDS[2] + 0.075);
-    const k = new Kit(); k.add(rope, cyl(0.0065, 1.86, 9), { at: [0, 3.16 - 0.93, 0] }); g.add(k.build());
+    const k = new Kit(); k.add(rope, cyl(0.0065, 1.95, 9), { at: [0, 3.25 - 0.975, 0] }); g.add(k.build());
     const pull = pullModel2(m, i); pull.position.set(0, 1.255, 0); g.add(pull);
     const bare = new THREE.Group(), b = new Kit(); for (let q = 0; q < 6; q++) b.add(rope, limbs([0, 1.31, 0], [Math.cos(q) * 0.013, 1.27, Math.sin(q) * 0.013], 0.0022, 0.001, 5)); bare.add(b.build()); g.add(bare);
     const t = new THREE.CanvasTexture(sign(w.w)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -65,7 +65,8 @@ export function buildWindows(m: Mats) {
     root.add(g); ropes.push({ g, tag, pull, bare });
   });
   root.add(rail.build());
-  const rule = card(canvasTexture(900, 300, (c, a, b) => { c.fillStyle = '#efe6cf'; c.fillRect(0, 0, a, b); c.strokeStyle = '#26343c'; c.lineWidth = 9; c.strokeRect(16, 16, a - 32, b - 32); write(c, ['Two windows at a time.'], a / 2, 112, 84, { font: FELL, color: '#1c2a30', max: a - 90 }); write(c, ['The house catches cold.'], a / 2, 206, 58, { italic: true, color: '#1c2a30' }); }), 0.6, 0.2, { rough: 0.3 });
+  const rule = card(canvasTexture(900, 300, (c, a, b) => { c.fillStyle = '#efe6cf'; c.fillRect(0, 0, a, b); c.strokeStyle = '#26343c'; c.lineWidth = 9; c.strokeRect(16, 16, a - 32, b - 32); write(c, ['Two windows at a time.'], a / 2, 112, 84, { font: FELL, color: '#080c0e', max: a - 90 }); write(c, ['The house catches cold.'], a / 2, 206, 58, { italic: true, color: '#080c0e' }); }), 0.6, 0.2, { rough: 0.9 });
+  (rule.material as THREE.MeshStandardMaterial).color.setScalar(0.42); // it hangs right under a lamp
   rule.position.set(0, 2.42, CORDS[2] + 0.09); root.add(rule);
   const chain = new Kit(); for (const x of [-0.27, 0.27]) chain.add(m.oldbrass, cyl(0.0025, 0.62, 6), { at: [x, 2.82, CORDS[2] + 0.085] }); chain.add(m.oldbrass, box(0.62, 0.22, 0.012, 0.004), { at: [0, 2.42, CORDS[2] + 0.081] }); root.add(chain.build());
   return { root, wins, ropes, rule, top: H };

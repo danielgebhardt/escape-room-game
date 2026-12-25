@@ -82,4 +82,4 @@ export function buildSigner(m: Mats) {
   void torus;
   return { root, arms, hand, push, sheet, clean, line, roll, wipe, show, set, lean, place, slips };
 }
-export const SIGNER_AT = { base: BASE, x: X, pivot: PIVOT, dial: BASE + 0.2, sheet: SHEET, slip: BASE + 0.472 };
+export const SIGNER_AT = { base: BASE, x: X, pivot: PIVOT, dial: BASE + 0.2, sheet: SHEET, slip: BASE + 0.472, plate: BASE + 0.992 };
