@@ -46,7 +46,7 @@ else {
   await again('with three marbles'); if (arg('to') === 'marbles') await finish('the first half of the nursery is solved');
 }
 await tap('@counter'); await tap('chest'); await use('heedmarble', 'slot-use', 40); await must('it rolls out again', (s) => s.nursery.marbles.heed === 1); await use('heedmarble', 'slot-heed', 60); await must('one', (s) => s.nursery.marbles.heed === 2); await pic('one');
-await tap('chest'); await use('usemarble', 'slot-use', 60); await again('with two in their places'); await tap('@counter'); await use('timemarble', 'chest'); await tap('slot-time', 90); await must('all three', (s) => s.nursery.priced); await pic('priced'); await again('priced');
+await must('and still at her little door', (s) => s.spot === 'chest'); await use('usemarble', 'slot-use', 60); await again('with two in their places'); await home(); await tap('@counter'); await use('timemarble', 'chest'); await tap('slot-time', 90); await must('all three', (s) => s.nursery.priced); await pic('priced'); await again('priced');
 await tap('@mirror'); await tap('mirror'); await must('not yet', (s) => !s.nursery.mirror); await home(); await tap('@door'); await tap('door'); await must('shut', (s) => !s.nursery.up);
 await home(); await tap('@counter'); await tap('hand', 90); await must('the key', (s) => s.nursery.key && s.has.includes('towerkey')); await pic('key'); await again('with the key');
 await tap('@mirror'); await tap('mirror', 40); await must('turned round', (s) => s.nursery.mirror); await pic('mirror'); await home();

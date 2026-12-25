@@ -41,6 +41,7 @@ await tap('round'); await must('the bulb', (s) => s.has.includes('bulb')); await
 await bed(); await use('bulb', 'soil'); await must('not tonight', (s) => s.conservatory.bulb === 1); await leaf(0); await use('bulb', 'soil'); await use('ember', 'soil'); await must('planted, and warm', (s) => s.conservatory.bulb === 2 && !s.has.includes('ember')); await pic('warm');
 if (!(await c()).water) { await home(); await tap('lionh'); await use('can', 'lion'); }
 await leaf(1); await bed(); await use('fullcan', 'soil'); await must('it hisses dry', (s) => !s.conservatory.wet && !s.conservatory.water); await tap('ember'); await must('the ember again', (s) => s.has.includes('ember')); await pic('dry');
+await leaf(0); await bed(); await use('ember', 'soil'); await must('it stays buried a winter earlier', (s) => s.conservatory.ember[0] === 1 && s.conservatory.ember[1] === -1 && s.has.includes('ember')); await leaf(1); await bed();
 await leaf(3); await home(); await tap('lionh'); await use('can', 'lion'); await leaf(1); await bed(); await use('fullcan', 'soil'); await must('wet', (s) => s.conservatory.wet); await reload('with a wet bed');
 await home(); await tap('lionh'); await tap('spouth'); await use('putty', 'spout'); await must('the pipe is shut', (s) => s.conservatory.plug === 1); await pic('spout'); await leaf(2); await bed(); await pic('bud');
 await leaf(3); await pic('ready'); await home(); await tap('vineh', 40); await pic('chain'); await tap('chain', 90); await must('it blooms', (s) => s.conservatory.bloom && s.has.includes('ember')); await pic('bloom');

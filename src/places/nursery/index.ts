@@ -199,7 +199,7 @@ class Nursery extends Place {
       n.marbles[m] = 2; const all = allSet(n); if (all) n.priced = true; this.keep(); o.visible = true; o.position.x = SLOT[m]; const z = o.position.z; await tween(0.5, (k) => { o.position.z = z + 0.1 * (1 - k); o.rotation.z = (1 - k) * 4; }); o.rotation.z = 0; sfx.gear(); await wait(0.25); sfx.shimmer(); await wait(0.7); await this.view.go('counter');
       const [p, a, b] = { heed: [1, 'She looks at the toy that she sold for 14 pence. "One of its ears is on crooked," she says. "I like that one."', ''], use: [0, 'She looks at the toy that she sold for 16 pence. "Somebody could play with it," she says, and stops, as if she had not known that.', ''], time: [2, 'She looks at the toy that she sold for 11 pence. "It has been waiting here for seven years," she says.', '"That is not in the price," she says. She crosses something out.'] }[m] as [number, string, string];
       this.gaze = V(at(COUNTER, [PEGS[p], 0.6, PEGZ])); this.say(a); await wait(4.2); if (b) { this.gaze = V(at(COUNTER, [-0.17, TOP, -0.15])); this.say(b); await wait(3); } this.gaze = null;
-      if (all) await this.appraise();
+      if (all) await this.appraise(); else await this.view.go('chest');
     });
   }
   /** She looks at you, and counts. */

@@ -139,7 +139,7 @@ export class UI {
   holding(name: string | null, line = '') {
     this.held.classList.toggle('gone', !name);
     if (!name) return;
-    this.held.replaceChildren(el('div', { class: 'what' }, el('b', { text: name }), line), el('button', { text: 'Put it away', click: () => this.onPutAway() }));
+    this.held.replaceChildren(el('div', { class: 'what' }, el('b', { text: name }), quotes(line)), el('button', { text: 'Put it away', click: () => this.onPutAway() }));
   }
 
   // ---- sheets

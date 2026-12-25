@@ -41,6 +41,11 @@ export class View {
     this.wantNod = this.nod = clamp(Math.asin(d.y) - this.p.pitch, -0.35, 0.35);
     this.apply();
   }
+  /** Turns to a point as far as this spot allows, without a jump. */
+  show(to: THREE.Vector3) {
+    const d = to.clone().sub(this.p.pos).normalize();
+    this.wantTurn = near(Math.atan2(-d.x, -d.z), this.p.yaw) - this.p.yaw; this.limit();
+  }
   get settled() { return !this.moving && Math.abs(this.turn - this.wantTurn) < 0.0004 && Math.abs(this.nod - this.wantNod) < 0.0004; }
   tick(dt: number) {
     if (this.moving) return;
