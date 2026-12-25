@@ -36,7 +36,7 @@ export abstract class Place {
   readonly m: Mats;
   readonly ui: UI;
   protected busy = 0;
-  protected playing = false;
+  playing = false;
   protected lessonT = 0;
   private no = 0;
   /** what is said when a thing is tried where it does nothing */

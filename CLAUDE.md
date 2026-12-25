@@ -19,6 +19,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `npx tsx e2e/nursery.ts` plays the nursery (`--from=marbles` / `--to=marbles` for half), with the same options.
 - `npx tsx e2e/winding.ts` plays the last room (`--from=page` / `--to=page`). `npx tsx e2e/house.ts --quick` plays the whole house in one game: each part starts from the save the one before it left (`--start=<part>` goes on from there; about ten minutes in all).
 - `npx tsx e2e/monkey.ts --room=hall --seed=1 --taps=400` pokes about in a room at random: nothing may throw or hang. `--state=` starts it from any point.
+- `npx tsx e2e/lost.ts` (`--with=<kept game> --rooms=hall,kitchen`, `--rooms=again`) takes the graphics card away, as Android does in the background: the room must look as it did. Do a few rooms at a time.
 - Every `e2e/*.ts` plays what is in `dist/`: run `npm run build` first, also after a pull, or it checks the old game.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
@@ -35,6 +36,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `src/places/winding/`: the last room. `ink.ts` = everything written or drawn in ink, `sky.ts` = the light outside, which goes by what has been done (`dawn` in `src/story/winding.ts`). `src/puzzles/schedule.ts` names one ledger entry of every room: if one is renamed there, change `called`.
 - `src/room/`: the first room's models, a file per piece of furniture; positions in `plan.ts`. `src/gfx/`: materials, textures, shapes. `src/core/engine.ts`: renderer and picture effects, in quality tiers. `src/core/audio.ts`: all sound and music.
 - `src/ui/`: buttons, captions, papers, ledger, menu, title; `forms.ts` = sheets to fill in. Any new sheet opens through `ui.veil()`, which ignores the click of the tap that opened it. Text goes through `quotes()`, because the typeface draws straight quotes as closing ones.
+- `src/core/lost.ts`: what was painted on the graphics card (`matgen.ts`, reflections, pictures of things) is gone once the browser takes the card back, so the page then loads itself again and goes on with the game.
 - `src/main.ts`: loading, frame pacing (60 while something moves, 30 otherwise), quality that adapts.
 
 ## Adding to a game that people have saved

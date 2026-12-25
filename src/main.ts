@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { endLoops } from './core/audio.ts';
 import { Engine, TIERS, type Quality } from './core/engine.ts';
+import { goingOn, onLost, strained } from './core/lost.ts';
 import { brightness, settings } from './core/settings.ts';
 import { runTweens, wait } from './core/tween.ts';
 import type { House, Place } from './game/place.ts';
@@ -9,7 +10,7 @@ import { discard } from './gfx/discard.ts';
 import { makeMats } from './gfx/mats.ts';
 import { ROOMS } from './places/index.ts';
 import type { PlaceId } from './story/book.ts';
-import { fresh, read, type State } from './story/state.ts';
+import { fresh, read, write, type State } from './story/state.ts';
 import { el, UI } from './ui/ui.ts';
 
 const ui = new UI();
@@ -18,16 +19,22 @@ document.body.append(load);
 /** shows how far along the building is, and lets the page breathe */
 const step = async (k: number) => { bar.style.setProperty('--k', String(k)); await new Promise((r) => (document.hidden ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0)))); };
 
-function pick(): Quality { if (settings.quality !== 'auto') return settings.quality; return (navigator.hardwareConcurrency ?? 8) < 4 ? 'low' : 'medium'; }
+function pick(): Quality { if (settings.quality !== 'auto') return settings.quality; return strained() || (navigator.hardwareConcurrency ?? 8) < 4 ? 'low' : 'medium'; }
 
 async function start() {
   await step(0.03);
   await Promise.all(['24px "IM Fell English"', 'italic 24px "IM Fell English"', '24px "Special Elite"'].map((f) => document.fonts.load(f)));
   const quality = pick(), e = new Engine(document.getElementById('app')!, quality);
+  let place: Place | null = null, lost = false;
+  onLost(e.renderer.domElement, () => {
+    lost = true; load.classList.remove('gone');
+    const on = !!place && place.playing; if (on) write(place!.s);
+    return on;
+  }, (again) => { load.replaceChildren(el('div', { text: 'The picture was lost. Your game is kept.' }), el('div', { text: 'Tap to go on.' })); load.onclick = again; });
   await step(0.08);
   const mats = makeMats(e.renderer, TIERS[quality].tex);
   await step(0.15);
-  let place: Place | null = null, roam = false, fadeTo = 1, last = performance.now(), spare = 0, slow = 0, seen = 0;
+  let roam = false, fadeTo = 1, last = performance.now(), spare = 0, slow = 0, seen = 0;
   const house: House = {
     e, m: mats, ui,
     travel: async (to) => { const from = place!.id, s = place!.s; await dark(); await enter(to, s); place!.begin(s, from); fadeTo = 1; },
@@ -74,7 +81,7 @@ async function start() {
   }
   function loop(now: number) {
     requestAnimationFrame(loop);
-    if (hook.manual) { last = now; return; }
+    if (hook.manual || lost) { last = now; return; }
     // sixty pictures a second while something moves, thirty while only the rain does
     const gap = now - last, least = busy ? 14 : 30;
     if (gap < least) return;
@@ -99,7 +106,7 @@ async function start() {
   addEventListener('resize', () => { e.resize(); place?.view.resize(); });
   const saved = kept() ?? fresh();
   await enter(saved.at, saved);
-  title();
+  if (goingOn() && kept()) { e.fade = 0; place!.begin(saved, null); } else title();
   requestAnimationFrame(loop);
 }
 start().catch((err: unknown) => {
