@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { HOLDS, MOST, NOTES, SHELF } from '../src/puzzles/cabinet.ts';
 import { PIECES, price, sold, soldAt, START_COUNTER, toyAt, WANTED, type Counter } from '../src/puzzles/pricing.ts';
+import { ANSWER } from '../src/puzzles/gears.ts';
+import { hint, step } from '../src/story/hints.ts';
+import { freshNursery, MARBLES, NURSERY, pence, repairNursery, SOLD, type NurseryState } from '../src/story/nursery.ts';
+import { carried, fresh, repair, type State } from '../src/story/state.ts';
 import { bumps, CARDS, smoothRun, START_STRIP, swap } from '../src/puzzles/zoetrope.ts';
 
 const orders = (n: number): number[][] => (n ? orders(n - 1).flatMap((p) => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)])) : [[]]);
@@ -43,5 +47,49 @@ describe('the drum', () => {
     expect(bumps(START_STRIP).length).toBeGreaterThan(5);
     let s = START_STRIP; for (let i = 0; i < 8; i++) s = swap(s, i, s.indexOf(i));
     expect(s).toEqual(CARDS.map((_, i) => i)); expect(smoothRun(s)).toBe(true);
+  });
+});
+
+const WALK: [string, (n: NurseryState) => void][] = [
+  ['n-wind', (n) => { n.wound = true; }],
+  ['n-toys', (n) => { n.counter = SOLD.map((r) => [...r]); n.sold = true; n.letter = 1; }],
+  ['n-drum', (n) => { n.strip = CARDS.map((_, i) => i); n.marbles.heed = 1; }],
+  ['n-case', (n) => { n.tags[HOLDS] = 13; n.opened.push(HOLDS); n.marbles.use = 1; }],
+  ['n-sheet', (n) => { n.cloth = 1; }],
+  ['n-cover', (n) => { n.cloth = 2; n.marbles.time = 1; }],
+  ['n-marbles', (n) => { for (const m of MARBLES) n.marbles[m] = 2; n.priced = true; }],
+  ['n-hand', (n) => { n.key = true; }],
+  ['n-door', (n) => { n.up = true; }],
+];
+const start = (): State => { const s = fresh(); Object.assign(s, { pocket: true, cabinet: true, scale: true, key: true, staff: true, gear: true, eggOpen: true, fitted: true, knob: true, door: true, ticket: 'given', layout: { ...ANSWER }, face: true, at: 'nursery', said: ['ember'] }); s.hall.gate = true; return repair(s)!; };
+
+describe('the nursery from start to end', () => {
+  it('there is a hint for every step, and it is the one for what comes next', () => {
+    const s = start();
+    for (const [id, act] of WALK) { expect(step(s, 'nursery')?.id).toBe(id); act(s.nursery); }
+    expect(hint(s, 'nursery').id).toBeNull();
+  });
+  it('helps with whichever of the three you looked at last, also before the toys are sold', () => {
+    const s = start(), n = s.nursery; n.wound = true;
+    for (const [near, id] of [['cradle', 'n-sheet'], ['case', 'n-case'], ['drum', 'n-drum']] as const) { n.near = near; expect(step(s, 'nursery')?.id).toBe(id); }
+    n.marbles.heed = 1; expect(step(s, 'nursery')?.id).toBe('n-toys');
+  });
+  it('comes back as it was at every step, and the ember and the winding key are never lost', () => {
+    const s = start(); expect(s.at).toBe('nursery');
+    for (const [id, act] of WALK) { act(s.nursery); s.has = carried(s); expect(repair(JSON.parse(JSON.stringify(s)))!.nursery, id).toEqual(s.nursery); expect(s.has, id).toEqual(expect.arrayContaining(['ember', 'windkey'])); }
+    expect(s.has).toEqual(['ember', 'windkey']);
+  });
+  it('can be done in any order: a marble found early waits in a pocket', () => {
+    const n = repairNursery({ strip: CARDS.map((_, i) => i), marbles: { heed: 1, use: 2, time: 0 } });
+    expect(n.marbles).toEqual({ heed: 1, use: 1, time: 0 }); expect(n.opened).toEqual([HOLDS]); expect(n.priced).toBe(false);
+  });
+  it('nothing can be stored that breaks it', () => {
+    const junk = [undefined, null, true, -1, 7, NaN, 1e9, 'x', [], {}, [1, 1, 1], [[9], 'x', [4]], [null], { heed: 9, use: 'x' }];
+    for (const k of Object.keys(freshNursery())) for (const j of junk) { const c = repairNursery({ ...freshNursery(), [k]: j }); expect(repairNursery(c), `${k} ${JSON.stringify(j)}`).toEqual(c); expect(c.tags).toHaveLength(SHELF.length); expect(c.strip).toHaveLength(CARDS.length); }
+  });
+  it('every line is short enough for a phone', () => {
+    for (const l of NURSERY.lots) { expect(l.say.length, l.id).toBeLessThanOrEqual(140); expect(l.note.length, l.id).toBeLessThanOrEqual(80); }
+    for (const x of NURSERY.steps) for (const l of x.lines) expect(l.length, l).toBeLessThanOrEqual(200);
+    expect([1, 13, 20, 87].map(pence)).toEqual(['"One penny,"', '"Thirteen pence,"', '"Twenty pence,"', '"Eighty-seven pence,"']);
   });
 });

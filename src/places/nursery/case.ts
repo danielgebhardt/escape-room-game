@@ -56,7 +56,7 @@ export function buildCase(m: Mats, t: ToyMats) {
   const knob = new Kit(); knob.add(m.brass, rim); knob.add(m.brass, cyl(0.0055, 0.012, 14), { at: [DW - 0.004, 0, 0.007], rot: [Math.PI / 2, 0, 0] }); knob.add(m.brass, ball(0.0068, 12), { at: [DW - 0.004, 0, 0.014] });
   const g1 = (knob.build().children[0] as THREE.Mesh).geometry, g2 = new THREE.PlaneGeometry(DW - 0.012, DH - 0.012); g2.translate(DW / 2, 0, 0);
   // brass texture coordinates were divided for the material twice; it is a thin frame and nobody will know
-  const rims = new THREE.InstancedMesh(g1, m.brass, N), glass = new THREE.InstancedMesh(g2, m.glass, N); rims.castShadow = false; rims.frustumCulled = glass.frustumCulled = false; g.add(rims, glass);
+  const clear = m.glass.clone(), rims = new THREE.InstancedMesh(g1, m.brass, N), glass = new THREE.InstancedMesh(g2, clear, N); clear.opacity = 0.05; rims.castShadow = false; rims.frustumCulled = glass.frustumCulled = false; g.add(rims, glass);
   const note = canvasTexture(256, 170, (c, a, b) => { paperGround(c, a, b); write(c, ['Not this one', 'either.'], a / 2, b / 2, 46, { italic: true }); });
   const notes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.066, 0.044), new THREE.MeshStandardMaterial({ map: note, roughness: 1 }), N); notes.frustumCulled = false; g.add(notes);
   const M = new THREE.Matrix4(), O = new THREE.Object3D();

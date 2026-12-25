@@ -25,7 +25,7 @@ for (const s of list) {
     // a room's own part of the state may be given in part
     for (const k of ['hall', 'kitchen', 'conservatory', 'model', 'nursery', 'winding']) full[k] = { ...f[k], seen: true, ...own[k] };
     const [room, spot2] = sp.includes(':') ? sp.split(':') : ['receiving', sp];
-    if (n.game.id !== room) { let on = false; void n.enter(room, full).then(() => { on = true; }); while (!on) { n.frame(0.05, false); await new Promise((r) => setTimeout(r, 0)); } }
+    if (n.game.id !== room) { let on = false; void n.enter(room, full).then(() => { on = true; }, (e: Error) => { console.error(e.stack); on = true; }); while (!on) { n.frame(0.05, false); await new Promise((r) => setTimeout(r, 0)); } }
     g = n.game; full.at = room; g.begin(full, null);
     void g.view.go(spot2, { time: 0.01 }); await run(1.5);
     if (code) { await (0, eval)(`(async (g, n, run) => { ${code} })`)(g, n, run); }

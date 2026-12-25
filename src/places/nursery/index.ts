@@ -30,6 +30,8 @@ const OFFERS: Partial<Record<Item, [number, string]>> = {
   ember: [4, '"Four pence," she says. That is for the bottle. She has not noticed the fire in it.'], windkey: [9, '"Nine pence," she says, and she gives it back to me very carefully.'],
   dustsheet: [1, '"One penny," she says. She holds on to a corner of it a little longer than she needs to.'], towerkey: [0, '"Nothing," she says, and pushes it back to me.'],
 };
+/** where the one lamp that moves goes, and how bright it is there */
+const LAMPS: Record<string, [V3, number]> = { cradle: [[CRADLE[0] - 0.75, 1.45, CRADLE[2] + 0.1], 1.6], mirror: [[MIRROR[0] - 0.42, 1.5, MIRROR[2] + 0.5], 3.2], kite: [[KITE[0] + 0.9, 1.2, KITE[2] + 0.3], 1.8], ledgers: [[-1.15, 1.35, BOOKS[2] + 0.3], 1.5], horse: [[HORSE[0] - 0.9, 1.5, HORSE[2] - 0.5], 1.8], sketches: [[0.75, 1.75, SKETCH[2] - 0.35], 1.3], stand: [[STAND[0] + 0.7, 1.7, STAND[2] + 1], 1.2], door: [[0.7, 1.7, -5.3], 1], lock: [[0.7, 1.4, -5.6], 0.7] };
 const CELLS = SHELF.map((_, i) => cellSpot(i));
 
 class Nursery extends Place {
@@ -100,7 +102,9 @@ class Nursery extends Place {
     if (this.rock > 0) { this.rock = Math.max(0, this.rock - dt * 0.28); r.horse.body.rotation.x = Math.sin(t * 4.2) * 0.13 * this.rock; busy = true; this.castNow = true; }
     if (this.castNow) { r.key.shadow.needsUpdate = true; this.castNow = false; }
     if (this.envDue > 0 && !this.view.moving && !this.busy && (this.envDue -= dt) <= 0) r.reflect([this.hand.at, r.mirror.glass], 1);
-    if (r.mirror.me.visible) { const w = this.view.spot.id === 'mirror' ? 0 : 0.35; r.mirror.me.position.set(Math.min(c.position.x, MIRROR[0] - 0.45), -w * 0, c.position.z); }
+    if (r.mirror.me.visible) r.mirror.me.position.set(Math.min(c.position.x, MIRROR[0] - 0.45), 0, c.position.z);
+    // one lamp goes along to whatever is far from the others
+    { const w = LAMPS[this.view.spot.id] ?? LAMPS.cradle, l = r.pts.cradle, there = l.position.distanceTo(V(w[0])) < 0.01, q = 1 - Math.exp(-dt * 9); l.intensity = lerp(l.intensity, there ? w[1] : 0, q); if (!there && l.intensity < 0.1) l.position.set(...w[0]); }
     return busy;
   }
   protected dispose() { this.room.dispose(); }
@@ -312,9 +316,9 @@ class Nursery extends Place {
     a('@counter', [1.35, 1.45, 0.6], [COUNTER[0], 0.72, COUNTER[2] - 0.2], 'counter', 'n-she');
     a('@case', [1.4, 1.2, 0.24], from(CASE, WEST, [0, 0.55, 0.02]), 'case', 'n-case', { rot: [0, WEST, 0], near: 'case' });
     a('@ledgers', [0.36, 0.72, 0.8], [BOOKS[0], 0.36, BOOKS[2]], 'ledgers', 'n-ledgers'); a('@stove', [0.5, 1.5, 0.5], [STOVE[0], 0.75, STOVE[2]], 'stove', 'n-stove');
-    a('@drum', [0.66, 1.3, 0.74], [TABLE[0], 0.66, TABLE[2]], 'drum', 'n-drum', { near: 'drum' }); a('@cradle', [0.5, 0.78, 0.86], [CRADLE[0], 0.39, CRADLE[2]], 'cradle', 'n-cradle', { near: 'cradle' });
+    a('@drum', [0.36, 0.62, 0.5], [TABLE[0] + 0.13, 1.03, TABLE[2]], 'drum', 'n-drum', { near: 'drum' }); a('@table', [0.62, 0.84, 0.72], [TABLE[0], 0.42, TABLE[2]], 'drum', 'n-drum', { near: 'drum' }); a('@rack', [0.26, 0.24, 0.54], [TABLE[0] - 0.18, 0.86, TABLE[2]], 'drum', 'n-drum', { near: 'drum' }); a('@cradle', [0.5, 0.78, 0.86], [CRADLE[0], 0.39, CRADLE[2]], 'cradle', 'n-cradle', { near: 'cradle' });
     a('@stand', [0.72, 1.6, 0.6], [STAND[0], 0.8, STAND[2]], 'stand', undefined); a('@window', [1.05, 1.05, 0.12], [ROUND[0], ROUND[1], -L], 'window', undefined); a('@door', [0.72, 1.72, 0.12], [DOOR.x, 0.86, -L], 'door', 'n-door');
-    a('@mirror', [0.36, 1.5, 0.76], [MIRROR[0], 0.78, MIRROR[2]], 'mirror', undefined); a('@kite', [0.4, 0.8, 0.52], [KITE[0] - 0.08, 0.4, KITE[2]], 'kite', 'n-kite'); a('@horse', [0.5, 0.95, 0.9], [HORSE[0], 0.47, HORSE[2]], 'horse', 'n-horse');
+    a('@mirror', [0.36, 1.5, 0.76], [MIRROR[0], 0.78, MIRROR[2]], 'mirror', undefined); a('@kite', [0.4, 0.8, 0.52], [KITE[0] + 0.08, 0.4, KITE[2]], 'kite', 'n-kite'); a('@horse', [0.5, 0.95, 0.9], [HORSE[0], 0.47, HORSE[2]], 'horse', 'n-horse');
     a('@sketches', [0.1, 0.62, 0.95], SKETCH, 'sketches', 'n-sketches', { rot: [0, 0, Math.PI / 2 - SLOPE] }); a('@moon', [0.36, 0.4, 0.2], MOON, 'moon', 'n-moon', { first: true }); a('@post', [0.44, 1.3, 0.3], [MAIL[0], MAIL[1] + 0.25, -0.16], 'post', 'n-mail');
     this.area('@stairs', [STAIRS.w, STAIRS.h, 0.1], [STAIRS.x, STAIRS.h / 2, -0.02], () => { void this.act(async () => { sfx.step(); await wait(0.3); }).then(() => this.house.travel('hall')); });
   }
@@ -358,7 +362,7 @@ class Nursery extends Place {
     // the far end, and the small things
     add('stand', [0.8, 1.65, 0.7], [STAND[0], 0.82, STAND[2]], ['stand'], (i) => void this.stand(i)); add('window', [1, 1, 0.1], [ROUND[0], ROUND[1], -L], ['window'], (i) => { if (i) return this.wrong(i); if (this.look('n-window')) return; this.say(n().letter === 2 ? 'There is one lamp down there, and it is coming up the road. It is not in a hurry.' : 'I can see the road, and nobody on it.'); }); void ROUNDR;
     add('door', [DOOR.w, DOOR.h, 0.1], [DOOR.x, DOOR.h / 2, -L], ['door', 'lock'], (i) => void this.door(i)); add('mirror', [0.3, 1.4, 0.75], [MIRROR[0], 0.78, MIRROR[2]], ['mirror'], (i) => void this.mirror(i));
-    see('kite', [0.3, 0.9, 0.7], [KITE[0] - 0.05, 0.42, KITE[2]], ['kite'], 'n-kite'); see('sketches', [0.1, 0.7, 1], SKETCH, ['sketches'], 'n-sketches', { rot: [0, 0, Math.PI / 2 - SLOPE] }); see('moon', [0.4, 0.4, 0.2], MOON, ['moon'], 'n-moon');
+    see('kite', [0.3, 0.9, 0.7], [KITE[0] + 0.05, 0.42, KITE[2]], ['kite'], 'n-kite'); see('sketches', [0.1, 0.7, 1], SKETCH, ['sketches'], 'n-sketches', { rot: [0, 0, Math.PI / 2 - SLOPE] }); see('moon', [0.4, 0.4, 0.2], MOON, ['moon'], 'n-moon');
     add('horse', [0.5, 0.95, 1], [HORSE[0], 0.47, HORSE[2]], ['horse'], (i) => { if (i) return this.wrong(i); sfx.creak(); this.rock = 1; if (!this.look('n-horse')) this.say('From side to side. He looks quite sure of himself.'); });
     add('mail', [0.46, 0.4, 0.34], [MAIL[0], MAIL[1] - 0.05, -0.13], ['post'], (i) => void this.mail(i)); see('pipe', [0.2, 0.9, 0.2], [MAIL[0], MAIL[1] + 0.6, -0.08], ['post'], 'n-mail');
     void COLS; void PIECES; void ITEM;

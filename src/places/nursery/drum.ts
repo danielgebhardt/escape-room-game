@@ -18,10 +18,12 @@ function scene(x: CanvasRenderingContext2D, w: number, h: number, i: number) {
   x.scale(w / 256, h / 208); x.lineCap = 'round'; x.lineJoin = 'round';
   x.fillStyle = '#b49a66'; x.beginPath(); x.moveTo(0, 176); x.quadraticCurveTo(70, 150, 150, 170); x.quadraticCurveTo(210, 182, 256, 166); x.lineTo(256, 208); x.lineTo(0, 208); x.fill();
   // the mill, off to the right; one of its sails is red
+  x.save(); x.translate(20, 14); x.scale(0.88, 0.9);
   x.fillStyle = ink; x.beginPath(); x.moveTo(196, 168); x.lineTo(203, 84); x.lineTo(219, 84); x.lineTo(226, 168); x.fill(); x.beginPath(); x.arc(211, 84, 11, Math.PI, 0); x.fill();
   for (let q = 0; q < 4; q++) { x.save(); x.translate(211, 80); x.rotate(((q + mill) * Math.PI) / 2 + Math.PI / 4); x.strokeStyle = ink; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -52); x.stroke(); x.fillStyle = q ? '#cdb684' : red; x.strokeStyle = ink; x.lineWidth = 2; x.beginPath(); x.rect(1, -53, q ? 13 : 17, 40); x.fill(); x.stroke(); x.restore(); }
-  x.fillStyle = ink; x.beginPath(); x.arc(211, 80, 5, 0, 7); x.fill();
+  x.fillStyle = ink; x.beginPath(); x.arc(211, 80, 5, 0, 7); x.fill(); x.restore();
   // the small one on the left, the tall one on the right, looking at each other
+  x.translate(-8, 0);
   const limb = (p: [number, number][], l = 9) => { x.strokeStyle = ink; x.lineWidth = l; x.beginPath(); p.forEach(([a, b], n) => (n ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); }, hand = (a: number, b: number) => { x.fillStyle = red; x.beginPath(); x.arc(a, b, 7, 0, 7); x.fill(); };
   const S = { sh: [50, 122] as [number, number] }, T = { sh: [132, 84] as [number, number] };
   // small: a head with a bow, a bell of a dress
@@ -38,6 +40,8 @@ function scene(x: CanvasRenderingContext2D, w: number, h: number, i: number) {
   x.restore(); x.strokeStyle = 'rgba(60,36,16,.55)'; x.lineWidth = w * 0.012; x.strokeRect(w * 0.02, w * 0.02, w * 0.96, h - w * 0.04);
 }
 
+/** the edge of the lens: a round shape with its corners pushed out, so that the whole picture fits */
+const rim = (a: number): [number, number] => { const c = Math.cos(a), s = Math.sin(a), e = 0.52; return [Math.sign(c) * Math.abs(c) ** e * 0.126, Math.sign(s) * Math.abs(s) ** e * 0.105]; };
 export function buildDrum(m: Mats) {
   const g = new THREE.Group(), k = new Kit(); g.position.set(...TABLE); g.rotation.y = EAST;
   k.box(m.mahogany, [0.72, 0.03, 0.62], [0, TABLEH - 0.015, -0.01], { bevel: 0.008, grain: 'x' }); k.box(m.mahogany, [0.62, 0.07, 0.5], [0, TABLEH - 0.06, -0.01], { grain: 'x' });
@@ -50,7 +54,7 @@ export function buildDrum(m: Mats) {
   k.lathe(m.mahogany, [[0, TABLEH], [0.13, TABLEH], null, [0.135, TABLEH + 0.012], [0.11, TABLEH + 0.035], [0.04, TABLEH + 0.07], [0.03, TABLEH + 0.16], [0.045, TABLEH + 0.27], [0.05, TABLEH + 0.3], [0, TABLEH + 0.3]], [0, 0, C[2]], { seg: 40 }); k.lathe(m.brass, [[0, 1.03], [0.06, 1.03], [0.062, 1.04], [0.02, 1.05], [0, 1.05]], [0, 0, C[2]], { seg: 34 });
   k.add(m.brass, limbs([0, 0.92, C[2]], [0.2, 0.92, C[2]], 0.009)); k.box(m.brass, [0.03, 0.05, 0.05], [0.09, 0.92, C[2]], { bevel: 0.006 });
   // the lens in front of the drum, on an arm of its own
-  k.add(m.brass, tube([[0, 0.87, C[2] + 0.02], [0, 0.9, C[2] + 0.13], [0, 0.98, C[2] + 0.185], [0, 1.045, C[2] + 0.19]], 0.008, 26, 10)); k.add(m.brass, torus(0.112, 0.011, 64, 12), { at: [0, C[1] + 0.03, C[2] + 0.19], scale: [1.06, 0.9, 1] }); k.add(m.brass, torus(0.1, 0.004, 60, 8), { at: [0, C[1] + 0.03, C[2] + 0.197], scale: [1.06, 0.9, 1] });
+  k.add(m.brass, tube([[0, 0.87, C[2] + 0.02], [0, 0.9, C[2] + 0.13], [0, 0.98, C[2] + 0.185], [0, 1.045, C[2] + 0.19]], 0.008, 26, 10)); for (const [r, z, q] of [[1, 0.19, 0.0105], [0.92, 0.198, 0.0036]]) k.add(m.brass, tube(Array.from({ length: 40 }, (_, i) => { const [x, y] = rim((i / 40) * Math.PI * 2); return [x * r, C[1] + 0.03 + y * r, C[2] + z] as V3; }), q, 120, 12, true));
   g.add(k.build());
   const crank = new THREE.Group(), ck = new Kit(); crank.position.set(0.2, 0.92, C[2]); ck.add(m.brass, limbs([0, 0, 0], [0, 0.085, 0], 0.008)); ck.add(m.brass, cyl(0.014, 0.02, 20), { rot: [0, 0, Math.PI / 2] }); ck.add(m.ebony, limbs([0.004, 0.085, 0], [0.062, 0.085, 0], 0.012, 0.0095, 18)); ck.add(m.brass, ball(0.011, 14), { at: [0, 0.085, 0] }); crank.add(ck.build()); g.add(crank);
   // the drum itself
@@ -66,8 +70,8 @@ export function buildDrum(m: Mats) {
   const uvOf = (geo: THREE.BufferGeometry, i: number, u0: Float32Array) => { const u = geo.attributes.uv; for (let q = 0; q < u.count; q++) u.setXY(q, ((i % 4) + u0[q * 2]) / 4, 1 - (Math.floor(i / 4) + 1 - u0[q * 2 + 1]) / 2); u.needsUpdate = true; };
   const mat = new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.85 }), edge = m.plain(0xc9b182, 0.9);
   const cards = CARDS.map((_, i) => { const o = new THREE.Group(), p = new THREE.PlaneGeometry(CW, CH); uvOf(p, i, Float32Array.from(p.attributes.uv.array)); const f = new THREE.Mesh(p, mat); f.position.z = 0.0021; f.receiveShadow = true; const b = new THREE.Mesh(new THREE.BoxGeometry(CW, CH, 0.004), edge); b.castShadow = true; o.add(f, b); o.rotation.x = TILT; g.add(o); return o; });
-  const lg = new THREE.CircleGeometry(0.105, 56), l0 = Float32Array.from(lg.attributes.uv.array); for (let i = 0; i < l0.length; i += 2) { l0[i] = 0.5 + (l0[i] - 0.5) * 0.96; l0[i + 1] = 0.5 + (l0[i + 1] - 0.5) * 0.96; }
-  const lens = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.25, emissive: 0xffe2b0, emissiveMap: sheet, emissiveIntensity: 0.0 })); lens.position.set(0, C[1] + 0.03, C[2] + 0.188); lens.scale.set(1.06, 0.9, 1); g.add(lens);
+  const lg = new THREE.CircleGeometry(1, 72), lp = lg.attributes.position, l0 = new Float32Array(lp.count * 2); for (let i = 1; i < lp.count; i++) { const [x, y] = rim(Math.atan2(lp.getY(i), lp.getX(i))); lp.setXY(i, x, y); } for (let i = 0; i < lp.count; i++) { l0[i * 2] = 0.5 + lp.getX(i) / 0.258; l0[i * 2 + 1] = 0.5 + lp.getY(i) / 0.215; }
+  const lens = new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.25, emissive: 0xffe2b0, emissiveMap: sheet, emissiveIntensity: 0.0 })); lens.position.set(0, C[1] + 0.03, C[2] + 0.188); g.add(lens);
   const show = (i: number) => uvOf(lg, i, l0); show(0);
   const sign = enamel(['A SHORT STORY'], 0.2, 0.03, { size: 46 }); sign.position.set(0, TABLEH - 0.058, 0.2415); g.add(sign);
   return { g, crank, drum, cards, lens, show };

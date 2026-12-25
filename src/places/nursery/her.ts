@@ -77,6 +77,9 @@ export const SLOT: Record<Marble, number> = { heed: -0.045, use: 0, time: 0.045 
 /** where the row of empty places is, from her own middle */
 export const CHESTY = 0.958;
 
+/** how far down her eyelids come */
+const SHUT = 0.72;
+
 export function buildHer(m: Mats) {
   const g = new THREE.Group(), body = new Kit(); g.position.set(...SHE);
   const skin = m.brass.clone(); skin.name = 'skin'; skin.roughness = 1.5; skin.color.setRGB(1, 0.94, 0.86); skin.userData.tile = 0.9;
@@ -107,7 +110,7 @@ export function buildHer(m: Mats) {
   const door = new THREE.Group(), dk = new Kit(); door.position.set(-0.076, CHESTY - 0.004, 0.082); dk.box(m.walnut, [0.15, 0.116, 0.007], [0.076, 0, 0], { bevel: 0.002, grain: 'x' }); dk.add(m.brass, torus(0.012, 0.002, 22, 6), { at: [0.132, 0, 0.005] }); door.add(dk.build()); g.add(door);
   const flaps = [-1, 1].map((s) => {
     const f = new THREE.Group(), q = new Kit(); f.position.set(s * 0.084, CHESTY - 0.002, 0.082);
-    q.box(coat, [0.0865, 0.136, 0.011], [-s * 0.0425, 0, 0.0065], { bevel: 0.005 }); if (s > 0) for (let i = 0; i < 3; i++) q.add(m.bone, cyl(0.0068, 0.004, 16), { at: [-0.072, 0.045 - i * 0.045, 0.0135], rot: [Math.PI / 2, 0, 0] });
+    q.box(coat, [0.0865, 0.136, 0.011], [-s * 0.0425, 0, 0.0065], { bevel: 0.005 }); if (s > 0) for (let i = 0; i < 3; i++) q.add(m.plain(0x8a7c62, 0.45), cyl(0.0068, 0.004, 16), { at: [-0.072, 0.045 - i * 0.045, 0.0135], rot: [Math.PI / 2, 0, 0] });
     f.add(q.build()); g.add(f); return f;
   });
   const chest = (k: number) => { flaps[0].rotation.y = -2.5 * Math.min(1, k * 1.6); flaps[1].rotation.y = 2.5 * Math.min(1, k * 1.6); door.rotation.y = -2.2 * Math.max(0, (k - 0.45) / 0.55); };
@@ -122,17 +125,21 @@ export function buildHer(m: Mats) {
   hk.add(m.walnut, sculpt(hair, [-0.104, 0.03, -0.11], [0.104, 0.222, 0.1], 0.0062));
   // the mouth is one line, engraved; the cheeks are only paint
   hk.add(m.black, tube([[-0.0165, 0.0505, 0.0715], [-0.006, 0.0478, 0.0775], [0.006, 0.0478, 0.0775], [0.0165, 0.0505, 0.0715]], 0.0012, 18, 6));
+  // the cheeks: red paint, laid on where the face really is
+  for (const s of [-1, 1]) { const n = new THREE.Vector3(s * 0.54, -0.25, 0.8).normalize(), o = new THREE.Vector3(0, 0.074, 0.02), q = o.clone(); let l = 0.03; while (l < 0.12 && face(q.copy(o).addScaledVector(n, l).x, q.y, q.z) < 0) l += 0.0005; hk.add(m.plain(0x9c3a26, 0.75), ball(0.0115, 26), { at: q.addScaledVector(n, 0.0014 - 0.0115).toArray() as V3 }); }
   head.add(hk.build());
-  for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.0135, 26), new THREE.MeshStandardMaterial({ color: 0xa83a2a, roughness: 0.7, transparent: true, opacity: 0.55, depthWrite: false })); const n = new THREE.Vector3(s * 0.62, -0.02, 0.8).normalize(); c.position.set(s * 0.051, 0.066, 0.0655); c.position.addScaledVector(n, 0.0045); c.lookAt(c.position.clone().add(n)); head.add(c); }
   const eyes = [-1, 1].map((s) => {
     const e = new THREE.Group(); e.position.set(s * eyeAt[0], eyeAt[1], eyeAt[2]);
     const globe = new THREE.Group(), gk = new Kit(); gk.add(m.plain(0xf0ead8, 0.12), ball(0.0158, 26)); gk.add(m.plain(0x2c1a10, 0.1), ball(0.0098, 20), { at: [0, 0, 0.0092], scale: [1, 1, 0.76] }); gk.add(m.black, ball(0.0056, 14), { at: [0, 0, 0.0132], scale: [1, 1, 0.76] }); globe.add(gk.build()); e.add(globe);
     // lids: a half shell above that comes down
     const lid = new THREE.Mesh(new THREE.SphereGeometry(0.0172, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), skin.clone()); (lid.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; e.add(lid); head.add(e);
+    lid.add(piece(m.black, torus(0.0177, 0.0014, 26, 6, Math.PI), { rot: [Math.PI / 2, 0, 0] }));
+    // and one below that stays where it is, so that the two meet in a line
+    const low = new THREE.Mesh(lid.geometry, lid.material); low.rotation.x = SHUT + Math.PI; low.scale.setScalar(0.985); e.add(low);
     return { globe, lid };
   });
   /** 0 = shut, 1 = wide open */
-  const lids = (k: number) => { for (const e of eyes) e.lid.rotation.x = THREE.MathUtils.lerp(1.5, -0.62, k); };
+  const lids = (k: number) => { for (const e of eyes) { e.globe.visible = k > 0.03; e.lid.rotation.x = THREE.MathUtils.lerp(SHUT, -0.62, k); } };
   g.add(head);
 
   // ---- hands on the counter
@@ -141,7 +148,7 @@ export function buildHer(m: Mats) {
   // the key on its ribbon, with its price
   const key = new THREE.Group(), ks = keyShape(m.steel, [[0, 0.012], [0.0065, 0.007], [0.013, 0.012], [0.0195, 0.007]], { bow: 3 }); const blue = m.steel.clone(); blue.color.setRGB(0.38, 0.62, 1.25); blue.name = 'bluesteel'; ks.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = blue; });
   ks.scale.setScalar(0.62); ks.position.set(-0.012, 1.052, 0.106); ks.rotation.set(0.12, 0, 0.1); key.add(ks); const rib = m.plain(0x7a1a1e, 0.8); key.add(piece(rib, tube([[-0.06, 1.13, 0.015], [-0.045, 1.105, 0.066], [-0.012, 1.078, 0.1], [0.004, 1.08, 0.101], [0.045, 1.108, 0.066], [0.06, 1.13, 0.015]], 0.0021, 30, 6)));
-  const tag = card(canvasTexture(420, 250, (x, w, h) => { paperGround(x, w, h, '#ecdfba', '#c8b080'); x.strokeStyle = '#7a1a14'; x.lineWidth = 5; x.strokeRect(12, 12, w - 24, h - 24); write(x, ['FOR SALE'], w / 2, 58, 48, { color: '#7a1a14' }); write(x, ['The price is one thing', 'that costs nothing.'], w / 2, 158, 40, { italic: true, max: w - 50 }); }), 0.058, 0.0345, { rough: 1 }); tag.position.set(0.043, 1.055, 0.1035); tag.rotation.set(-0.1, 0.18, -0.09); key.add(tag, piece(rib, limbs([0.004, 1.08, 0.101], [0.02, 1.068, 0.103], 0.0012))); g.add(key);
+  const tag = card(canvasTexture(420, 250, (x, w, h) => { paperGround(x, w, h, '#b3a27a', '#94815a'); x.strokeStyle = '#6a120c'; x.lineWidth = 5; x.strokeRect(12, 12, w - 24, h - 24); write(x, ['FOR SALE'], w / 2, 56, 52, { color: '#5c0d08' }); write(x, ['The price is one thing', 'that costs nothing.'], w / 2, 158, 43, { max: w - 40, color: '#140a04' }); }), 0.058, 0.0345, { rough: 1 }); tag.position.set(0.043, 1.055, 0.1035); tag.rotation.set(-0.1, 0.18, -0.09); key.add(tag, piece(rib, limbs([0.004, 1.08, 0.101], [0.02, 1.068, 0.103], 0.0012))); g.add(key);
   void prof;
   return { g, head, eyes, lids, chest, marbles, left, right, pen, key };
 }

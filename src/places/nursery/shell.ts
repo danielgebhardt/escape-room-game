@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvasTexture, card, paperGround, write } from '../../gfx/draw.ts';
 import { TIME } from '../../gfx/fx.ts';
-import { ball, box, cyl, frame, Kit, limbs, piece, strip, torus, type P2 } from '../../gfx/geo.ts';
+import { ball, box, clamp, cyl, frame, Kit, limbs, piece, shape, slab, strip, torus, type P2 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { SKIRT } from '../../room/shell.ts';
 import { DOOR, HALF, KNEE, L, RIDGE, roof, ROUND, ROUNDR, SLOPE, STAIRS } from './plan.ts';
@@ -65,15 +65,20 @@ export function buildShell(m: Mats) {
   k.add(m.oak, box(0.12, 0.16, L, 0.012, 'z'), { at: [0, RIDGE - 0.07, -L / 2], cast: false });
   for (const z of [-0.98, -3.68]) k.add(m.oak, box(1.36, 0.1, 0.09, 0.01, 'x'), { at: [0, 2.44, z], cast: false });
   // the two ends, boarded up to the roof
-  const gable = (z: number, turn: number, cut: (x: number) => [number, number][]) => k.in([0, 0, z], [0, turn, 0], () => {
+  const gable = (z: number, turn: number, cut: (x: number) => [number, number][], round = false) => k.in([0, 0, z], [0, turn, 0], () => {
     const n = 34, w = (HALF * 2) / n;
-    for (let i = 0; i < n; i++) { const x = -HALF + (i + 0.5) * w, top = roof(x) + 0.05; let y = 0; for (const [a, b] of [...cut(x), [top, top] as [number, number]]) { if (a > y + 0.01) k.add(cream, box(w - 0.003, a - y, 0.02, 0.004, 'y'), { at: [x, (a + y) / 2, 0], cast: false }); y = Math.max(y, b); } }
+    for (let i = 0; i < n; i++) {
+      const x = -HALF + (i + 0.5) * w, top = roof(x) + 0.05, d = x - ROUND[0], R = ROUNDR + 0.05, half = w / 2 - 0.0015;
+      // a board that meets the round window is cut along its edge
+      if (round && Math.abs(d) - half < R) { for (const s of [-1, 1]) { const arc = Array.from({ length: 9 }, (_, q) => { const e = clamp(d - half + (q / 8) * half * 2, -R, R); return [x - half + (q / 8) * half * 2, ROUND[1] + s * Math.sqrt(Math.max(0, R * R - e * e))] as P2; }); k.add(cream, slab(shape(s < 0 ? [[x - half, 0], [x + half, 0], ...arc.reverse()] : [...arc, [x + half, top], [x - half, top]]), 0.02, 0.002, 6, 'y'), { at: [0, 0, -0.01], cast: false }); } continue; }
+      let y = 0; for (const [a, b] of [...cut(x), [top, top] as [number, number]]) { if (a > y + 0.01) k.add(cream, box(w - 0.003, a - y, 0.02, 0.004, 'y'), { at: [x, (a + y) / 2, 0], cast: false }); y = Math.max(y, b); }
+    }
   });
-  gable(-L, 0, (x) => { const c: [number, number][] = []; if (Math.abs(x - DOOR.x) < DOOR.w / 2 + 0.02) c.push([0, DOOR.h]); const d = x - ROUND[0]; if (Math.abs(d) < ROUNDR + 0.05) { const e = Math.sqrt((ROUNDR + 0.05) ** 2 - d * d); c.push([ROUND[1] - e, ROUND[1] + e]); } return c; });
+  gable(-L, 0, (x) => (Math.abs(x - DOOR.x) < DOOR.w / 2 + 0.02 ? [[0, DOOR.h]] : []), true);
   gable(0, Math.PI, (x) => (Math.abs(-x - STAIRS.x) < STAIRS.w / 2 ? [[0, STAIRS.h]] : []));
   // the round window
   k.in([ROUND[0], ROUND[1], -L], [0, 0, 0], () => {
-    k.add(m.oak, new THREE.LatheGeometry(([[ROUNDR, -0.12], [ROUNDR, 0.03], [ROUNDR + 0.02, 0.045], [ROUNDR + 0.05, 0.035], [ROUNDR + 0.075, 0.045], [ROUNDR + 0.09, 0.012]] as P2[]).map(([a, b]) => new THREE.Vector2(a, b)), 64), { rot: [Math.PI / 2, 0, 0], cast: false });
+    k.add(m.oak, new THREE.LatheGeometry(([[ROUNDR, -0.12], [ROUNDR, 0.03], [ROUNDR + 0.02, 0.045], [ROUNDR + 0.05, 0.035], [ROUNDR + 0.075, 0.045], [ROUNDR + 0.09, 0.012]] as P2[]).reverse().map(([a, b]) => new THREE.Vector2(a, b)), 64), { rot: [Math.PI / 2, 0, 0], cast: false });
     for (const a of [0, Math.PI / 2]) k.add(m.oak, box(ROUNDR * 2, 0.024, 0.03, 0.005, 'x'), { rot: [0, 0, a], at: [0, 0, -0.03], cast: false }); k.add(m.oak, torus(ROUNDR * 0.52, 0.012, 48, 8), { at: [0, 0, -0.03], cast: false }); k.add(m.brass, cyl(0.02, 0.02, 20), { at: [0, 0, -0.01], rot: [Math.PI / 2, 0, 0], cast: false });
   });
   const pane = rainy(); pane.position.set(ROUND[0], ROUND[1], -L - 0.05); root.add(pane);
@@ -121,7 +126,7 @@ export function sketches(m: Mats): THREE.Group {
       x.strokeStyle = 'rgba(40,28,20,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(20, 232); x.lineTo(w - 20, 232); x.moveTo(w / 2, 40); x.lineTo(w / 2, 340); x.stroke();
       write(x, [`${i + 1}.`], 34, 34, 34, { italic: true }); if (n) write(x, [n], w / 2, 368, 36, { italic: true });
     }), 0.2, 0.25, { rough: 1 });
-    c.position.set(-0.3 + (i % 3) * 0.29 + Math.sin(i * 5) * 0.012, i < 3 ? 0.15 : -0.15, 0.006 + i * 0.0008); c.rotation.z = Math.sin(i * 7.3) * 0.07; g.add(c, piece(m.brass, ball(0.006, 10), { at: [c.position.x, c.position.y + 0.112, 0.01] }));
+    c.position.set(-0.245 + (i % 3) * 0.245 + Math.sin(i * 5) * 0.012, i < 3 ? 0.15 : -0.15, 0.006 + i * 0.0008); c.rotation.z = Math.sin(i * 7.3) * 0.07; g.add(c, piece(m.brass, ball(0.006, 10), { at: [c.position.x, c.position.y + 0.112, 0.01] }));
   });
   return g;
 }
