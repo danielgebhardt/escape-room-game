@@ -33,9 +33,9 @@ export async function buildWinding(e: Engine, m: Mats, step: (k: number) => Prom
   /** Lights the room for this moment of the morning. */
   const light = (k: number) => {
     DAWN.value = k; const day = clamp((k - 0.12) / 0.88);
-    three(0x7d93c8, 0xb08aa0, 0xffa262, 0xffdca8, k, c); sun.color.copy(c); dial.color.copy(c); sun.intensity = lerp(30, 360, day * day); dial.intensity = lerp(2.2, 10, day);
-    three(0x6f88c0, 0xa88ba8, 0xf0a880, 0xffe4c4, k, c); panes.forEach((p) => { p.color.copy(c); p.intensity = lerp(0.7, 4.5, day); });
-    lamp.intensity = lerp(3.0, 1.1, day); hang.intensity = lerp(8, 1.2, day); bench.intensity = lerp(5, 0.9, day); carry.intensity = lerp(1.7, 0.6, day);
+    three(0x7d93c8, 0xb08aa0, 0xffa262, 0xffcf90, k, c); sun.color.copy(c); dial.color.copy(c); sun.intensity = lerp(30, 360, day * day); dial.intensity = lerp(2.2, 10, day);
+    three(0x6f88c0, 0xa88ba8, 0xf0a880, 0xffe4c4, k, c); panes.forEach((p) => { p.color.copy(c); p.intensity = lerp(0.7, 2.6, day); });
+    e.exposure = lerp(1.4, 1.12, day); desk.lampGlow.material.uniforms.power.value = lerp(0.35, 0.1, day); lamp.intensity = lerp(3.0, 0.25, day); hang.intensity = lerp(8, 1.2, day); bench.intensity = lerp(5, 0.4, day); carry.intensity = lerp(1.7, 0.6, day);
     three(0x7f8fb0, 0x9a90a8, 0xd8a890, 0xf0dcc8, k, c); hemi.color.copy(c); hemi.intensity = lerp(0.36, 0.85, day);
   };
   const carryTo = (cam: THREE.PerspectiveCamera) => { carry.position.set(0.22, 0.2, 0.05).applyQuaternion(cam.quaternion).add(cam.position); };

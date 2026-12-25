@@ -28,7 +28,9 @@ const t0 = Date.now();
 export const log = (s: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
 let shot = 0;
 export async function done(code: number) { await b.close(); server.close(); process.exit(code); }
+let failing = false;
 export async function fail(why: string): Promise<never> {
+  if (failing) process.exit(1); failing = true; // the browser itself is gone
   console.error(`FAILED: ${why}`); for (const e of errors) console.error(e.slice(0, 800));
   console.error(await p.evaluate(() => { const g = (window as any).__nov?.game; return g ? JSON.stringify({ spot: g.view.spot.id, free: g.free, busy: g.busy, s: g.s, caption: document.getElementById('caption')?.textContent }) : 'no game'; }));
   fs.mkdirSync('shots', { recursive: true }); await p.evaluate(() => (window as any).__nov?.frame(0.016, true)); await p.screenshot({ path: `shots/failed-${W}.png`, timeout: 60000 });
@@ -38,7 +40,7 @@ export const state = () => p.evaluate(() => { const g = (window as any).__nov.ga
 /** lets the game's clock run */
 export const run = (s: number) => p.evaluate(async (t) => { const n = (window as any).__nov; for (let i = 0; i < t * 20; i++) { n.frame(0.05, false); for (let k = 0; k < 6; k++) await 0; } }, s);
 /** lets it run until nothing is going on */
-export async function settle(most = 30) { for (let i = 0; i < most * 2; i++) { await run(0.5); if (await p.evaluate(() => { const n = (window as any).__nov; return !!n.game && (n.game.free || n.ui.covered || !!n.game.hand.item); })) return; } await fail('the game never came to rest'); }
+export async function settle(most = 30) { for (let i = 0; i < most * 2; i++) { await run(0.5); if (!(await p.evaluate(() => !!(window as any).__nov.game))) { await p.waitForTimeout(400); continue; } if (await p.evaluate(() => { const n = (window as any).__nov; return n.game.free || n.ui.covered || !!n.game.hand.item; })) return; } await fail('the game never came to rest'); }
 export async function pic(name: string) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => { const n = (window as any).__nov; n.engine.fade = 1; n.frame(0.016, true); }); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}-${name}.jpg`, type: 'jpeg', quality: 85, timeout: 60000 }); }
 export const seen = (id: string) => p.evaluate((i) => (window as any).__nov.game.touch.where(i) as { x: number; y: number } | null, id);
 export async function where(id: string) { const q = await p.evaluate((i) => (window as any).__nov.game.touch.where(i), id); return (q as { x: number; y: number } | null) ?? fail(`${id} is not on the screen`); }
@@ -86,8 +88,8 @@ const flat = (x: any) => JSON.stringify(x?.pairs ? { ...x, pairs: [...x.pairs].s
 /** closes the page and carries on from what was kept */
 export async function reload(what: string) { if (QUICK) return; const a = await state(); await open('Continue'); const c = await state(); for (const k of Object.keys(c).filter((q) => !['time', 'spot', 'free', 'v'].includes(q))) if (flat((a as any)[k]) !== flat((c as any)[k])) await fail(`${what}: ${k} was ${JSON.stringify((a as any)[k])}, is ${JSON.stringify((c as any)[k])}`); log(`carried on: ${what}`); }
 
-/** begins from a stored game instead of the very start */
-export const store = (s: object) => p.addInitScript(`if (!localStorage.getItem('nov.save.v1')) localStorage.setItem('nov.save.v1', ${JSON.stringify(JSON.stringify(s))});`);
-export async function finish(what: string) { if (errors.length) await fail('there were errors on the page'); log(`${what} at ${W}x${H}${TOUCH ? ' by touch' : ''}`); await done(0); }
+/** Begins from a stored game instead of the very start. `--with=<file>`: from the game another run kept with `--keep=<file>`, at this one's door (`tools/house.ts` plays the whole house like that). */
+export const store = (own_: { at?: string; [k: string]: unknown }) => { const f = arg('with'), kept = f ? JSON.parse(fs.readFileSync(f, 'utf8')) : null, s = kept ? { ...kept, at: own_.at ?? kept.at } : own_; return p.addInitScript(`if (!localStorage.getItem('nov.save.v1')) localStorage.setItem('nov.save.v1', ${JSON.stringify(JSON.stringify(s))});`); };
+export async function finish(what: string) { const k = arg('keep'); if (k) fs.writeFileSync(k, (await p.evaluate(() => { (window as any).__nov.game.keep(); return localStorage.getItem('nov.save.v1'); })) ?? ''); if (errors.length) await fail('there were errors on the page'); log(`${what} at ${W}x${H}${TOUCH ? ' by touch' : ''}`); await done(0); }
 process.on('unhandledRejection', (e) => void fail(String(e).slice(0, 700)));
 process.on('uncaughtException', (e) => void fail(String(e).slice(0, 700)));

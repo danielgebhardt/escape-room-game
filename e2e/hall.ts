@@ -1,14 +1,17 @@
 /**
  * Plays the Hall of Other Weather in a real browser, from the door of the first room to the gate at its end. The other rooms are stepped over.
- *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|--to=wings: one half only] [--quick]
+ *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|gate] [--to=wings|model] [--quick]
  */
+import { repairModel } from '../src/story/model.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
+import { repairKitchen } from '../src/story/kitchen.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
 import { arg, back, click, finish, home, must, open, p, pic, reload, run, settle, state, store, tap, use } from './kit.ts';
 
 const DOOR = { v: 1, at: 'hall', time: 1800, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 /** the conservatory, when it has given what it has to give */
 const GROWN = repairConservatory({ seen: true, pane: true });
+const COOKED = repairKitchen({ seen: true, pane: true });
 const cord = async (...l: string[]) => { for (const w of l) { await tap(`cord${['rain', 'gale', 'snow', 'noon'].indexOf(w) >= 0 ? ['rain', 'gale', 'snow', 'noon'].indexOf(w) : (await state()).hall.panes.indexOf(w) + 4}`, 60); await run(0.5); await settle(60); } };
 const far = async () => { await home(); await tap('@floor'); await tap('@far'); };
 const cords = async () => { await home(); await tap('@cords'); };
@@ -20,11 +23,9 @@ const wing = async (id: string) => {
   for (let i = 0; i < 60 && !(await at('hall')); i++) { await run(0.5); await p.waitForTimeout(300); }
   await must('and in the hall again', (s) => s.at === 'hall');
 };
-/** nor is one that hasn't been built yet */
-const noWing = async () => { await p.waitForTimeout(300); if (await p.locator('.card', { hasText: 'Look around a little longer' }).count()) await click('Look around a little longer'); };
 
-if (arg('from') === 'wings') {
-  await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: { seen: true, pane: true }, conservatory: GROWN });
+if (arg('from') === 'wings' || arg('from') === 'gate') {
+  await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: COOKED, conservatory: GROWN });
   await open('Continue');
 } else {
   await store(DOOR); await open('Continue'); await run(8); await settle(); await must('in the hall', (s) => s.at === 'hall' && s.hall.seen);
@@ -43,7 +44,7 @@ if (arg('from') === 'wings') {
   await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('a key of ice', (s) => s.has.includes('icekey'));
   await reload('with a key of ice'); await cords(); await cord('noon'); await must('noon melts it', (s) => s.hall.ice === 1); await cord('noon', 'rain');
   await home(); await tap('@wrain'); await use('mold', 'win0'); await home(); await tap('@wsnow'); await use('moldwater', 'win2', 40); await must('another key of ice', (s) => s.hall.ice === 3);
-  await home(); await tap('@kitchen'); await tap('kdoor'); await use('icekey', 'klock', 40); await must('the kitchen is open', (s) => s.hall.ice === 4); await noWing(); await pic('kitchen');
+  await home(); await tap('@kitchen'); await tap('kdoor'); await use('icekey', 'klock', 40); await must('the kitchen is open', (s) => s.hall.ice === 4); await wing('kitchen'); await pic('kitchen');
   await home(); await tap('@bracket'); await tap('ring'); await must('the ember again', (s) => s.has.includes('ember'));
   // the end of the rainbow
   await home(); await tap('@pot'); await tap('pot'); await must('nothing in the pot', (s) => s.hall.pull === 0);
@@ -59,19 +60,22 @@ if (arg('from') === 'wings') {
   await back(); await tap('@garden'); await tap('gdoor'); await use('greenkey', 'glock', 40); await must('the conservatory is open', (s) => s.hall.green === 3); await wing('conservatory');
   if (arg('to') === 'wings') await finish('the first half of the hall is solved');
   // what the wings would have given
-  await p.evaluate((grown) => { const g = (window as any).__nov.game; g.s.kitchen.pane = true; Object.assign(g.s.conservatory, grown); g.keep(); }, GROWN);
+  await p.evaluate(([cooked, grown]) => { const g = (window as any).__nov.game; Object.assign(g.s.kitchen, cooked); Object.assign(g.s.conservatory, grown); g.keep(); }, [COOKED, GROWN] as const);
 }
-await far(); await pic('far'); await tap('@east'); await use('tidepane', 'win5', 40); await must('the sea is back', (s) => s.hall.panes.join() === ',tide');
-await back(); await tap('@west'); await use('springpane', 'win4', 40); await must('and April', (s) => s.hall.panes.join() === 'spring,tide'); await reload('with both windows whole');
-// a door that grows
-await cords(); if ((await state()).hall.open.includes('gale')) await cord('gale'); if (!(await state()).hall.open.includes('rain')) await cord('rain');
-await cord('spring'); await must('the door has grown', (s) => s.hall.size === 1 && s.hall.wet); await pic('grown'); await cord('spring', 'spring', 'spring', 'spring'); await must('and grown up', (s) => s.hall.size === 3);
-// a walk on the sea
-await cord('tide', 'snow'); await must('the sea is frozen', (s) => s.hall.open.join() === 'tide,snow'); await far(); await tap('@east'); await pic('frozen'); await tap('win5', 40); await must('out on the ice', (s) => s.spot === 'ice'); await pic('ice');
-await tap('@mooring'); await pic('post'); await tap('seakey'); await must('the key', (s) => s.has.includes('modelkey')); await back(); await back(); await must('and in again', (s) => s.spot === 'east');
-await back(); await tap('@little'); await use('modelkey', 'modeldoor'); await must('the door is swollen', (s) => s.hall.model === 1);
-await cords(); await cord('noon'); await must('dry', (s) => !s.hall.wet); await far(); await tap('@little'); await use('modelkey', 'modeldoor', 40); await must('the Model Room is open', (s) => s.hall.model === 2); await noWing(); await pic('model');
+if (arg('from') !== 'gate') {
+  await far(); await pic('far'); await tap('@east'); await use('tidepane', 'win5', 40); await must('the sea is back', (s) => s.hall.panes.join() === ',tide');
+  await back(); await tap('@west'); await use('springpane', 'win4', 40); await must('and April', (s) => s.hall.panes.join() === 'spring,tide'); await reload('with both windows whole');
+  // a door that grows
+  await cords(); if ((await state()).hall.open.includes('gale')) await cord('gale'); if (!(await state()).hall.open.includes('rain')) await cord('rain');
+  await cord('spring'); await must('the door has grown', (s) => s.hall.size === 1 && s.hall.wet); await pic('grown'); await cord('spring', 'spring', 'spring', 'spring'); await must('and grown up', (s) => s.hall.size === 3);
+  // a walk on the sea
+  await cord('tide', 'snow'); await must('the sea is frozen', (s) => s.hall.open.join() === 'tide,snow'); await far(); await tap('@east'); await pic('frozen'); await tap('win5', 40); await must('out on the ice', (s) => s.spot === 'ice'); await pic('ice');
+  await tap('@mooring'); await pic('post'); await tap('seakey'); await must('the key', (s) => s.has.includes('modelkey')); await back(); await back(); await must('and in again', (s) => s.spot === 'east');
+  await back(); await tap('@little'); await use('modelkey', 'modeldoor'); await must('the door is swollen', (s) => s.hall.model === 1);
+  await cords(); await cord('noon'); await must('dry', (s) => !s.hall.wet); await far(); await tap('@little'); await use('modelkey', 'modeldoor', 40); await must('the Model Room is open', (s) => s.hall.model === 2); await wing('model');
+  if (arg('to') === 'model') await finish('the third door is open');
+  await p.evaluate((solved) => { const g = (window as any).__nov.game; g.s.model = solved; g.keep(); }, repairModel({ key: true }));
+}
 // the gate
-await p.evaluate(() => { const g = (window as any).__nov.game; g.s.model.key = true; g.keep(); });
-await back(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await noWing(); await pic('stairs');
+await home(); await far(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await wing('nursery'); await pic('stairs');
 await reload('at the end'); await finish('the hall is solved from start to end');

@@ -5,9 +5,10 @@
 import { ANSWER } from '../src/puzzles/gears.ts';
 import { SCHEDULE } from '../src/puzzles/schedule.ts';
 import { MARKS } from '../src/puzzles/signer.ts';
+import { repairConservatory } from '../src/story/conservatory.ts';
 import { arg, back, click, fail, finish, H, home, must, open, p, path_, pic, reload, run, settle, state, store, tap, TOUCH, use, W } from './kit.ts';
 
-const DOOR = { v: 1, at: 'winding', time: 9000, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, hall: { seen: true, letter: true, gate: true, green: 3, ice: 4, model: 2, size: 3, pull: 2, panes: ['tide', 'spring'] }, nursery: { up: true }, lots: ['letter', 'coat', 'reception', 'cabinet', 'h-gale', 'h-balloon', 'h-pot', 'h-shoes', ...SCHEDULE.map((l) => l.lot)], said: ['walk', 'back', 'hand', 'use', 'ember'] };
+const DOOR = { v: 1, at: 'winding', time: 9000, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, hall: { seen: true, letter: true, gate: true, green: 3, ice: 4, model: 2, size: 3, pull: 2, panes: ['tide', 'spring'] }, conservatory: repairConservatory({ seen: true, pane: true }), nursery: { up: true }, lots: ['letter', 'coat', 'reception', 'cabinet', 'h-gale', 'h-balloon', 'h-pot', 'h-shoes', ...SCHEDULE.map((l) => l.lot)], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 const press = async (sel: string) => { const l = p.locator(sel).last(); await l.scrollIntoViewIfNeeded(); if (TOUCH) await l.tap(); else await l.click(); await p.waitForTimeout(60); };
 const names = SCHEDULE.map((l) => l.lot), KEPT = [0, 3, 5, 7, 9];
 

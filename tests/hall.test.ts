@@ -1,9 +1,11 @@
+import { repairModel } from '../src/story/model.ts';
 import { describe, expect, it } from 'vitest';
 import { both, drift, GROWN, hooks, pairOf, PAIRS, pull, season, WEATHERS, type Balloon, type Door, type Weather } from '../src/puzzles/weather.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
 import { step } from '../src/story/hints.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
 import { freshHall, HALL, MET, repairHall } from '../src/story/hall.ts';
+import { repairKitchen } from '../src/story/kitchen.ts';
 import { carried, fresh, repair, type State } from '../src/story/state.ts';
 
 describe('the windows', () => {
@@ -76,14 +78,14 @@ const WALK: [string, (s: State) => void][] = [
   ['h-hook', (s) => { s.hall.open = ['gale']; s.hall.balloon = { at: 3, up: false }; s.hall.green = 1; }],
   ['h-reel', (s) => { s.hall.green = 2; s.hall.balloon = { at: 0, up: false }; }],
   ['h-greenlock', (s) => { s.hall.green = 3; }],
-  ['h-kitchen', (s) => { s.kitchen.pane = true; }],
+  ['h-kitchen', (s) => { s.kitchen = repairKitchen({ seen: true, pane: true }); }],
   ['h-garden', (s) => { s.conservatory = repairConservatory({ seen: true, pane: true }); }],
   ['h-panes', (s) => { s.hall.panes = ['spring', 'tide']; }],
   ['h-grow', (s) => { s.hall.open = ['rain', 'spring']; s.hall.size = GROWN; s.hall.wet = true; }],
   ['h-sea', (s) => { s.hall.open = ['tide', 'snow']; s.hall.model = 1; }],
   ['h-dry', (s) => { s.hall.open = ['noon']; s.hall.wet = false; }],
   ['h-model', (s) => { s.hall.model = 2; }],
-  ['h-upstairs', (s) => { s.model.key = true; }],
+  ['h-upstairs', (s) => { s.model = repairModel({ key: true }); }],
   ['h-gate', (s) => { s.hall.gate = true; }],
 ];
 /** a game that has come through the first room */
