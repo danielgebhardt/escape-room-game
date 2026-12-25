@@ -282,7 +282,7 @@ class Kitchen extends Place {
     const k = this.k; this.ui.select(null);
     await this.act(async () => {
       if (this.view.spot.id !== 'table') await this.walk('table');
-      this.mind('table'); k.cards = 'laid'; this.keep(); sfx.slide(0.6);
+      this.mind('table'); k.cards = 'laid'; this.keep(); this.look('k_table', true); sfx.slide(0.6);
       const c = this.r.table.cards; LOOSE.forEach((g) => { c[g].visible = true; c[g].position.set(TABLE.x, TABLE.top - 0.3, TABLE.z + 0.6); });
       await tween(0.6, (q) => { this.tray(q); this.stir(); }); this.cards(0.5); noise.tin(); await wait(0.25); noise.tin(); await wait(0.4);
       this.say('Six cards, and six empty places.'); this.teach('Tap a card and then a place, or drag the card there.');
@@ -343,7 +343,7 @@ class Kitchen extends Place {
     if (i) return this.wrong(i); const k = this.k;
     if (k.cork) { this.say('The tube is empty now, except for the sea.'); return; }
     this.mind('tide');
-    if (k.tide >= 5) { k.cork = true; this.r.west.cork.visible = false; sfx.cork(); noise.splash(); this.keep(); this.say('The key, and the cork that brought it up.'); return; }
+    if (k.tide >= 5) { k.cork = true; this.r.west.cork.visible = false; sfx.cork(); noise.splash(); this.keep(); this.look('k_tube', true); this.say('The key, and the cork that brought it up.'); return; }
     if (!this.look('k_tube')) this.say(k.tide > 3 ? 'The cork has come up with the water. It is still too far down for my arm.' : 'The key floats on its cork, far down in the tube. My arm is not that long.');
   }
   private async cupboard(i: Item | null) {
@@ -369,7 +369,9 @@ class Kitchen extends Place {
   protected async read(i: Item): Promise<boolean> { if (i !== 'seatnote') return false; await this.ui.paper(SEATNOTE, true); return true; }
 
   // ---------------------------------------------------------------- the diving bell
-  private needFlame() { this.say(hasEmber(this.s) ? 'It wants a flame. I am carrying one.' : 'It wants a flame, and I am not carrying one at the moment.'); }
+  /** the bell, or later the jar, has gone up with the water, out of sight */
+  private afloat() { const k = this.k; if (k.lead !== 'hung') this.say('The bell has floated up above the opening. I cannot reach it from here.'); else if (k.melted && !k.thyme) this.say('The jar has floated up above the opening. I cannot reach it from here.'); }
+  private needFlame() { this.say(hasEmber(this.s) ? 'It wants a flame. I am carrying one.' : this.s.hall.bracket ? 'It wants a flame, and I have left the ember in the hall.' : 'It wants a flame, and I have left the ember in the earth of the conservatory.'); }
   private async tapBell(i: Item | null) {
     const k = this.k, w = this.r.west; this.mind('cellar');
     if (k.lead === 'hung') { if (i) return this.wrong(i); void this.walk('shaft', 'k_cellar'); return; }
@@ -519,7 +521,7 @@ class Kitchen extends Place {
   // ---------------------------------------------------------------- supper
   private async serve(n: number) {
     const k = this.k; this.ui.select(null); if (k.served) return;
-    if (n !== this.seatOf('honor')) { sfx.soft(); this.say(`That is the place of ${GUESTBOOK[GUESTS.find((g) => this.seatOf(g) === n)!].name.replace(/^The /, 'the ')}. The soup was not made for them.`); return; }
+    if (n !== this.seatOf('honor')) { sfx.soft(); this.say(`That is the place of ${GUESTBOOK[GUESTS.find((g) => this.seatOf(g) === n)!].name.replace(/^The /, 'the ')}. The soup was not made for that guest.`); return; }
     if (this.pump) await this.pump;
     await this.act(async () => {
       const r = this.r, from = k.tide; k.served = true; k.fire = false; this.setBowl(); r.table.bowl.visible = true; sfx.put(); this.keep();
@@ -555,16 +557,16 @@ class Kitchen extends Place {
   // ---------------------------------------------------------------- what can be touched
   /** From the middle of the room: where a tap takes you. */
   private places() {
-    const to = (spot: string, first?: string, about?: Topic) => this.calm(() => { this.ui.select(null); if (about) this.mind(about); void this.walk(spot, first); });
-    const a = (id: string, size: V3, at: V3, spot: string, first?: string, about?: Topic) => this.area(id, size, at, to(spot, first, about));
+    const to = (spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => this.calm(async () => { this.ui.select(null); if (about) this.mind(about); await this.walk(spot, typeof first === 'function' ? first() : first); if (face && innerWidth < innerHeight) this.view.show(V(...face)); });
+    const a = (id: string, size: V3, at: V3, spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => this.area(id, size, at, to(spot, first, about, face));
     a('helm', [0.95, 1.5, 0.6], [HELM[0], 0.85, HELM[2]], 'helm', 'k_wheel');
     this.area('table', [3.2, 0.5, 1.35], [TABLE.x, 0.72, TABLE.z], this.calm((i) => { if (i === 'placecards') return void this.lay(); this.ui.select(null); if (this.k.cards !== 'shelf') this.mind('table'); void this.walk('table', 'k_table'); }));
     a('stools', [3.2, 0.5, 1.7], [TABLE.x, 0.24, TABLE.z], 'table', 'k_table');
-    a('range', [1.45, 1.15, 0.8], [RANGE.x, 1.12, -D / 2 + 0.4], 'range', 'k_range', 'range'); a('thepot', [0.6, 1.1, 0.6], [POT.home, 0.62, POT.z], 'range', 'k_pot', 'range'); a('hand', [0.95, 1.1, 0.5], [-0.12, 1.55, -2.75], 'range', 'k_hand', 'range');
+    a('range', [1.45, 1.15, 0.8], [RANGE.x, 1.12, -D / 2 + 0.4], 'range', 'k_range', 'range'); a('thepot', [0.6, 1.1, 0.6], [POT.home, 0.62, POT.z], 'range', 'k_pot', 'range'); a('hand', [0.95, 1.1, 0.5], [-0.12, 1.55, -2.75], 'range', 'k_hand', 'range', [HAND[0] - 0.3, HAND[1], HAND[2]]);
     this.area('recipe', [0.45, 0.56, 0.12], [FRAME[0], FRAME[1], FRAME[2] + 0.05], () => void this.readRecipe());
     a('pans', [2.35, 1.9, 0.5], [PANSAT.x + 0.98, 1.55, PANSAT.z], 'pans', 'k_pans', 'larder'); a('larder', [0.9, 1.05, 0.2], [LARDER.x, LARDER.y, -2.92], 'pans', 'k_larder', 'larder');
-    a('window', [0.25, 1.4, 1.3], [-W / 2, WINDOW.y, WINDOW.z], 'window', 'k_window'); a('sink', [0.55, 0.75, 1.25], [-W / 2 + 0.28, 0.5, WINDOW.z], 'window', 'k_window'); a('tube', [0.3, 1.5, 0.36], [TUBE.x, 0.75, TUBE.z], 'tube', 'k_tube', 'tide');
-    a('bell', [0.5, 2.0, 0.85], [-W / 2, 0.98, SHAFT.z], 'bell', 'k_bell', 'cellar');
+    a('window', [0.25, 1.4, 1.3], [-W / 2, WINDOW.y, WINDOW.z], 'window', 'k_window'); a('sink', [0.55, 0.75, 1.25], [-W / 2 + 0.28, 0.5, WINDOW.z], 'window', 'k_window'); a('tube', [0.3, 1.5, 0.36], [TUBE.x, 0.75, TUBE.z], 'tube', () => (this.k.tide < 5 && !this.k.cork ? 'k_tube' : undefined), 'tide');
+    this.area('bell', [0.5, 2.0, 0.85], [-W / 2, 0.98, SHAFT.z], this.calm(async () => { this.ui.select(null); this.mind('cellar'); await this.walk('bell', 'k_bell'); if (this.k.tide > 5) this.afloat(); }));
     a('case', [0.36, 2.6, 2.75], [W / 2 - 0.16, 1.3, 1.12], 'case', 'k_case', 'bay');
     a('cupboard', [1.15, 1.2, 0.35], [CUPBOARD.x, CUPBOARD.y, D / 2 - 0.16], 'cupboard', 'k_cupboard');
     a('icebox', [0.78, 1.45, 0.55], [ICEBOX[0], 0.7, ICEBOX[2]], 'corner', 'k_icebox'); a('apron', [0.85, 0.85, 0.15], [1.75, 1.35, D / 2 - 0.08], 'corner', 'k_apron');
@@ -604,7 +606,7 @@ class Kitchen extends Place {
     see('glasscase', r.gravy.root, [2.16, 2.3, 0.28], [0, 1.32, 0.14], ['case'], 'k_case'); see('mill', r.gravy.root, [0.12, 0.28, 0.12], [1.03, 0.98, 0.24], ['case'], 'k_light');
     t.add('leaf', r.gravy.root, [0.36, 0.3, 0.2], [0.8, 0.95, 0.24], { at: ['case'], first: true, on: () => this.k.docked && !this.k.leaf, tap: (i) => { if (i) return this.wrong(i); this.k.leaf = true; r.gravy.leaf.visible = false; sfx.pick(); this.mind('bay'); this.keep(); this.say('A bay leaf. It could not have come from anywhere else.'); } });
     // the west side
-    see('glass', T, [0.12, 1.2, 1.2], [-W / 2, WINDOW.y, WINDOW.z], ['window'], 'k_window'); t.add('tube1', T, [0.2, 1.6, 0.26], [TUBE.x, 0.8, TUBE.z], { at: ['tube', 'window'], tap: this.calm((i) => { if (this.view.spot.id === 'window') void this.walk('tube', 'k_tube'); else this.takeCork(i); }) });
+    see('glass', T, [0.12, 1.2, 1.2], [-W / 2, WINDOW.y, WINDOW.z], ['window'], 'k_window'); t.add('tube1', T, [0.2, 1.6, 0.26], [TUBE.x, 0.8, TUBE.z], { at: ['tube', 'window'], tap: this.calm((i) => { if (this.view.spot.id === 'window') void this.walk('tube', this.k.tide < 5 && !this.k.cork ? 'k_tube' : undefined); else this.takeCork(i); }) });
     t.add('thebell', r.west.bell, [0.5, 0.66, 0.5], [0, 0.2, 0], { at: ['bell'], tap: this.calm((i) => void this.tapBell(i)) });
     t.add('deep', T, [0.62, 0.1, 0.6], [BELL.x, SHAFT.floor + 0.05, SHAFT.z], { at: ['bell', 'shaft'], tap: this.calm((i) => { if (i === 'leadfish' || i === 'ember') return void this.tapBell(i); if (i) return this.wrong(i); this.mind('cellar'); if (this.view.spot.id === 'shaft') this.look('k_cellar'); else void this.walk('shaft', 'k_cellar'); }) });
     t.add('jar', r.west.jar, [0.14, 0.17, 0.14], [0, 0, 0], { at: ['bell', 'shaft'], first: true, on: () => this.k.melted && !this.k.thyme, tap: this.calm((i) => this.takeJar(i)) });

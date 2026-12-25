@@ -43,7 +43,7 @@ export function buildDollLamp(m: Mats): THREE.Group {
   const g = k.build(), core = new THREE.Mesh(ball(0.0044, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 3.4, 1.5) })); core.position.y = 0.0098; core.scale.y = 1.35; g.add(core);
   return g;
 }
-export const buildStairKey = (m: Mats) => keyShape(m.iron, [[0, 0.013], [0.0075, 0.008], [0.015, 0.013]]);
+export const buildStairKey = (m: Mats) => keyShape(m.steel, [[0, 0.013], [0.0075, 0.008], [0.015, 0.013]]);
 /** tweezers holding something too small for fingers */
 function tweezed(m: Mats, thing: THREE.Object3D): THREE.Group {
   const k = new Kit(); for (const s of [-1, 1]) k.add(m.steel, limbs([s * 0.0011, 0.004, 0], [s * 0.0042, 0.055, 0], 0.0006, 0.0021, 4)); k.add(m.steel, box(0.0125, 0.012, 0.0032, 0.001), { at: [0, 0.059, 0] });

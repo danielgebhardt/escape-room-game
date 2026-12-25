@@ -18,9 +18,9 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'tag', at: [CX + 0.02, 1.2, CZ + 0.2], to: [SHE[0] + 0.02, 1.06, SHE[2] + 0.14], fit: [0.2, 0.16], back: 'counter', yaw: 8, pitch: 10, blur: 0.4 },
   { id: 'hand', at: [CX + 0.1, 1.28, CZ + 0.42], to: [CX + 0.12, TOP + 0.05, CZ - 0.14], fit: [0.4, 0.38], back: 'counter', yaw: 10, pitch: 14, blur: 0.3 },
   // the case of toys, and every little door in it
-  { id: 'case', at: from(CASE, WEST, [0, 0.86, 1.62]), to: from(CASE, WEST, [0, 0.55, 0.1]), fit: [1.46, 1.24], yaw: 22, pitch: 16, blur: 0.15 },
+  { id: 'case', at: from(CASE, WEST, [0, 0.62, 1.62]), to: from(CASE, WEST, [0, 0.55, 0.1]), fit: [1.46, 1.24], yaw: 22, pitch: 16, blur: 0.15 },
   ...Array.from({ length: 18 }, (_, i) => { const [x, y] = cell(i); return { id: cellSpot(i), at: from(CASE, WEST, [x * 0.94, y + 0.24, 0.78]), to: from(CASE, WEST, [x, y + 0.155, 0.12]), fit: [0.25, 0.37] as [number, number], back: 'case', yaw: 12, pitch: 10, blur: 0.4 }; }),
-  { id: 'ledgers', at: [-1.12, 1.3, -1.62], to: [BOOKS[0], 0.52, BOOKS[2]], fit: [0.66, 0.46], yaw: 18, pitch: 16, blur: 0.4 },
+  { id: 'ledgers', at: [-1.12, 1.3, -1.62], to: [BOOKS[0], 0.52, BOOKS[2]], fit: [0.9, 0.5], yaw: 18, pitch: 16, blur: 0.4 },
   { id: 'stove', at: [-0.62, 1.32, -1.0], to: [STOVE[0], 0.6, STOVE[2]], fit: [0.8, 1.0], yaw: 20, pitch: 24 },
   // the drum
   { id: 'drum', at: from(TABLE, EAST, [0, 1.42, 1.06]), to: from(TABLE, EAST, [0, 0.985, 0.06]), fit: [0.53, 0.62], yaw: 12, pitch: 16, blur: 0.25 },

@@ -18,7 +18,7 @@ interface Set { paddle: Leaves; broad: Leaves; blade: Leaves; round: Leaves; k: 
 const pick = <T>(l: T[]) => l[Math.floor(rnd() * l.length)];
 
 /** would grow in front of something that has to be seen */
-const toward = (a: number, at: V3, to: V3) => { const x = to[0] - at[0], z = to[2] - at[2]; return (Math.cos(a) * x + Math.sin(a) * z) / Math.hypot(x, z) > 0.35; };
+const toward = (a: number, at: V3, to: V3, wide = 0.35) => { const x = to[0] - at[0], z = to[2] - at[2]; return (Math.cos(a) * x + Math.sin(a) * z) / Math.hypot(x, z) > wide; };
 /** a palm or a big fern: arching fronds with leaflets on both sides */
 function fronds(q: Set, at: V3, n: number, len: number, wide: number, rise: number, stem: THREE.Material, clear?: V3) {
   const s = STATE[q.y];
@@ -44,9 +44,9 @@ function orange(q: Set, x: number, z: number, h: number, r: number, s: Skins, fr
   if (q.y < 2) for (let i = 0; i < (q.y ? 3 : 11); i++) { const u = rnd() * 1.4 - 0.9, a = i * 2.4, w = Math.sqrt(Math.max(0, 1 - u * u)), o: V3 = [x + Math.cos(a) * w * r * 0.98, 0.4 + h + r * 0.5 + u * r * 0.8, z + Math.sin(a) * w * r * 0.98]; k.add(fruit, ball(0.036, 14), { at: q.y ? [x + Math.cos(a) * 0.17, 0.4, z + Math.sin(a) * 0.17] : o }); }
 }
 /** big paddle-shaped leaves on long stalks */
-function paddles(q: Set, at: V3, n: number, h: number, stem: THREE.Material, clear: V3) {
+function paddles(q: Set, at: V3, n: number, h: number, stem: THREE.Material, clear: V3, door: V3) {
   const s = STATE[q.y];
-  for (let i = 0; i < n; i++) { if (rnd() > s.leaf + 0.15) continue; const a = i * 2.4 + 0.5; if (toward(a, at, clear)) continue; const hh = h * (0.5 + rnd() * 0.55) * s.size * (1 - s.droop * 0.42), r = 0.15 + rnd() * 0.24 + s.droop * 0.2, e: V3 = [at[0] + Math.cos(a) * r, at[1] + hh, at[2] + Math.sin(a) * r]; q.k.add(stem, tube([at, [at[0] + Math.cos(a) * r * 0.3, at[1] + hh * 0.6, at[2] + Math.sin(a) * r * 0.3], e], 0.0085, 12, 5)); q.paddle.add(e, [Math.cos(a), 0.75 - s.droop * 1.5 - rnd() * 0.3, Math.sin(a)], (0.46 + rnd() * 0.2) * s.size, pick(s.greens), Math.PI / 2 - a + Math.PI / 2 + (rnd() - 0.5) * 0.4, 1.1); }
+  for (let i = 0; i < n; i++) { if (rnd() > s.leaf + 0.15) continue; const a = i * 2.4 + 0.5; if (toward(a, at, clear) || toward(a, at, door, 0.5)) continue; const hh = h * (0.5 + rnd() * 0.55) * s.size * (1 - s.droop * 0.42), r = 0.15 + rnd() * 0.24 + s.droop * 0.2, e: V3 = [at[0] + Math.cos(a) * r, at[1] + hh, at[2] + Math.sin(a) * r]; q.k.add(stem, tube([at, [at[0] + Math.cos(a) * r * 0.3, at[1] + hh * 0.6, at[2] + Math.sin(a) * r * 0.3], e], 0.0085, 12, 5)); q.paddle.add(e, [Math.cos(a), 0.75 - s.droop * 1.5 - rnd() * 0.3, Math.sin(a)], (0.46 + rnd() * 0.2) * s.size, pick(s.greens), Math.PI / 2 - a + Math.PI / 2 + (rnd() - 0.5) * 0.4, 1.1); }
 }
 /** ivy: up a column, along a rib, and hanging down from it */
 function ivy(q: Set, i: number, up: number, thick: number, dangle: number, stem: THREE.Material) {
@@ -81,9 +81,9 @@ export function buildPlants(s: Skins, m: Mats, leafMat: THREE.Material): Plants 
     const q: Set = { paddle: new Leaves(paddle, leafMat), broad: new Leaves(broad, leafMat), blade: new Leaves(blade, leafMat), round: new Leaves(round, leafMat), k: new Kit(), y }, stem = y === 2 ? dead : green, st = STATE[y];
     orange(q, O1[0], O1[1], 0.72, 0.36, s, fruit); orange(q, O2[0], O2[1], 0.72, 0.36, s, fruit);
     const trunk = (x: number, z: number, h: number) => { q.k.add(s.bark, tube([[x, 0.3, z], [x + 0.03, 0.3 + h * 0.5, z + 0.02], [x, 0.34 + h, z]], 0.045, 14, 9)); for (let i = 0; i < 9; i++) q.k.add(s.bark, new THREE.TorusGeometry(0.046, 0.008, 5, 14), { at: [x + 0.03 * Math.sin((i / 9) * 3.1), 0.36 + (i / 9) * h, z + 0.02 * Math.sin((i / 9) * 3.1)], rot: [Math.PI / 2, 0, 0] }); };
-    const ph = 0.85 + y * 0.08; trunk(P1[0], P1[1], ph); fronds(q, [P1[0], 0.34 + ph, P1[1]], 17, 0.95, 0.24, 1.05, stem); trunk(P2[0], P2[1], ph * 0.8); fronds(q, [P2[0], 0.34 + ph * 0.8, P2[1]], 16, 0.92, 0.23, 1.0, stem);
-    fronds(q, [F1[0], 0.8, F1[1]], 20, 0.55, 0.11, 0.75, stem); fronds(q, [F2[0], 0.84, F2[1]], 26, 0.44, 0.11, 0.8, stem, on(6, -0.86, 0, 0.42));
-    paddles(q, [B1[0], 0.3, B1[1]], 20, 1.35, stem, on(6, 0.45, 0, 0.6));
+    const ph = 0.85 + y * 0.08; trunk(P1[0], P1[1], ph); fronds(q, [P1[0], 0.34 + ph, P1[1]], 17, 0.95, 0.24, 1.05, stem, on(3, 0, 0, 1.1)); trunk(P2[0], P2[1], ph * 0.8); fronds(q, [P2[0], 0.34 + ph * 0.8, P2[1]], 16, 0.92, 0.23, 1.0, stem);
+    fronds(q, [F1[0], 0.8, F1[1]], 20, 0.55, 0.11, 0.75, stem, on(3, 0, 0, 0.9)); fronds(q, [F2[0], 0.84, F2[1]], 26, 0.44, 0.11, 0.8, stem, on(6, -0.86, 0, 0.42));
+    paddles(q, [B1[0], 0.3, B1[1]], 20, 1.35, stem, on(6, 0.45, 0, 0.6), on(7, 0, 0, 0.8));
     for (const [c, r, qz] of [[1.28, 2.9, 0.08], [1.72, 2.72, 0.07], [3.27, 2.72, 0.09], [4.76, 2.66, 0.08], [2.75, 2.8, 0.07], [6.72, 2.75, 0.085], [7.3, 2.72, 0.075]] as const) { const [x, z] = at(c, r); for (let i = 0; i < 15 * st.leaf; i++) { const a = rnd() * 6.28; q.broad.add([x + Math.cos(a) * qz * 0.4, qz * 1.35, z + Math.sin(a) * qz * 0.4], [Math.cos(a), 1.2 - st.droop * 1.3 + rnd() * 0.5, Math.sin(a)], 0.1 + rnd() * 0.07, pick(st.greens)); } if (y === 0) for (let i = 0; i < 6; i++) { const a = i * 1.05; q.k.add(m.plain([0xd8506a, 0xe8c84a, 0xdfe2f0][Math.round(c * 4) % 3], 0.6), ball(1, 8), { at: [x + Math.cos(a) * qz * 0.75, qz * 1.35 + 0.1 + (i % 3) * 0.025, z + Math.sin(a) * qz * 0.75], scale: [0.017, 0.012, 0.017] }); } }
     // ivy knows no owner
     const reach = [[0.55, 1, 0], [0.7, 0.8, 0], [0.75, 0.8, 0], [1.75, 2.1, 5]][y];
