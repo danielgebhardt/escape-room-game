@@ -81,6 +81,12 @@ with a square hole for a shaft between the shoulder blades and a tag, "Lot 1." I
 Lesson of the room: what a thing costs is not what it is worth. Not used here because the Winding Room has them: folding paper, drawing machines and pendulums, filling names into a list, sealing wax, signing.
 The blue door: `towerkey` on it sets `nursery.up`, then `house.travel('winding')` if that is in `BUILT`, and otherwise `ui.ending` with "still being built", as the hall does it.
 
+**As built** (`src/places/nursery/`; rules in `src/puzzles/pricing.ts`, `cabinet.ts`, `zoetrope.ts`, `watched.ts`). The winding key on the post between her shoulders wakes her (`wound`).
+- Three toys of three pieces each on her counter, and what a customer pays under each. Swap pieces along a row; she counts aloud, piece by piece. Wood 2, tin 5, brass 9, a piece like the one above it is free, a penny for each thing that turns. One arrangement of 216 is right (`sold`); her chest opens on three empty hollows (an eye, a spoon, a leaf), and Mr. Sloane writes.
+- Three marbles, in any order, also before that. Attention (`heed`, blue): the picture drum, eight cards that make one smooth moment; any starting card and either direction will do. Use (`use`, red): eighteen toys behind little doors that open for the right price; the six burned ledgers point at one (the ninth), all six together cannot be true, and the third year is the one that is wrong. Time (`time`, green): the clock in the cradle stands still while it is on the screen; the dust sheet from the person's stand gives it some privacy.
+- All three in her chest: she counts you (brass, and a great many things that turn: 87 pence). Then her open hand gives the key, and the till says 0. After that the mirror can be turned round.
+- The last room asks about the dust sheet (`n-cloth`).
+
 ## The Winding Room (`winding`)
 The end. Top of the house, windows all round, dawn coming with each step you take (never by the clock on your wall). In the middle the Mainspring, running down. Below, Mr. Sloane is knocking.
 1. **The fold.** The firm's copy of the contract comes up the tube, and has no clause nine. Ottoline drew it up, and drew it so that it can be folded: some lines tuck away and the rest read on as one sentence, while her drawing in the margin closes up. There is clause nine, with its schedule.

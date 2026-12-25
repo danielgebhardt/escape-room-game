@@ -10,4 +10,4 @@ import { WINDING } from './winding.ts';
 
 export const BOOKS: Record<PlaceId, Book> = { receiving: RECEIVING, hall: HALL, kitchen: KITCHEN, conservatory: CONSERVATORY, model: MODEL, nursery: NURSERY, winding: WINDING };
 /** rooms that can be entered; the doors to the others stay shut */
-export const BUILT: readonly PlaceId[] = ['receiving', 'hall', 'kitchen', 'conservatory', 'model', 'winding'];
+export const BUILT: readonly PlaceId[] = ['receiving', 'hall', 'kitchen', 'conservatory', 'model', 'nursery', 'winding'];

@@ -23,8 +23,6 @@ const wing = async (id: string) => {
   for (let i = 0; i < 60 && !(await at('hall')); i++) { await run(0.5); await p.waitForTimeout(300); }
   await must('and in the hall again', (s) => s.at === 'hall');
 };
-/** nor is one that hasn't been built yet */
-const noWing = async () => { await p.waitForTimeout(300); if (await p.locator('.card', { hasText: 'Look around a little longer' }).count()) await click('Look around a little longer'); };
 
 if (arg('from') === 'wings' || arg('from') === 'gate') {
   await store({ ...DOOR, hall: { seen: true, letter: true, open: ['gale'], pairs: ['rain+snow'], bracket: false, ice: 4, pull: 2, green: 3, balloon: { at: 0, up: false } }, kitchen: COOKED, conservatory: GROWN });
@@ -79,5 +77,5 @@ if (arg('from') !== 'gate') {
   await p.evaluate((solved) => { const g = (window as any).__nov.game; g.s.model = solved; g.keep(); }, repairModel({ key: true }));
 }
 // the gate
-await home(); await far(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await noWing(); await pic('stairs');
+await home(); await far(); await tap('@gate'); await use('stairkey', 'gate', 40); await must('the gate is open', (s) => s.hall.gate); await wing('nursery'); await pic('stairs');
 await reload('at the end'); await finish('the hall is solved from start to end');
