@@ -91,6 +91,11 @@ export class UI {
 
   // ---- lines
   private lineT = 0;
+  /** Where a finger has tapped: a ring that fades, brighter if there was something under it. */
+  ring(x: number, y: number, met: boolean) {
+    const r = el('i', { class: met ? 'tapped met' : 'tapped' }); r.style.left = `${x}px`; r.style.top = `${y}px`;
+    r.addEventListener('animationend', () => r.remove()); this.root.append(r);
+  }
   say(text: string, hold = readTime(text)) {
     if (!text) { this.caption.classList.add('gone'); return; }
     this.caption.textContent = quotes(text);

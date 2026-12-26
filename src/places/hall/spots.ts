@@ -14,7 +14,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'cords', at: [0, 1.5, -0.55], to: [0, 1.74, -2.05], fit: [1.08, 1.5], yaw: 34, pitch: 18, blur: 0.12 },
   { id: 'case', at: [0.45, 1.5, -0.8], to: CASE, fit: [0.86, 0.66], yaw: 16, pitch: 14 },
   { id: 'bracket', at: [-0.35, 1.45, -0.8], to: [BRACKET[0], BRACKET[1] + 0.17, BRACKET[2]], fit: [0.5, 0.52], yaw: 20, pitch: 36 },
-  { id: 'glass', at: [-1.05, 1.56, -1.15], to: [GLASS[0], GLASS[1] + 0.05, GLASS[2]], fit: [0.5, 0.92], yaw: 14, pitch: 14 },
+  { id: 'glass', at: [-1.05, 1.56, -1.15], to: [GLASS[0], GLASS[1] + 0.05, GLASS[2]], fit: [0.5, 0.92], low: [0.5, 1.12], yaw: 14, pitch: 14 },
   { id: 'dial', at: [-1.12, 1.56, -0.72], to: GLASS, fit: [0.42, 0.42], back: 'glass', yaw: 6, pitch: 6 },
   { id: 'post', at: [0.95, 1.5, -1.2], to: [PIPE[0], PIPE[1] + 0.08, PIPE[2] - 0.1], fit: [0.6, 0.85], yaw: 16, pitch: 30 },
   ...WINDOWS.map((w, i) => ({ id: NAMES[i], at: [w.side * -0.3, 1.55, w.z + (i < 2 ? -0.35 : i < 4 ? 0.4 : 0.3)] as V3, to: [w.side * 1.5, 1.62, w.z] as V3, fit: [1.6, 2.1] as [number, number], back: i < 2 ? 'hub' : i < 4 ? 'mid' : 'far', yaw: 30, pitch: 34, blur: 0.2 })),

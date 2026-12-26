@@ -29,4 +29,8 @@ export function sail(b: Boat, from: number, d: 1 | -1, quays: Quays = QUAYS): Bo
   if (b.h === from && quay(b.x, b.h, quays)) return b;
   return { x: Math.max(0, b.x - 1), h: to };
 }
+/** The quay the boat has been left standing on by the water, as a number in `QUAYS`; -1 while it floats or is held under one. */
+export const rests = (b: Boat, tide: number) => (b.h > tide ? QUAYS.findIndex(([x, h]) => x === b.x && h === b.h) : -1);
 export const docked = (b: Boat) => b.x === HARBOR.x && b.h === HARBOR.h;
+/** the quays with a flagpole: all but the one in the bay, which has its lighthouse */
+export const FLAGS = QUAYS.map((_, i) => i).filter((i) => !docked({ x: QUAYS[i][0], h: QUAYS[i][1] }));

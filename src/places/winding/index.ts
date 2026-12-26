@@ -296,7 +296,7 @@ class Winding extends Place {
 
   // ---------------------------------------------------------------- what can be tapped
   private ways() {
-    const a = (id: string, size: V3, at: V3, spot: string, lot?: string) => { this.area(id, size, at, () => { void this.walk(spot, lot); }).to = () => spot; };
+    const a = (id: string, size: V3, at: V3, spot: string, lot?: string) => { const h = this.area(id, size, at, () => { void this.walk(spot, lot); }); h.to = () => spot; h.clear = id.startsWith('@view'); };
     a('@spring', [1.4, 1.9, 0.5], [0, 1.4, SPRING[2]], 'spring', 'w-spring'); a('@clock', [3.4, 1.4, 0.05], [0, DIAL.y + 1.0, -L], 'clock', 'w-clock'); a('@clock2', [3.4, 2.4, 0.02], [0, DIAL.y - 0.3, -L - 0.03], 'clock', 'w-clock');
     a('@desk', [0.8, 0.95, 1.5], [DESK[0], 0.45, DESK[2]], 'desk'); a('@page', [0.12, 0.62, 0.5], [DESK[0] + PAGE.z, 1.26, DESK[2]], 'page', 'w-contract'); a('@signer', [0.55, 2.05, 1.2], [SIGNER[0], 1.02, SIGNER[2]], 'signer', 'w-signer');
     a('@tube', [0.42, 1.5, 0.5], [TUBE[0] + 0.14, 1.4, TUBE[2]], 'tube'); a('@ledger', [0.7, 0.42, 0.75], [LECTERN[0], 1.06, LECTERN[2]], 'ledger'); a('@stand', [0.3, 0.85, 0.3], [LECTERN[0], 0.42, LECTERN[2]], 'ledger');

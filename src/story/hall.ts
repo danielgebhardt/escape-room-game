@@ -34,6 +34,8 @@ export interface HallState {
   /** the gate before the stairs has been unlocked */
   gate: boolean;
 }
+/** every weather has met every other */
+export const allMet = (h: HallState) => h.pairs.length === PAIRS.length;
 export const freshHall = (): HallState => ({ seen: false, letter: false, open: [], pairs: [], bracket: false, ice: 0, pull: 0, balloon: { at: 0, up: false }, green: 0, panes: [null, null], size: 0, wet: false, model: 0, gate: false });
 
 const step = (v: unknown, most: number) => (Number.isInteger(v) ? Math.max(0, Math.min(most, v as number)) : 0);
@@ -184,7 +186,7 @@ const STEPS: Step[] = [
     'The gate at the end of the hall has a brass lock.',
     'Pick the stair key, then tap the lock of the iron gate.'] },
 ];
-export const HALL: Book = { name: 'The Hall of Other Weather', lots: LOTS, steps: STEPS, done: 'The hall has nothing left to hide. It will go on having weather, however.', papers: [{ name: 'A letter from the firm', read: (s) => s.hall.letter, get text() { return POSTED; } }] };
+export const HALL: Book = { name: 'The Hall of Other Weather', lots: LOTS, steps: STEPS, done: 'The hall has nothing left to hide. It will go on having weather, however.', papers: [{ name: 'A letter from the firm', read: (s) => s.hall.letter, get text() { return POSTED; } }, { name: 'A slip from the barometer', read: (s) => s.said.includes('h-slip'), get text() { return INTRODUCED; }, hand: true }] };
 
 /** What you say the first time two weathers meet. */
 export const MET: Record<string, string> = {
@@ -203,6 +205,15 @@ export const MET: Record<string, string> = {
   'gale+tide': 'The wind has found the waves. There is salt on the glass, and it is on our side.',
   'gale+spring': 'The wind has picked up all of the blossoms. It looks like a wedding that nobody came to.',
   'tide+spring': 'This must be what they call a spring tide. I apologize. There is nobody here to stop me.',
+};
+export const INTRODUCED = {
+  title: 'All fifteen', sub: 'Found under the barometer',
+  body: [
+    'I hung these windows one at a time, and it never crossed my mind that they had not been introduced. Rain had only heard of Snow. Noon did not believe in either of them.',
+    'Now every one of them has met all of the others. That took patience, and nobody asked you to do it. Thank you.',
+    'This slip is the whole of the prize, and it opens nothing at all. I only wanted you to know that somebody noticed.',
+    '-O. V.',
+  ],
 };
 export const POSTED = {
   title: 'Pettigrew & Sloane', sub: 'By pneumatic tube, in some haste',

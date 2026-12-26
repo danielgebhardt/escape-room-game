@@ -17,6 +17,8 @@ export interface Hot {
   /** things of one kind that stand close together, in boxes that overlap on the screen: the one that is really seen under the finger is meant. `shape` = how it looks now */
   kin?: string;
   shape?: () => THREE.Object3D | null;
+  /** a window, an opening, or a row of thin things: what can be seen through it counts as the thing itself */
+  clear?: boolean;
   /** the spot a tap leads to, if that is all it does */
   to?: () => string;
   /** starts a drag, or gives null to leave it */
@@ -32,6 +34,8 @@ const SLIP = 16;
 /** how near the edge that is, in pixels, and how long a finger has to rest there, so that a thing can also be let go of there */
 const REST = 0.3;
 const EDGE = 32;
+/** how far a thing may stick out of its box, in metres */
+const SKIN = 0.03;
 const MAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 
 export class Touch {
@@ -46,12 +50,21 @@ export class Touch {
   floor = () => null as string | null;
   /** whether a way to another spot makes sense from here */
   leads = (_to?: string) => true;
+  /** a close view: its edges lead away only where the thing itself can be seen, not merely the box around it */
+  near = () => false;
+  /** everything that can be seen, for that */
+  world: THREE.Object3D | null = null;
   onLook = (_dx: number, _dy: number) => {};
   onNothing = (_item: Item | null) => {};
   onBack = () => {};
+  /** on the way to another spot: one tap can be made ahead, on what will be in reach there */
+  ahead = () => false;
+  onAhead = (_hot: Hot, _hit: THREE.Vector3) => {};
+  /** a finger has tapped here, and whether there was anything under it */
+  onTap = (_x: number, _y: number, _met: boolean) => {};
   /** something is held up in front of the eye: it gets every tap and drag */
   held: { drag: (dx: number, dy: number) => void; tap: () => void } | null = null;
-  private down: { id: number; x: number; y: number; lx: number; ly: number; t: number; hot: Hot | null; hit: THREE.Vector3; drag: Drag | null; far: boolean } | null = null;
+  private down: { id: number; x: number; y: number; lx: number; ly: number; t: number; hot: Hot | null; hit: THREE.Vector3; drag: Drag | null; far: boolean; ahead: boolean } | null = null;
   private fingers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private rest = 0;
@@ -86,8 +99,29 @@ export class Touch {
   /** What is under a point of the screen; a near miss counts, a finger being as wide as it is. */
   under(x: number, y: number, reach = 0): { hot: Hot; hit: THREE.Vector3 } | null {
     const here = this.spot(), floor = this.floor(), own = (h: Hot) => h.at.includes(here), i = this.among(x, y, reach, own);
-    return i?.hot.kin ? this.seen(x, y, reach, i, own) : i ?? (floor && floor !== here ? this.among(x, y, reach, (h) => h.at.includes(floor) && this.leads(h.to?.())) : null);
+    if (i) return i.hot.kin ? this.seen(x, y, reach, i, own) : i;
+    if (!floor || floor === here) return null;
+    const f = this.among(x, y, reach, (h) => h.at.includes(floor) && this.leads(h.to?.()));
+    return f && this.near() && !this.shows(x, y, reach, f) ? null : f;
   }
+  /** Whether anything inside a thing's box can really be seen under the finger. */
+  private shows(x: number, y: number, reach: number, f: { hot: Hot; hit: THREE.Vector3 }): boolean {
+    const h = f.hot, { width: w, height: t, depth: d } = (h.mesh.geometry as THREE.BoxGeometry).parameters, p = new THREE.Vector3(), seen = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    for (let k = 0; k < (reach ? 5 : 1); k++) {
+      this.eye.ray.copy(this.ray(x + (k ? Math.cos(k * 1.571) * reach * 0.7 : 0), y + (k ? Math.sin(k * 1.571) * reach * 0.7 : 0)));
+      for (const i of this.eye.intersectObject(this.world!, true)) {
+        const m = (i.object as THREE.Mesh).material as THREE.Material; if (!(i.object as THREE.Mesh).isMesh || m.blending === THREE.AdditiveBlending || !seen(i.object)) continue;
+        h.mesh.worldToLocal(p.copy(i.point));
+        if (Math.abs(p.x) < w / 2 + SKIN && Math.abs(p.y) < t / 2 + SKIN && Math.abs(p.z) < d / 2 + SKIN) return true;
+        if (h.clear && i.distance > f.hit.distanceTo(this.eye.ray.origin)) return true;
+        // glass doesn't hide what is behind it
+        if (!m.transparent && !i.object.userData.noRay) break;
+      }
+    }
+    return false;
+  }
+  /** whether a thing can be tapped from where the player stands */
+  reaches(h: Hot) { const here = this.spot(), floor = this.floor(); return h.at.includes(here) || (!!floor && h.at.includes(floor) && this.leads(h.to?.())); }
   private among(x: number, y: number, reach: number, of: (h: Hot) => boolean): { hot: Hot; hit: THREE.Vector3 } | null {
     const list = this.hots.filter((h) => of(h) && h.on()).map((h) => h.mesh);
     const at = (px: number, py: number) => { this.ray(px, py); const l = this.caster.intersectObjects(list, false); return l.find((h) => (h.object.userData.hot as Hot).first) ?? l[0]; };
@@ -142,8 +176,8 @@ export class Touch {
     if (this.fingers.size === 2) { this.down?.drag?.end(); this.down = null; const [a, b] = [...this.fingers.values()]; this.pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
     if (this.down) return;
     this.canvas.setPointerCapture?.(e.pointerId);
-    const u = this.free() && !this.held ? this.under(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH : 0) : null;
-    this.down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), hot: u?.hot ?? null, hit: u?.hit ?? new THREE.Vector3(), drag: null, far: false };
+    const free = this.free() && !this.held, ahead = !free && this.ahead(), u = free || ahead ? this.under(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH : 0) : null;
+    this.down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), hot: u?.hot ?? null, hit: u?.hit ?? new THREE.Vector3(), drag: null, far: false, ahead };
   }
   private move(e: PointerEvent) {
     const f = this.fingers.get(e.pointerId);
@@ -154,10 +188,10 @@ export class Touch {
     if (d.id !== e.pointerId) return;
     const dx = e.clientX - d.lx, dy = e.clientY - d.ly;
     if (!d.far) {
-      const quick = !this.held && !d.hot?.drag && performance.now() - d.t < 330;
+      const quick = !this.held && (d.ahead || !d.hot?.drag) && performance.now() - d.t < 330;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < (e.pointerType !== 'touch' ? 5 : quick ? SLIP : 9)) return;
       d.far = true;
-      if (!this.held && d.hot?.drag) d.drag = d.hot.drag(d.hit, this.ray(d.x, d.y).clone());
+      if (!this.held && !d.ahead && d.hot?.drag) d.drag = d.hot.drag(d.hit, this.ray(d.x, d.y).clone());
     }
     d.lx = e.clientX; d.ly = e.clientY;
     if (this.held) this.held.drag(dx, dy);
@@ -180,6 +214,8 @@ export class Touch {
     this.down = null;
     if (d.drag) { d.drag.end(); return; }
     if (d.far || cancelled) return;
+    if (e.pointerType === 'touch') this.onTap(e.clientX, e.clientY, !!d.hot?.tap);
+    if (d.ahead) { if (d.hot?.tap) this.onAhead(d.hot, d.hit); return; }
     if (this.held) { this.held.tap(); return; }
     if (!this.free()) return;
     const item = this.selected();

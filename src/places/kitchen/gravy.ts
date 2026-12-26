@@ -5,7 +5,7 @@ import { halo } from '../../gfx/fx.ts';
 import { ball, box, cyl, Kit, limbs, piece, slab, torus, tube, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { sculpt } from '../../gfx/sculpt.ts';
-import { HARBOR, PLACES, QUAYS } from '../../puzzles/gravy.ts';
+import { FLAGS, HARBOR, PLACES, QUAYS } from '../../puzzles/gravy.ts';
 import { CASE, FT, W } from './plan.ts';
 import { pulls } from './north.ts';
 
@@ -60,6 +60,14 @@ export function buildCase(m: Mats) {
     for (const s of [-1, 1]) { k.add(m.black, cyl(0.006, 0.03, 12), { at: [px + s * (len / 2 - 0.014), top + 0.013, 0.17] }); k.add(m.black, ball(0.0085, 10), { at: [px + s * (len / 2 - 0.014), top + 0.03, 0.17] }); }
     const c = card(canvasTexture(480, 100, (q, a, b) => { q.fillStyle = '#7c1a12'; q.fillRect(0, 0, a, b); q.strokeStyle = '#e9ddb8'; q.lineWidth = 4; q.strokeRect(6, 6, a - 12, b - 12); write(q, [NAMES[i]], a / 2, b / 2 + 3, 66, { color: '#f4ead0', max: a - 34 }); }), len, len * 0.208, { rough: 0.5 }); c.position.set(px, top - 0.0285, 0.1865); root.add(c);
   });
+  // a toothpick for a flagpole on each: the flag goes up once the boat has stood there
+  const red = new THREE.MeshStandardMaterial({ color: 0xc8241a, roughness: 0.7, side: THREE.DoubleSide }), flags = FLAGS.map((i) => {
+    const [x, h] = QUAYS[i], g = new THREE.Group(), s = new THREE.Shape(); g.position.set(boatAt(x, h)[0] - CASE.step * 0.4 + 0.012, h * FT - DRAFT, 0.034);
+    k.add(m.oak, limbs([g.position.x, g.position.y, 0.034], [g.position.x, g.position.y + 0.2, 0.034], 0.0028, 0.002, 7)); k.add(m.brass, ball(0.0055, 10), { at: [g.position.x, g.position.y + 0.202, 0.034] });
+    s.moveTo(0, 0); s.lineTo(0.088, 0.027); s.lineTo(0, 0.054); s.closePath(); const f = new THREE.Mesh(new THREE.ShapeGeometry(s), red); f.position.set(0.002, 0, 0.002); f.castShadow = true; g.add(f); root.add(g); return f;
+  });
+  /** a flag of `FLAGS` on its way up its pole (0..1): rolled up at the foot, open at the top */
+  const flag = (n: number, t: number) => { const f = flags[n]; f.position.y = 0.012 + 0.13 * t; f.scale.set(Math.max(0.06, t), 1, 1); f.rotation.y = Math.sin(t * Math.PI * 3) * 0.5 * (1 - t); };
   // the bay: a pepper mill for a lighthouse, and a small tree in a pot
   const [bx, by] = boatAt(HARBOR.x, HARBOR.h), qy = by - DRAFT, lx = w / 2 - 0.052;
   k.box(m.oak, [0.085, 0.016, 0.24], [lx, qy - 0.008, 0.135], { bevel: 0.002, grain: 'z' }); k.box(m.brass, [0.01, 0.012, 0.22], [lx, qy - 0.022, 0.125]);
@@ -97,5 +105,5 @@ export function buildCase(m: Mats) {
   // the cord that brings the boat back to its first quay
   const cord = new THREE.Group(); cord.position.set(-1.29, 0.86, 0.05); const ck = new Kit(); ck.add(m.velvet, cyl(0.007, 0.2, 10), { at: [0, -0.1, 0] }); ck.add(m.brass, ball(0.016, 14), { at: [0, -0.2, 0] }); ck.lathe(m.velvet, [[0, -0.29], [0.021, -0.288], [0.018, -0.24], [0.009, -0.21], [0, -0.208]]); cord.add(ck.build()); root.add(cord);
   const hc = card(canvasTexture(256, 128, (x, a, h) => { x.fillStyle = '#e4dfc8'; x.fillRect(0, 0, a, h); x.strokeStyle = '#8a1c14'; x.lineWidth = 9; x.strokeRect(9, 9, a - 18, h - 18); write(x, ['HOME'], a / 2, h / 2 + 5, 76, { color: '#8a1c14' }); }), 0.14, 0.07, { rough: 0.25 }); hc.position.set(-1.29, 0.93, 0.012); root.add(hc, piece(m.brass, cyl(0.012, 0.05, 14), { at: [-1.29, 0.865, 0.03], rot: [Math.PI / 2, 0, 0] }));
-  return { root, boat, leaf, drop, hatch, beacon, glow, chains, cord };
+  return { root, flag, boat, leaf, drop, hatch, beacon, glow, chains, cord };
 }

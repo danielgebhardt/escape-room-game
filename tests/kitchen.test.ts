@@ -10,6 +10,13 @@ import { freshKitchen, GUESTBOOK, HERBS, KITCHEN, KITCHEN_ITEMS, repairKitchen, 
 import { carried, fresh, type State } from '../src/story/state.ts';
 
 describe('the gravy boat', () => {
+  it('raises a flag on every quay it has stood on, and an old save gets its flags', () => {
+    expect(gravy.rests({ x: 2, h: 4 }, 4)).toBe(-1); expect(gravy.rests({ x: 2, h: 4 }, 3)).toBe(3); expect(gravy.rests({ x: 1, h: 2 }, 2)).toBe(-1);
+    expect(gravy.FLAGS).toEqual([0, 1, 2, 3, 4]);
+    expect(repairKitchen({ cork: true, tide: 3, boat: { x: 2, h: 4 } }).flags).toEqual([0, 3]);
+    expect(repairKitchen({ docked: true }).flags).toEqual(gravy.FLAGS);
+    expect(repairKitchen({ flags: [2, 2, 9, 5, 'x'] }).flags).toEqual([0, 2]);
+  });
   const key = (b: gravy.Boat, l: number) => `${b.x},${b.h},${l}`;
   /** every situation that can come of this one, with the fewest turns of the tap to get there */
   const reach = (b0: gravy.Boat, l0: number) => {
@@ -81,7 +88,7 @@ const WALK: [string, (k: KitchenState) => void][] = [
   ['k_cards', (k) => { k.cards = 'laid'; }],
   ['k_seats', (k) => { k.seats = { ...ANSWER }; }],
   ['k_ladle', (k) => { k.ladle = 'held'; }],
-  ['k_boat', (k) => { k.docked = true; k.boat = { ...HARBOR }; }],
+  ['k_boat', (k) => { k.docked = true; k.boat = { ...HARBOR }; k.flags = [...gravy.FLAGS]; }],
   ['k_leaf', (k) => { k.leaf = true; }],
   ['k_call', (k) => { k.rang = [...CALL]; k.called = true; }],
   ['k_pepper', (k) => { k.pepper = true; }],

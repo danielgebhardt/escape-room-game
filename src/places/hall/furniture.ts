@@ -129,7 +129,10 @@ function barometer(m: Mats) {
   dial.geometry = new THREE.CircleGeometry(0.18, 60); dial.position.z = 0.037; g.add(dial);
   const lamps = PAIRS.map((_, i) => { const a = Math.PI / 2 - (i / 15) * Math.PI * 2, q = new THREE.Mesh(new THREE.SphereGeometry(0.0072, 14, 10), new THREE.MeshStandardMaterial({ color: 0x6a5a34, roughness: 0.25, emissive: 0xffa030, emissiveIntensity: 0 })); q.position.set(Math.cos(a) * 0.167, Math.sin(a) * 0.167, 0.041); g.add(q); return q; });
   const needle = new THREE.Group(), n = new Kit(); n.box(m.black, [0.005, 0.1, 0.0016], [0, 0.036, 0], { bevel: 0.0005 }); n.add(m.brass, cyl(0.011, 0.006, 20), { rot: [Math.PI / 2, 0, 0] }); needle.add(n.build()); needle.position.z = 0.044; g.add(needle);
-  return { g, lamps, needle };
+  // what it hands over once all of them have met: a slip that comes out below, from behind the wood
+  const slip = card(canvasTexture(300, 360, (c, a, h) => { paperGround(c, a, h); c.fillStyle = '#2a1c10'; write(c, ['All', 'fifteen'], a / 2, h - 130, 62, { italic: true, color: '#3a2414' }); }), 0.1, 0.12, { rough: 0.9 }); slip.rotation.z = 0.05; g.add(slip);
+  const slide = (k: number) => { slip.visible = k > 0; slip.position.set(0, -0.28 - 0.115 * k, 0.007 + 0.006 * k); }; slide(0);
+  return { g, lamps, needle, slide };
 }
 /** the pneumatic tube, and the basket its mail drops into */
 function post(m: Mats) {
