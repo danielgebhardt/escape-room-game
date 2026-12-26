@@ -87,7 +87,7 @@ export const carriedNursery = ({ nursery: n }: State): Partial<Record<NurseryIte
 
 const LOTS: Lot[] = [
   { id: 'n-she', name: 'A small appraiser', say: 'A figure of brass and walnut, as tall as a child of six. Her coat is cut exactly like mine.', worth: 'She would know', note: 'Sits up very straight. So do I.' },
-  { id: 'n-toys', name: 'Three toys for sale', say: 'Three toys, each made of three pieces. The plate on every stand says what one customer is willing to pay.', worth: 'Prices on request', note: 'Also without a request.' },
+  { id: 'n-toys', name: 'Three toys for sale', say: 'Three toys, each made of three pieces. The plate on every stand says what one customer will pay. Nobody has asked for a color.', worth: 'Prices on request', note: 'Also without a request.' },
   { id: 'n-key', name: 'A key with a price tag', say: 'A blue key hangs around her neck. The tag says: "For sale. The price is one thing that costs nothing."', worth: 'See tag', note: 'I have read the tag twice.' },
   { id: 'n-case', name: 'Eighteen toys that did not work', say: 'Eighteen toys, each behind its own little glass door. The sign says: "None of these is finished. Please do not tell them."', worth: 'Nothing of value', note: 'I counted them. Nobody else was going to.' },
   { id: 'n-ledgers', name: 'Six burned ledgers', say: 'Six ledgers, half burned, one for each of six years. Somebody has been practicing my handwriting.', worth: 'Nothing of value', note: 'It gets neater every year.' },
@@ -105,7 +105,7 @@ const LOTS: Lot[] = [
   { id: 'n-moon', name: 'A paper moon', say: 'A paper moon on a string, with a patch on it. The patch has been mended, too.', worth: '1 penny', note: 'Most of that is patch.' },
   { id: 'n-kite', name: 'A kite made of lead', say: 'A kite made of sheet lead. The label says: "Flew once. Straight down."', worth: '3 shillings, by weight', note: 'A brave attempt.' },
   { id: 'n-mail', name: 'Another pneumatic tube', say: 'The firm’s mail finds me up here as well. I had hoped that the stairs would tire it out.', worth: '18 pounds', note: 'Same as the last one.' },
-  { id: 'n-worn', name: 'A toy that was played with', say: 'The paint is gone on both sides, where two hands would go. Somebody played with this one for years, and their hands were my size.', worth: 'Nothing of value', note: 'She says 13 pence.' },
+  { id: 'n-worn', name: 'A toy that was played with', say: 'It is worn smooth on both sides, where two hands would go. Somebody played with this one for years, and their hands were my size.', worth: 'Nothing of value', note: 'She says 13 pence.' },
 ];
 /** the puzzle with a marble that the butler talks about: the one you looked at last, or else the first one that is left */
 const left = ({ nursery: n }: State): Near => { const l = ([['drum', 'heed'], ['case', 'use'], ['cradle', 'time']] as const).filter(([, m]) => !n.marbles[m]).map(([k]) => k); return n.near && l.includes(n.near as 'drum') ? n.near : (l[0] ?? ''); };
@@ -124,7 +124,7 @@ const STEPS: Step[] = [
   { id: 'n-case', open: (s) => begun(s, 'case'), lines: [
     'Six people have written about that case, and all six had your handwriting. I would believe most of them. The ledgers are on the bench by the stove.',
     'One of the six notes is wrong. Look for the toy that fits the other five. Its door opens for its price, and you know how she counts.',
-    'It is the third toy on the middle shelf, and it costs 13 pence. The note about three turning things is the wrong one.'] },
+    'It is the third toy on the middle shelf. Set the rollers under it to 13 and tap its door. The note about three turning things is the wrong one.'] },
   { id: 'n-sheet', open: (s) => begun(s, 'cradle') && s.nursery.cloth === 0, lines: [
     'That clock has never once run while anybody was looking at it. Madam tried for most of a year.',
     'It would like to be left alone and to have company, both at the same time. A blanket often helps with that.',

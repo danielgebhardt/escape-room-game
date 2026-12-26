@@ -183,7 +183,7 @@ class Nursery extends Place {
     if (!n.wound) { void this.walk('nape', 'n-she').then(() => { if (this.once('n-post')) this.say('Her eyes are shut. There is a small square post between her shoulders.'); }); return; }
     if (this.look('n-she')) return;
     sfx.soft(); const l = n.key ? ['"Thank you for coming," she says. "We are always open."', '"I have one question," she says. "What does it cost to stay?"', 'She is writing something in her notebook. When I lean over to look, she covers it with her hand.']
-      : n.priced ? ['"The key is for sale," she says. "The price is on the tag."', 'She has gone back to looking at my gloves.'] : n.sold ? ['"There is something missing," she says, and points at the little door in her chest.', '"I know what everything costs," she says. "That was the first thing that worked."'] : ['"Three customers," she says. "Each of them will pay exactly what is on the plate."', '"I do not charge for paint," she says. "Paint is only on the outside."'];
+      : n.priced ? ['"The key is for sale," she says. "The price is on the tag."', 'She has gone back to looking at my gloves.'] : n.sold ? ['"There is something missing," she says, and points at the little door in her chest.', '"I know what everything costs," she says. "That was the first thing that worked."'] : ['"Three customers," she says. "Each of them will pay exactly what is on the plate."', '"I do not charge for paint," she says. "Any color will do. Paint is only on the outside."'];
     this.say(l[(this.talked++) % l.length]);
   }
   private talked = 0;
@@ -262,13 +262,13 @@ class Nursery extends Place {
   }
   private async tryDoor(i: number, item: Item | null) {
     const n = this.s.nursery, r = this.room.shelf; if (item) return this.wrong(item);
-    if (n.opened.includes(i)) return this.say(i === HOLDS ? 'The paint is gone on both sides, where two hands would go. They were my size.' : 'The note says: "Not this one either." It is my handwriting, more or less.');
+    if (n.opened.includes(i)) return this.say(i === HOLDS ? 'It has given up its marble, and there is nothing else in it. Both of its sides are worn smooth, where two hands would go.' : 'The note says: "Not this one either." It is my handwriting, more or less.');
     if (n.tags[i] !== price(SHELF[i])) { sfx.jam(); return void this.act(async () => { await tween(0.3, (k) => r.door(i, Math.abs(Math.sin(k * 12)) * 0.03 * (1 - k), true)); r.door(i, 0); this.say(n.tags[i] ? 'The little door does not open for that price.' : 'It is locked. There are two little rollers under it, with numbers on them.'); }); }
     n.opened.push(i); const won = i === HOLDS; if (won) n.marbles.use = Math.max(1, n.marbles.use); r.tag(i, n.tags[i], true);
     await this.act(async () => {
       sfx.gear(); await wait(0.2); sfx.creak(); await tween(0.8, (k) => r.door(i, k, won)); this.castNow = true;
       if (!won) { this.keep(); return this.say('The price is right, and there is nothing in it. A note says: "Not this one either." It is my handwriting, more or less.'); }
-      const [x, y] = cell(i), W = (p: V3) => from(CASE, WEST, [x + p[0], y + CELL.ledge + p[1], p[2]]); await this.roll('use', [W([-0.05, 0.02, -0.05]), W([0.04, 0.02, 0.04]), W([0.05, 0.02, 0.1])]); this.look('n-worn', true); this.keep(); sfx.right(); this.say('A red marble was behind it. The paint on this toy is gone on both sides, where two hands would go. They were my size.');
+      const [x, y] = cell(i), W = (p: V3) => from(CASE, WEST, [x + p[0], y + CELL.ledge + p[1], p[2]]); await this.roll('use', [W([-0.05, 0.02, -0.05]), W([0.04, 0.02, 0.04]), W([0.05, 0.02, 0.1])]); this.look('n-worn', true); this.keep(); sfx.right(); this.say('A red marble was behind it, and that was all the case had to hide. This toy is worn smooth on both sides, by hands of my size.');
     });
   }
 
