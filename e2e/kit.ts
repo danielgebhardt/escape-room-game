@@ -16,7 +16,7 @@ const own = '/opt/pw-browsers/chromium';
 const b = await chromium.launch({ ...(fs.existsSync(own) ? { executablePath: own } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: TOUCH, isMobile: TOUCH, serviceWorkers: 'block' });
 export const p = await ctx.newPage();
-p.setDefaultTimeout(6000);
+p.setDefaultTimeout(process.env.CI ? 45000 : 6000); // GitHub's machines draw in software, and the first picture takes them a while
 export const errors: string[] = [];
 p.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
 p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
