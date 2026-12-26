@@ -2,7 +2,7 @@
  * Vite plugin: makes the web build an installable web app that also plays offline.
  * Emits into every build, nothing committed: manifest.webmanifest, icons (scripts/lib/icon.ts) and sw.js.
  * The service worker keeps every built file. Page loads ask the network first (4 s), everything else comes from the cache (file names
- * are content-hashed). The owner's other games share this web origin, so only caches named `nov-*` are ever deleted.
+ * are content-hashed); those of the version before are kept as well, for a page that was open during an update. The owner's other games share this web origin, so only caches named `nov-*` are ever deleted.
  */
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
@@ -34,7 +34,8 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(new URL(f, HOME).href, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('nov-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  // a page that is still open is one version older, and may yet need rooms it hasn't loaded: its files stay until the version after this one
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('nov-') && k !== CACHE).slice(0, -1).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 const timeout = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms));
 async function page(req) {
@@ -49,7 +50,9 @@ async function page(req) {
 }
 async function asset(req) {
   const hit = await (await caches.open(CACHE)).match(req);
-  return hit || fetch(req);
+  if (hit) return hit;
+  for (const k of await caches.keys()) if (k.startsWith('nov-') && k !== CACHE) { const old = await (await caches.open(k)).match(req); if (old) return old; }
+  return fetch(req);
 }
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(HOME)) return;

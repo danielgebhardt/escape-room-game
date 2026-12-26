@@ -219,7 +219,7 @@ export const SEATNOTE = {
   title: 'Who Sits Where, and Why', sub: 'Mrs. Cobb, cook. Please do not improve on this.',
   body: [
     'The cards that are on the table stay where they are. For the other six:',
-    'Madame Trill breaks glass when she sings. Do not put her next to anybody who wears spectacles. That means the Admiral, the Bishop, Miss Thimble and Mr. Latch.',
+    'Madame Trill breaks glass when she sings. Do not put her next to anybody who wears spectacles. That means the Admiral, the Bishop, Miss Thimble and Mr. Latch. Across the table is far enough.',
     'Mr. Grubb wanders off if nobody stops him. He needs a neighbor on each side.',
     'The Bishop says a long grace, and Mr. Grubb does not wait. They must not sit next to each other or across from each other.',
     'The Colonel and the Admiral tell the same story. Put them on different sides of the table.',
@@ -285,4 +285,4 @@ const LOTS: Lot[] = [
   { id: 'k_lamps', name: 'Three ship\'s lamps', say: 'Three ship\'s lamps, sealed against the wet. They came on when I came in, and nobody has explained that.', worth: '4 pounds', note: 'They seem to know me.' },
   { id: 'k_soup', name: 'A bowl of soup', say: '', worth: 'Nothing of value', note: 'It was for somebody. That was the whole of it.' },
 ];
-export const KITCHEN: Book = { name: 'The Kitchen Below the Tide', lots: LOTS, steps: STEPS, done: 'The kitchen has nothing more to ask of you. It would like you to stay for supper.' };
+export const KITCHEN: Book = { name: 'The Kitchen Below the Tide', lots: LOTS, steps: STEPS, done: 'The kitchen has nothing more to ask of you. It would like you to stay for supper.', papers: [{ name: 'The cook’s note about the seats', read: (s) => s.kitchen.paper, text: SEATNOTE, hand: true }, { name: 'The recipe', read: (s) => s.lots.includes('k_recipe'), text: RECIPE }] };

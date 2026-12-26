@@ -4,8 +4,9 @@ import { canvasTexture, card, FELL, write } from '../../gfx/draw.ts';
 import { halo } from '../../gfx/fx.ts';
 import { ball, cyl, Kit, limbs, reseed, rnd, torus } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
+import { beansModel } from '../../things/conservatory.ts';
 import { emblem } from './doors.ts';
-import { BED, EMBER, LABEL, POLE } from './plan.ts';
+import { BED, EMBER, LABEL, PACKET, POLE } from './plan.ts';
 import type { Skins } from './shell.ts';
 
 const wobble = (x: number, z: number) => 0.02 * Math.sin(x * 7 + 1) * Math.cos(z * 6) + 0.012 * Math.sin(x * 17 + z * 13);
@@ -47,6 +48,8 @@ export function buildBed(s: Skins, m: Mats) {
   // the plant label, as it was written and as it has weathered
   const label = (old: boolean) => { const g = new THREE.Group(), q = new Kit(); q.box(old ? s.bark : m.birch, [0.024, 0.16, 0.007], [0, 0.0, -0.005], { bevel: 0.002 }); q.box(old ? s.bark : m.birch, [0.2, 0.086, 0.007], [0, 0.115, -0.005], { bevel: 0.003 }); const f = card(labelFace(old), 0.192, 0.08); f.position.set(0, 0.115, 0.0002); g.add(q.build(), f); g.position.set(LABEL[0], LABEL[1], LABEL[2]); g.rotation.set(-0.35, 0.22, old ? 0.07 : 0); root.add(g); return g; };
   const newLabel = label(false), oldLabel = label(true);
+  // the packet the beans came in, stuck on a stick beside them, the way gardeners do
+  const packet = new THREE.Group(); { const q = new Kit(), b = beansModel(m); q.box(m.birch, [0.009, 0.24, 0.009], [0, 0.03, -0.012], { bevel: 0.002 }); b.scale.setScalar(1.7); b.position.y = 0.13; packet.add(q.build(), b); packet.position.set(...PACKET); packet.rotation.set(-0.3, -0.2, 0.05); root.add(packet); }
   // the ember, seen through a crack in the earth
   const ember = new THREE.Group(); ember.position.set(EMBER[0], EMBER[1] + 0.012, EMBER[2]); root.add(ember);
   const ek = new Kit(); for (let i = 0; i < 9; i++) { const a = i * 0.698; ek.add(s.earth, ball(1, 9), { at: [Math.cos(a) * 0.06, 0.004, Math.sin(a) * 0.055], scale: [0.034, 0.02, 0.028], rot: [0, a, 0] }); } ember.add(ek.build());
@@ -60,5 +63,5 @@ export function buildBed(s: Skins, m: Mats) {
   // wet earth, for the winter it is watered
   const damp = new THREE.Mesh(sheet(0.79, (x, z, d) => BED.earth + 0.004 + wobble(x, z) * (1 - d * d) + 0.02 * (1 - d)), new THREE.MeshPhysicalMaterial({ color: 0x0c0704, roughness: 0.12, transparent: true, opacity: 0.55, clearcoat: 1, depthWrite: false })); damp.receiveShadow = true; root.add(damp);
   root.add(k.build());
-  return { root, clock, hand, arbor, pole, newLabel, oldLabel, ember, coal, glow, snow, melt, scorch, damp };
+  return { root, clock, hand, arbor, pole, newLabel, oldLabel, packet, ember, coal, glow, snow, melt, scorch, damp };
 }

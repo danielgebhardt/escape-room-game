@@ -309,7 +309,7 @@ class Kitchen extends Place {
     const k = this.k; if (k.ladle !== 'dome' || seated(k)) return null;
     const o = this.r.table.cards[g], pl = new THREE.Plane(V(0, 1, 0), -(TABLE.top + 0.09)), q = V(0, 0, 0); this.picked = null; this.dragged = g; sfx.pick(); let moved = false;
     return {
-      move: (_x, _y, ray) => { if (!ray.intersectPlane(pl, q)) return; moved = true; o.rotation.x = 0; o.position.set(clamp(q.x, TABLE.x - 1.6, TABLE.x + 1.6), TABLE.top + 0.07, clamp(q.z, TABLE.z - 0.5, TABLE.z + 0.72)); this.stir(); },
+      edge: true, move: (_x, _y, ray) => { if (!ray.intersectPlane(pl, q)) return; moved = true; o.rotation.x = 0; o.position.set(clamp(q.x, TABLE.x - 1.6, TABLE.x + 1.6), TABLE.top + 0.07, clamp(q.z, TABLE.z - 0.5, TABLE.z + 0.72)); this.stir(); },
       end: () => {
         this.dragged = null; let at = -1, best = 0.24;
         if (moved) for (let i = 0; i < 12; i++) { const s = seatAt(i), d = Math.hypot(o.position.x - s[0], (o.position.z - s[2]) * 0.8); if (d < best) { best = d; at = i; } }
@@ -350,8 +350,8 @@ class Kitchen extends Place {
     const k = this.k;
     if (k.cupboard) { if (i) return this.wrong(i); if (this.k.lead !== 'shelf' && k.cards !== 'shelf' && k.paper) this.say('Plates, jars and cookbooks. Most of the books are about soup.'); return; }
     if (i === 'cookkey') {
-      this.ui.select(null); sfx.key();
-      await this.act(async () => { await wait(0.55); k.cupboard = true; this.mind('tide'); this.keep(); sfx.creak(); await tween(1.5, (q) => { this.r.south.swing(q); this.stir(); }); this.envDue = 0.1; this.say('It smells of pepper and good intentions in here.'); });
+      this.ui.select(null);
+      await this.act(async () => { k.cupboard = true; this.mind('tide'); this.keep(); await this.turnKey('cookkey', this.r.south.lock.door, this.r.south.lock.at); sfx.creak(); await tween(1.5, (q) => { this.r.south.swing(q); this.stir(); }); this.envDue = 0.1; this.say('It smells of pepper and good intentions in here.'); });
       return;
     }
     if (i) return this.wrong(i);
@@ -603,7 +603,7 @@ class Kitchen extends Place {
     pull('pans-out', r.pans.chains.out, -1, ['pans'], 'larder'); pull('pans-in', r.pans.chains.in, 1, ['pans'], 'larder'); pull('case-out', r.gravy.chains.out, -1, ['case'], 'bay'); pull('case-in', r.gravy.chains.in, 1, ['case'], 'bay');
     // the glass case
     t.add('home', r.gravy.cord, [0.24, 0.46, 0.16], [0, -0.1, 0], { at: ['case'], tap: this.calm((i) => void this.home(i)) });
-    see('glasscase', r.gravy.root, [2.16, 2.3, 0.28], [0, 1.32, 0.14], ['case'], 'k_case'); see('mill', r.gravy.root, [0.12, 0.28, 0.12], [1.03, 0.98, 0.24], ['case'], 'k_light');
+    see('glasscase', r.gravy.root, [2.16, 2.3, 0.28], [0, 1.32, 0.14], ['case'], 'k_case'); see('mill', r.gravy.root, [0.18, 0.34, 0.14], [1.03, 0.98, 0.24], ['case'], 'k_light');
     t.add('leaf', r.gravy.root, [0.36, 0.3, 0.2], [0.8, 0.95, 0.24], { at: ['case'], first: true, on: () => this.k.docked && !this.k.leaf, tap: (i) => { if (i) return this.wrong(i); this.k.leaf = true; r.gravy.leaf.visible = false; sfx.pick(); this.mind('bay'); this.keep(); this.say('A bay leaf. It could not have come from anywhere else.'); } });
     // the west side
     see('glass', T, [0.12, 1.2, 1.2], [-W / 2, WINDOW.y, WINDOW.z], ['window'], 'k_window'); t.add('tube1', T, [0.2, 1.6, 0.26], [TUBE.x, 0.8, TUBE.z], { at: ['tube', 'window'], tap: this.calm((i) => { if (this.view.spot.id === 'window') void this.walk('tube', this.k.tide < 5 && !this.k.cork ? 'k_tube' : undefined); else this.takeCork(i); }) });

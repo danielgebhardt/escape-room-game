@@ -215,10 +215,10 @@ export class Game extends Place {
     for (const [n, x] of [-2.305, -1.195].entries()) idle(`drawers${n}`, [0.4, 0.62, 0.05], [x, 0.37, 2.04], ['desk', 'moth'], 'I went through the drawers. One button, one pen nib, and a strong smell of lavender.');
     idle('deskdrawer', [0.6, 0.1, 0.05], [-1.75, 0.69, 2.03], ['desk'], 'The middle drawer holds a sheet of blotting paper. It has been used so often that it says everything at once.');
     idle('ink', [0.34, 0.09, 0.16], [-1.79, 0.83, 2.53], ['desk'], 'The ink has dried up, and somebody has chewed the pen.');
-    idle('deskbooks', [0.24, 0.13, 0.2], [-2.37, 0.85, 2.58], ['desk', 'moth'], 'Three library books. All three are overdue, and I am not going to be the one who takes them back.');
+    idle('deskbooks', [0.24, 0.15, 0.2], [-2.37, 0.86, 2.58], ['desk', 'moth'], 'Three library books. All three are overdue, and I am not going to be the one who takes them back.').first = true;
     t.add('lamp', T, [0.24, 0.56, 0.24], [-1.18, 1.06, 2.2], { at: ['desk'], tap: (i) => void this.lightLamp(i) });
     t.add('sculpture', T, [0.4, 0.5, 0.4], [-1.93, 1.18, 2.2], { at: ['desk'], tap: (i) => { if (i) return this.wrong(i); void this.walk('moth', 'sculpture'); }, drag: () => this.dragWire() });
-    t.add('wire', T, [0.44, 0.52, 0.44], [-1.93, 1.18, 2.2], { at: ['moth'], tap: (i) => { if (i) return this.wrong(i); this.look('sculpture'); }, drag: () => this.dragWire() });
+    t.add('wire', T, [0.44, 0.52, 0.44], [-1.93, 1.18, 2.2], { at: ['moth'], first: true, tap: (i) => { if (i) return this.wrong(i); this.look('sculpture'); }, drag: () => this.dragWire() });
     t.add('letter', dk.letter, [0.17, 0.23, 0.03], [0, 0, 0], { at: ['desk', 'moth'], tap: () => void this.ui.paper(LETTER) });
     t.add('panel', r.moth.root, [0.76, 0.76, 0.05], [0, 0, 0], { at: ['desk', 'moth'], tap: (i) => { if (i) return this.wrong(i); if (this.s.moth) void this.walk('niche'); else if (this.view.spot.id === 'desk') void this.walk('moth', 'panel'); else this.look('panel'); } });
     t.add('sheet', this.sheet, [0.32, 0.4, 0.08], [0, 0, 0], { at: ['niche'], on: () => this.s.moth && !this.s.sheet, tap: () => void this.takeSheet() });
@@ -266,9 +266,9 @@ export class Game extends Place {
     t.add('cablock', cb.doors[1], [0.11, 0.16, 0.06], [-0.62, -0.06, 0.02], { at: ['cabinet'], on: () => !this.s.cabinet, tap: (i) => void this.unlock(i) });
     t.add('cabfront', cb.root, [1.3, 1.35, 0.1], [0, 1.55, 0.43], { at: ['cabinet'], tap: (i) => { if (!this.s.cabinet) return void this.unlock(i); this.ui.select(null); void this.walk('scale', 'scale'); } });
     see('cabbase', cb.root, [1.3, 0.85, 0.1], [0, 0.42, 0.5], ['cabinet'], 'cabinet');
-    for (const k of CURIOS) t.add(`curio-${k}`, cb.curios[k], [0.13, 0.13, 0.12], [0, 0.045, 0], { at: ['scale', 'pointer', 'pan'], first: true, tap: (i, hit) => { if (i) return this.wrong(i); if (this.s.pan.includes(k)) this.lift(hit); else this.weighOne(k); } });
-    // its place on the shelf and its label do as well: each has room for a finger, which the pan hasn't on a phone
-    for (const k of CURIOS) { const h = cb.home[k]; t.add(`place-${k}`, cb.root, [0.19, 0.2, 0.04], [h.x, h.y - 0.01, 0.25], { at: ['scale', 'pointer'], tap: (i) => { if (i) return this.wrong(i); this.weighOne(k); } }); }
+    for (const k of CURIOS) t.add(`curio-${k}`, cb.curios[k], [0.13, 0.13, 0.12], [0, 0.045, 0], { at: ['scale', 'pointer', 'pan'], first: true, on: () => this.s.pan.includes(k), tap: (i, hit) => { if (i) return this.wrong(i); if (this.s.pan.includes(k)) this.lift(hit); else this.weighOne(k); } });
+    // on the shelf each has a sixth of it, from its label up to the shelf above, whatever its own size
+    for (const k of CURIOS) { const h = cb.home[k]; t.add(`place-${k}`, cb.root, [0.2, 0.28, 0.04], [h.x, h.y + 0.02, 0.25], { at: ['scale', 'pointer'], first: true, tap: (i) => { if (i) return this.wrong(i); this.weighOne(k); } }); }
     t.add('scaledrawer', cb.drawer, [0.24, 0.075, 0.1], [0, 0.04, 0.09], { at: ['scale', 'pointer'], on: () => !this.s.scale, tap: (i) => { if (i) return this.wrong(i); this.say('A small drawer in the foot of the scale. It will not open. The scale has not made up its mind yet.'); } });
     t.add('ember', this.ember, [0.09, 0.11, 0.09], [0, 0.04, 0.01], { at: ['scale', 'pointer'], on: () => this.ember.visible, tap: () => void this.takeEmber() });
     t.add('scaledial', cb.scale, [0.27, 0.15, 0.05], [0, 0.445, 0.0], { at: ['scale', 'pointer', 'dial'], first: true, tap: (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'dial') return void this.walk('dial', 'scale'); const d = pointer(this.s.pan); this.say(pegged(this.s.pan) ? 'It is past the last mark, resting against its peg.' : `The pointer is ${d ? `on ${Math.abs(d)}, to the ${d < 0 ? 'left' : 'right'}` : 'exactly in the middle'}.`); } });
@@ -694,7 +694,7 @@ export class Game extends Place {
   private faceLine() { if (!this.s.staff) this.look('reception'); else if (this.s.face) this.say('She looks at me the way people look at the end of a long day.'); else this.say('Eyes, nose and mouth are on three separate drums. They do not agree with each other.'); }
   private async windStaff(i: Item | null) {
     if (i && i !== 'windkey') return this.wrong(i);
-    if (this.s.staff) { this.ui.select(null); this.say('She is wound. The ticket did ask me not to do that.'); return; }
+    if (this.s.staff) { this.ui.select(null); this.say(this.s.ticket === 'slot' ? 'She is wound. Once is enough.' : 'She is wound. The ticket did ask me not to do that.'); return; }
     if (!i) { this.say('A brass sun with a square shaft in the middle. There is nothing on the shaft.'); return; }
     this.ui.select(null);
     await this.act(async () => {

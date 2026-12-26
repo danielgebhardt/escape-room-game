@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import { endLoops } from './core/audio.ts';
 import { Engine, TIERS, type Quality } from './core/engine.ts';
-import { goingOn, onLost, strained } from './core/lost.ts';
-import { brightness, settings } from './core/settings.ts';
-import { runTweens, wait } from './core/tween.ts';
+import { handleBack } from './core/back.ts';
+import { goingOn, goOn, goOnToRoom, onLost, strained } from './core/lost.ts';
+import { brightness, keepSettings, settings } from './core/settings.ts';
+import { moving, runTweens, wait } from './core/tween.ts';
 import type { House, Place } from './game/place.ts';
 import { discard } from './gfx/discard.ts';
 import { makeMats } from './gfx/mats.ts';
 import { ROOMS } from './places/index.ts';
 import type { PlaceId } from './story/book.ts';
-import { fresh, read, write, type State } from './story/state.ts';
+import { before, bringBack, damaged, fresh, read, setAside, write, YOUNG, type State } from './story/state.ts';
 import { el, UI } from './ui/ui.ts';
 
 const ui = new UI();
@@ -34,33 +35,45 @@ async function start() {
   await step(0.08);
   const mats = makeMats(e.renderer, TIERS[quality].tex);
   await step(0.15);
-  let roam = false, fadeTo = 1, last = performance.now(), spare = 0, slow = 0, seen = 0;
+  let roam = false, fadeTo = 1, last = performance.now(), spare = 0, slow = 0, seen = 0, quick = 0, floor = 0, trying = false, onWay = false, saving = settings.saver, under = 0;
   const house: House = {
     e, m: mats, ui,
-    travel: async (to) => { const from = place!.id, s = place!.s; await dark(); await enter(to, s); place!.begin(s, from); fadeTo = 1; },
-    quit: () => { place!.pause(); void place!.view.go('hub').then(title); },
-    restart: () => void anew(),
+    travel: async (to) => { if (!place?.playing) return; const from = place.id, s = place.s; place.depart(); onWay = true; try { await dark(); if (!(await enter(to, s))) return; place!.begin(s, from); fadeTo = 1; } catch (err) { failed(err); } finally { onWay = false; } },
+    quit: (again) => { if (!place) return; place.pause(); if (again) { location.reload(); return; } fadeTo = 1; void place.view.go('hub').then(title); },
+    restart: () => { if (!place) return; place.pause(); void anew(); },
   };
   /** builds a room in place of the one there is, and puts it as `s` says */
-  const enter = async (id: PlaceId, s: State) => {
+  const enter = async (id: PlaceId, s: State): Promise<boolean> => {
+    let room: Awaited<ReturnType<(typeof ROOMS)[PlaceId]>>;
+    try { room = await ROOMS[id](); } catch (err) {
+      // the game was updated while this page was open: only a new page knows where the room is now
+      if (place) { place.end(); write({ ...s, at: id }); }
+      if (goOnToRoom()) { load.classList.remove('gone'); location.reload(); return false; }
+      throw err;
+    }
     if (place) { const old = place; place = null; old.end(); endLoops(); discard(e.scene, mats); load.classList.remove('gone'); await step(0.1); }
     e.scene = new THREE.Scene(); e.scene.background = new THREE.Color(0x000000); e.exposure = 1; e.bloom = 0.5; e.flash = 0;
-    const p = await (await ROOMS[id]()).open(house, step);
+    const p = await room.open(house, step);
     s.at = id; p.set(s); p.view.resize();
     place = p;
     await step(0.96); frame(0.016, true); await step(1);
     load.classList.add('gone');
+    return true;
   };
   /** everything from the very beginning */
-  const anew = async () => { await dark(); const s = fresh(); if (place!.id !== 'receiving') await enter('receiving', s); place!.begin(s, 'new'); fadeTo = 1; };
+  const anew = async () => { const old = kept(); if (old) setAside(old); await dark(); const s = fresh(); if ((place!.id !== 'receiving' || place!.broken) && !(await enter('receiving', s))) return; place!.begin(s, 'new'); fadeTo = 1; };
   const kept = () => { const s = read(); return s && (s.pocket || s.time > 30) ? s : null; };
   const title = () => {
-    const at = kept(), mins = at ? Math.max(1, Math.round(at.time / 60)) : 0;
+    const bad = damaged(), at = kept(), old = !at || at.time < YOUNG ? before() : null;
+    const going = (s: State) => { const m = Math.max(1, Math.round(s.time / 60)); return `${m} minute${m === 1 ? '' : 's'} in`; };
+    const resume = (s: State) => { roam = false; void dark().then(async () => { if ((place!.id !== s.at || place!.broken) && !(await enter(s.at, s))) return; place!.begin(s, null); fadeTo = 1; }).catch(failed); };
     roam = true;
     ui.title({
-      going: at ? `${mins} minute${mins === 1 ? '' : 's'} in` : null,
-      begin: () => { roam = false; void anew(); },
-      resume: () => { roam = false; void dark().then(async () => { if (place!.id !== at!.at) await enter(at!.at, at!); place!.begin(at!, null); fadeTo = 1; }); },
+      going: at ? going(at) : null,
+      begin: () => { roam = false; void anew().catch(failed); },
+      resume: () => resume(at!),
+      before: old && { going: going(old), back: () => { const s = bringBack(at); if (s) resume(s); } },
+      note: bad ? 'The game that was kept here can\'t be read. A copy of it has been put aside.' : undefined,
     });
   };
   /** closes the eyes */
@@ -83,34 +96,49 @@ async function start() {
     requestAnimationFrame(loop);
     if (hook.manual || lost) { last = now; return; }
     // sixty pictures a second while something moves, thirty while only the rain does
-    const gap = now - last, least = busy ? 14 : 30;
+    // (with the battery saver, thirty and fifteen); the title screen only turns slowly
+    const gap = now - last, least = settings.saver ? (busy ? 30 : 62) : busy && !roam ? 14 : 30;
     if (gap < least) return;
     last = now;
+    if (settings.saver !== saving) { saving = settings.saver; coarse(settings.step); }
+    // behind a sheet the last picture stays as it is
+    under = ui.covered ? under + gap : 0;
     const dt = Math.min(gap / 1000, 0.1) * hook.speed;
-    busy = frame(dt, true) || Date.now() - touched < 400;
-    if (settings.quality === 'auto' && busy && !document.hidden) tune(gap);
+    busy = frame(dt, under < 1500 || moving()) || Date.now() - touched < 400;
+    if (settings.quality === 'auto' && busy && !roam && !under && !settings.saver && !document.hidden) tune(gap);
   }
-  /** Draws a little coarser when pictures come too slowly. */
+  /** The automatic picture, `n` steps coarser than this device's tier: fewer pixels, then no lens blur, then no soft shadows, then fewer pixels still. */
+  function coarse(n: number) {
+    const t = TIERS[quality]; if (settings.quality !== 'auto') n = 0;
+    e.scale = [1, 0.86, 0.74, 0.74, 0.74, 0.64, 0.55][n] * (settings.saver ? 0.8 : 1); e.tier.dof = n > 2 || settings.saver ? 0 : t.dof; e.tier.ao = n < 4 && t.ao; e.resize();
+  }
+  /** Draws a step coarser when pictures come too slowly, remembers it for the next time, and tries a finer one after a minute of quick ones. */
   function tune(gap: number) {
     if (gap > 200) return;
     seen++; spare += gap;
     if (seen < 45) return;
-    const mean = spare / seen; seen = 0; spare = 0;
-    slow = mean > 27 ? slow + 1 : 0;
-    if (slow < 2) return;
-    slow = 0;
-    if (e.scale > 0.75) { e.scale *= 0.86; e.resize(); } else if (e.tier.dof) e.tier.dof = 0; else if (e.tier.ao) e.tier.ao = false; else if (e.scale > 0.55) { e.scale *= 0.86; e.resize(); }
+    const mean = spare / seen, n = settings.step; quick = mean < 18 ? quick + spare : 0; slow = mean > 27 ? slow + 1 : 0; seen = 0; spare = 0;
+    if (slow > 1 && n < 6) { slow = 0; floor = trying ? n + 1 : floor; trying = false; settings.step = n + 1; } else if (quick > 60e3 && n > floor) { quick = 0; trying = true; settings.step = n - 1; } else { if (quick > 20e3) trying = false; return; }
+    coarse(settings.step); keepSettings();
   }
   let busy = true, touched = 0;
   for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(t, () => { touched = Date.now(); }, { passive: true, capture: true });
-  addEventListener('resize', () => { e.resize(); place?.view.resize(); });
+  addEventListener('resize', () => { e.resize(); place?.view.resize(); under = 0; });
+  document.addEventListener('visibilitychange', () => { under = 0; });
+  handleBack(() => onWay || (!!place && (place.playing || ui.covered)), () => { if (onWay) return; if (place?.playing) place.phoneBack(); else ui.goBack(); });
+  if (settings.step || settings.saver) coarse(settings.step);
   const saved = kept() ?? fresh();
   await enter(saved.at, saved);
   if (goingOn() && kept()) { e.fade = 0; place!.begin(saved, null); } else title();
   requestAnimationFrame(loop);
 }
-start().catch((err: unknown) => {
+/** Something kept the house from opening: say what it was, as far as that is known, and offer another try. */
+function failed(err: unknown) {
   console.error(err);
-  load.replaceChildren(el('div', { text: 'The house will not open on this device. It needs a browser with 3D graphics (WebGL 2).' }), el('div', { text: String(err instanceof Error ? err.message : err).slice(0, 160) }));
-});
+  const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+  load.classList.remove('gone');
+  load.replaceChildren(el('div', { text: gl ? 'The house did not open. The connection may have been lost. Your game is kept.' : 'The house will not open on this device. It needs a browser with 3D graphics (WebGL 2).' }), el('div', { text: String(err instanceof Error ? err.message : err).slice(0, 160) }));
+  if (gl) load.append(el('button', { class: 'wide', text: 'Try again', click: () => { goOn(); location.reload(); } }));
+}
+start().catch(failed);
 if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => void navigator.serviceWorker.register('./sw.js'));

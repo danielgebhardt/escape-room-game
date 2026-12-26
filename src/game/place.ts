@@ -1,18 +1,20 @@
 /** What every room of the house has in common: walking about, looking, carrying, hints, the ledger, saving. A room is a class of its own on top of this. */
 import * as THREE from 'three';
+import { goOn } from '../core/lost.ts';
 import { ambient, setScene, sfx } from '../core/audio.ts';
 import type { Engine } from '../core/engine.ts';
-import { ease, moving, tween } from '../core/tween.ts';
-import { TIME } from '../gfx/fx.ts';
+import { cut, ease, moving, tween, wait } from '../core/tween.ts';
+import { LIGHTNING, TIME } from '../gfx/fx.ts';
+import { release } from '../gfx/discard.ts';
 import type { V3 } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
 import type { PlaceId } from '../story/book.ts';
-import { GREET, hint } from '../story/hints.ts';
+import { GREET, heed, hint } from '../story/hints.ts';
 import { lot } from '../story/lots.ts';
 import { carried, fresh, ITEMS, write, type Item, type State } from '../story/state.ts';
 import type { UI } from '../ui/ui.ts';
 import type { Bounds, Spot } from './spots.ts';
-import { drawIcons, Hand, THINGS } from './things.ts';
+import { drawIcons, Hand, itemModel, THINGS } from './things.ts';
 import { Touch } from './touch.ts';
 import { View } from './view.ts';
 
@@ -21,7 +23,8 @@ export interface House {
   e: Engine; m: Mats; ui: UI;
   /** leaves for another room: a blink of black, and there you are */
   travel(to: PlaceId): Promise<void>;
-  quit(): void;
+  /** to the title screen; `again` = by loading the page anew, for a choice that only takes hold then */
+  quit(again?: boolean): void;
   restart(): void;
 }
 /** what is said when a thing is tried where it does nothing */
@@ -54,13 +57,13 @@ export abstract class Place {
     t.spot = () => v.spot.id; t.free = () => this.free; t.selected = () => ui.selected;
     t.onLook = (dx, dy) => v.look(dx, dy); t.onBack = () => this.back();
     t.onNothing = (i) => { if (i) this.wrong(i); };
-    v.onMove = () => this.chrome();
+    v.onMove = () => { if (this.playing) heed(this.s, this.id, v.spot.id); this.chrome(); };
     t.floor = () => (v.still ? null : this.floor());
     t.leads = (to) => v.away || (!!to && to !== 'out' && !this.line().includes(to));
     ui.onBack = () => this.back();
-    ui.onLedger = () => void ui.ledger(this.s.lots, this.id);
+    ui.onLedger = () => void ui.ledger(this.s, this.id);
     ui.onAsk = () => void this.ask();
-    ui.onMenu = () => void ui.menu({ restart: () => house.restart(), quit: () => house.quit(), quality: () => location.reload() });
+    ui.onMenu = () => void ui.menu({ restart: () => house.restart(), quit: (again) => house.quit(again), quality: () => { this.keep(); goOn(); location.reload(); } });
     ui.onInspect = (i) => void this.inspect(i);
     ui.onSelect = (i) => { if (i && !this.s.said.includes('use')) { this.once('use'); ui.teach('Now tap where you want to use it. Tap it again to look at it closely.'); this.lessonT = 6; } };
     ui.onDrop = (i, x, y) => { ui.select(null); t.drop(x, y, i); };
@@ -92,10 +95,13 @@ export abstract class Place {
   get free() { return this.playing && !this.busy && !this.view.moving && !this.ui.covered && !this.hand.item; }
   protected async act(f: () => Promise<unknown>) { this.busy++; this.chrome(); try { await f(); } finally { this.busy--; this.chrome(); } }
   protected chrome() {
+    if (this.over.signal.aborted) return; // the next room has the buttons now
     const on = this.playing && !this.hand.item;
     this.ui.show({ back: on && !this.busy && !this.view.moving && this.view.spot.id !== 'hub', tools: on, bar: on });
   }
-  keep() { this.s.has = carried(this.s); this.pictures(this.s.has); this.ui.carry(this.s.has); write(this.s); }
+  keep() { this.s.has = carried(this.s); this.pictures(this.s.has); this.ui.carry(this.s.has);
+    const ok = write(this.s); if (!ok && this.ui.keeps) this.ui.warn('This browser is not letting the game be saved. You can go on playing, but the game will be lost when you close the page.'); this.ui.keeps = ok;
+  }
   protected once(id: string) { if (this.s.said.includes(id)) return false; this.s.said.push(id); return true; }
   protected say(t: string) { this.ui.say(t); }
   protected teach(t: string | null, hold = 6) { this.ui.teach(t); this.lessonT = t ? hold : 0; }
@@ -144,17 +150,29 @@ export abstract class Place {
   private pictures(list: readonly Item[]) { const l = list.filter((i) => !this.ui.icons[i]); if (l.length) Object.assign(this.ui.icons, drawIcons(this.e, this.m, l)); }
 
   // ---------------------------------------------------------------- starting, stopping
-  begin(s: State, from: PlaceId | 'new' | null) { this.set(s); s.at = this.id; this.playing = true; setScene(this.id); this.keep(); this.arrive(from); this.chrome(); }
+  begin(s: State, from: PlaceId | 'new' | null) { setScene(this.id); this.set(s); s.at = this.id; this.playing = true; this.keep(); this.arrive(from); this.chrome(); }
+  /** Something was going on when the room was left. Nothing of it goes on, so the room is in between two states, and has to be built anew before it is played again. */
+  broken = false;
+  private stop() { if (cut() || this.busy) this.broken = true; LIGHTNING.value = 0; }
+  /** The phone's Back button. */
+  phoneBack() {
+    if (this.ui.goBack()) return;
+    if (this.hand.item) { void this.putAway(); return; }
+    if (this.ui.selected) { this.ui.select(null); return; }
+    if (this.free && this.view.spot.id !== 'hub') this.back(); else if (this.free) this.ui.onMenu();
+  }
   /** back to the first screen: the room stays as it is behind it */
-  pause() { this.playing = false; this.keep(); this.ui.say(''); this.teach(null); this.ui.select(null); if (this.hand.item) { this.hand.drop(); this.view.held = 0; this.touch.held = null; this.ui.holding(null); } this.chrome(); }
+  pause() { this.playing = false; this.stop(); this.keep(); this.ui.say(''); this.teach(null); this.ui.select(null); if (this.hand.item) { this.hand.drop(); this.view.held = 0; this.touch.held = null; this.ui.holding(null); } this.chrome(); }
+  /** On the way to another room: nothing here answers any more. */
+  depart() { this.keep(); this.playing = false; this.chrome(); }
   /** Leaves the room for good; the next visit builds it anew. */
-  end() { this.playing = false; this.chrome(); this.over.abort(); this.dispose(); }
+  end() { this.playing = false; cut(); LIGHTNING.value = 0; this.chrome(); this.over.abort(); this.dispose(); }
 
   tick(dt: number): boolean {
     TIME.value += dt;
     if (this.playing) this.s.time += dt;
     if (this.lessonT > 0 && (this.lessonT -= dt) <= 0) this.ui.teach(null);
-    this.view.tick(dt); this.hand.tick(TIME.value);
+    this.view.tick(dt); this.touch.tick(dt); this.hand.tick(TIME.value);
     const live = this.live(dt);
     ambient(dt);
     return live || moving() || !this.view.settled || !!this.hand.item;
@@ -181,6 +199,14 @@ export abstract class Place {
     this.hand.take(i); this.chrome(); this.ui.holding(THINGS[i].name, THINGS[i].line);
     this.touch.held = { drag: (dx, dy) => this.hand.turn(dx, dy), tap: () => { if (!this.busy) this.poke(i); } };
     await tween(0.45, (k) => { this.hand.k = k; this.view.held = k; }, ease.out);
+  }
+  /** A key goes into its lock, turns, and is gone. `at` is the keyhole on `o`, and it looks along z. */
+  protected async turnKey(i: Item, o: THREE.Object3D, at: V3) {
+    const g = new THREE.Group(), k = itemModel(this.m, i); k.rotation.set(Math.PI / 2, 0, 0);
+    // two fifths of it go in, whatever its length
+    const b = new THREE.Box3().setFromObject(k), into = -b.min.z - (b.max.z - b.min.z) * 0.4; g.add(k); g.position.set(...at); o.add(g);
+    await tween(0.45, (q) => { k.position.z = into + 0.1 * (1 - q); }); sfx.key(); await wait(0.15);
+    await tween(0.45, (q) => { g.rotation.z = -Math.PI / 2 * q; }); await wait(0.25); release(g, this.m);
   }
   protected async putAway() {
     if (!this.hand.item || this.busy) return;

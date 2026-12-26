@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import type { V3 } from '../gfx/geo.ts';
 import type { Item } from '../story/state.ts';
 
-export interface Drag { move: (dx: number, dy: number, ray: THREE.Ray, touch: boolean) => void; end: () => void }
+/** `edge`: held at the left or right edge of the screen, the eye turns that way */
+export interface Drag { edge?: boolean; move: (dx: number, dy: number, ray: THREE.Ray, touch: boolean) => void; end: () => void }
 export interface Hot {
   id: string;
   /** the spots it can be reached from */
@@ -13,17 +14,30 @@ export interface Hot {
   /** small things half behind others: they win if the finger is over them at all */
   first?: boolean;
   tap?: (item: Item | null, hit: THREE.Vector3) => void;
+  /** things of one kind that stand close together, in boxes that overlap on the screen: the one that is really seen under the finger is meant. `shape` = how it looks now */
+  kin?: string;
+  shape?: () => THREE.Object3D | null;
   /** the spot a tap leads to, if that is all it does */
   to?: () => string;
   /** starts a drag, or gives null to leave it */
   drag?: (hit: THREE.Vector3, ray: THREE.Ray) => Drag | null;
 }
 const LAYER = 5;
+/** how far beside the finger a small thing may lie and still be meant, and how small it is then (a square of about 95 px) */
+const REACH = 18, SMALL = 9000;
+/** and how many times bigger what lies under the finger has to be, so that neighbors of about one size never take each other's taps */
+const MUCH = 5;
+/** how far a finger may slide in a quick tap that is still a tap */
+const SLIP = 16;
+/** how near the edge that is, in pixels, and how long a finger has to rest there, so that a thing can also be let go of there */
+const REST = 0.3;
+const EDGE = 32;
 const MAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 
 export class Touch {
   readonly hots: Hot[] = [];
   private caster = new THREE.Raycaster();
+  private eye = new THREE.Raycaster();
   /** where the player is, and whether anything can be touched now */
   spot = () => 'hub';
   free = () => true;
@@ -40,6 +54,7 @@ export class Touch {
   private down: { id: number; x: number; y: number; lx: number; ly: number; t: number; hot: Hot | null; hit: THREE.Vector3; drag: Drag | null; far: boolean } | null = null;
   private fingers = new Map<number, { x: number; y: number }>();
   private pinch = 0;
+  private rest = 0;
 
   constructor(private canvas: HTMLElement, private camera: THREE.PerspectiveCamera, signal?: AbortSignal) {
     this.caster.layers.set(LAYER);
@@ -53,12 +68,12 @@ export class Touch {
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); const now = performance.now(); if (e.deltaY > 0 && Math.abs(e.deltaY) > 8 && now - wheel > 900) { wheel = now; this.onBack(); } }, { passive: false, signal });
   }
   /** Makes a box that can be touched, `size` metres big, at `at` in `parent`. */
-  add(id: string, parent: THREE.Object3D, size: V3, at: V3, o: { at: string[]; on?: () => boolean; tap?: Hot['tap']; drag?: Hot['drag']; rot?: V3; first?: boolean }): Hot {
+  add(id: string, parent: THREE.Object3D, size: V3, at: V3, o: { at: string[]; on?: () => boolean; tap?: Hot['tap']; drag?: Hot['drag']; rot?: V3; first?: boolean; kin?: string; shape?: Hot['shape'] }): Hot {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), MAT);
     mesh.position.set(...at); if (o.rot) mesh.rotation.set(...o.rot);
     mesh.layers.set(LAYER);
     parent.add(mesh);
-    const h: Hot = { id, at: o.at, mesh, on: o.on ?? (() => true), tap: o.tap, drag: o.drag, first: o.first };
+    const h: Hot = { id, at: o.at, mesh, on: o.on ?? (() => true), tap: o.tap, drag: o.drag, first: o.first, kin: o.kin, shape: o.shape };
     mesh.userData.hot = h;
     this.hots.push(h);
     return h;
@@ -70,15 +85,48 @@ export class Touch {
   }
   /** What is under a point of the screen; a near miss counts, a finger being as wide as it is. */
   under(x: number, y: number, reach = 0): { hot: Hot; hit: THREE.Vector3 } | null {
-    const here = this.spot(), floor = this.floor();
-    return this.among(x, y, reach, (h) => h.at.includes(here)) ?? (floor && floor !== here ? this.among(x, y, reach, (h) => h.at.includes(floor) && this.leads(h.to?.())) : null);
+    const here = this.spot(), floor = this.floor(), own = (h: Hot) => h.at.includes(here), i = this.among(x, y, reach, own);
+    return i?.hot.kin ? this.seen(x, y, reach, i, own) : i ?? (floor && floor !== here ? this.among(x, y, reach, (h) => h.at.includes(floor) && this.leads(h.to?.())) : null);
   }
   private among(x: number, y: number, reach: number, of: (h: Hot) => boolean): { hot: Hot; hit: THREE.Vector3 } | null {
     const list = this.hots.filter((h) => of(h) && h.on()).map((h) => h.mesh);
     const at = (px: number, py: number) => { this.ray(px, py); const l = this.caster.intersectObjects(list, false); return l.find((h) => (h.object.userData.hot as Hot).first) ?? l[0]; };
-    let i = at(x, y);
-    for (const r of reach ? [reach * 0.5, reach] : []) for (let k = 0; k < 8 && !i; k++) i = at(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r);
-    return i ? { hot: i.object.userData.hot as Hot, hit: i.point.clone() } : null;
+    const give = (i: THREE.Intersection) => ({ hot: i.object.userData.hot as Hot, hit: i.point.clone() }), i = at(x, y);
+    if (!reach || !list.length) return i ? give(i) : null;
+    // a finger covers more than its middle: a small thing right beside it is meant rather than the big one behind them both
+    const under = i ? this.span(i.object.userData.hot as Hot) : Infinity, most = Math.min(SMALL, under / MUCH);
+    if (under < SMALL) return give(i!);
+    const sizes = new Map<Hot, boolean>(), small = (h: Hot) => { let v = sizes.get(h); if (v === undefined) sizes.set(h, (v = this.span(h) < most)); return v; };
+    let near = i;
+    for (const r of [reach / 3, (reach * 2) / 3, reach]) for (let k = 0; k < 10; k++) {
+      const q = at(x + Math.cos(k * 0.6283) * r, y + Math.sin(k * 0.6283) * r); if (!q) continue;
+      if (small(q.object.userData.hot as Hot)) return give(q);
+      near ??= q;
+    }
+    return near ? give(near) : null;
+  }
+  /** Of several things of one kind, the one whose shape lies nearest to the finger; `i` if none does. */
+  private seen(x: number, y: number, reach: number, i: { hot: Hot; hit: THREE.Vector3 }, of: (h: Hot) => boolean) {
+    const kin = this.hots.filter((h) => h.kin === i.hot.kin && of(h) && h.on()).map((h) => [h, h.shape?.()] as const).filter((k): k is [Hot, THREE.Object3D] => !!k[1]);
+    if (kin.length < 2) return i;
+    const shapes = kin.map((k) => k[1]);
+    for (const r of reach ? [0, reach / 3, (reach * 2) / 3, reach] : [0]) for (let k = 0; k < (r ? 8 : 1); k++) {
+      this.eye.ray.copy(this.ray(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r));
+      for (let o: THREE.Object3D | null = this.eye.intersectObjects(shapes, true)[0]?.object ?? null; o; o = o.parent) { const h = kin.find((q) => q[1] === o); if (h) return h[0] === i.hot ? i : { hot: h[0], hit: i.hit }; }
+    }
+    return i;
+  }
+  /** The ray through a point `up` pixels above where this one meets the screen: a thing that is dragged floats clear of the finger. */
+  above(ray: THREE.Ray, up: number, out = new THREE.Ray()): THREE.Ray {
+    const c = this.camera, p = ray.at(1, new THREE.Vector3()).project(c); p.y += (2 * up) / this.canvas.getBoundingClientRect().height;
+    p.unproject(c); out.origin.setFromMatrixPosition(c.matrixWorld); out.direction.copy(p).sub(out.origin).normalize(); return out;
+  }
+  /** about how much of the screen a thing takes up, in square pixels */
+  private span(h: Hot): number {
+    const r = this.canvas.getBoundingClientRect(), g = h.mesh.geometry as THREE.BoxGeometry, { width: w, height: t, depth: d } = g.parameters, p = new THREE.Vector3(), q: [number, number][] = [];
+    for (let i = 0; i < 8; i++) { p.set(i & 1 ? w / 2 : -w / 2, i & 2 ? t / 2 : -t / 2, i & 4 ? d / 2 : -d / 2).applyMatrix4(h.mesh.matrixWorld).project(this.camera); if (p.z > 1) return Infinity; q.push([((p.x + 1) / 2) * r.width, ((1 - p.y) / 2) * r.height]); }
+    const xs = q.map((c) => c[0]), ys = q.map((c) => c[1]);
+    return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
   }
   /** Where a thing is on the screen; for the browser checks. */
   where(id: string): { x: number; y: number } | null {
@@ -94,7 +142,7 @@ export class Touch {
     if (this.fingers.size === 2) { this.down?.drag?.end(); this.down = null; const [a, b] = [...this.fingers.values()]; this.pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
     if (this.down) return;
     this.canvas.setPointerCapture?.(e.pointerId);
-    const u = this.free() && !this.held ? this.under(e.clientX, e.clientY, e.pointerType === 'touch' ? 16 : 0) : null;
+    const u = this.free() && !this.held ? this.under(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH : 0) : null;
     this.down = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), hot: u?.hot ?? null, hit: u?.hit ?? new THREE.Vector3(), drag: null, far: false };
   }
   private move(e: PointerEvent) {
@@ -106,7 +154,8 @@ export class Touch {
     if (d.id !== e.pointerId) return;
     const dx = e.clientX - d.lx, dy = e.clientY - d.ly;
     if (!d.far) {
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < (e.pointerType === 'touch' ? 9 : 5)) return;
+      const quick = !this.held && !d.hot?.drag && performance.now() - d.t < 330;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < (e.pointerType !== 'touch' ? 5 : quick ? SLIP : 9)) return;
       d.far = true;
       if (!this.held && d.hot?.drag) d.drag = d.hot.drag(d.hit, this.ray(d.x, d.y).clone());
     }
@@ -114,6 +163,14 @@ export class Touch {
     if (this.held) this.held.drag(dx, dy);
     else if (d.drag) d.drag.move(dx, dy, this.ray(e.clientX, e.clientY), e.pointerType === 'touch');
     else if (this.free()) this.onLook(dx, dy);
+  }
+  /** Every frame, after the eye has moved: a thing held at the edge of the screen turns the eye, and comes along. */
+  tick(dt: number) {
+    const d = this.down; if (!d?.drag?.edge) return;
+    const w = this.canvas.getBoundingClientRect().width, by = d.lx < EDGE ? EDGE - d.lx : d.lx > w - EDGE ? w - EDGE - d.lx : 0;
+    if (!by) { this.rest = 0; return; }
+    if ((this.rest += dt) < REST) return;
+    this.onLook((by / EDGE) * 420 * dt, 0); d.drag.move(0, 0, this.ray(d.lx, d.ly), true);
   }
   private end(e: PointerEvent, cancelled: boolean) {
     this.fingers.delete(e.pointerId);

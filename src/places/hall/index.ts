@@ -190,13 +190,14 @@ class Hall extends Place {
   /** The little door grows, or dries: you go and see. */
   private async grow(a: { size: number; wet: boolean }, b: { size: number; wet: boolean }, first: string) {
     if (first) { this.say(first); await wait(1.6); }
-    await this.view.go('model'); await wait(0.3);
+    await this.view.go('model'); await wait(0.3); let more = false;
     if (b.size > a.size) {
       sfx.creak(); this.rolling++;
       await tween(2, (k) => this.little(a.size + (b.size - a.size) * k, lerp(a.wet ? 1 : 0, 1, k))); this.rolling--; sfx.put();
+      more = b.size < GROWN && WEATHERS.filter((q) => this.s.hall.open.includes(q)).length === 2 && this.once('h-again');
       this.say(['', 'The little door has grown. It comes up to my knee now, and it is dripping.', 'It has grown again. A child could use it, if the child were not in a hurry.', 'Now it is a proper door. It has also soaked up a good deal of rain.'][b.size]);
     } else { sfx.shimmer(); await tween(1.8, (k) => this.little(b.size, 1 - k)); this.say('The little door is drying in the warm air. The wood ticks as it shrinks back into its frame.'); }
-    this.envDue = 0.3; await wait(2.2); await this.view.go('cords');
+    this.envDue = 0.3; await wait(2.2); if (more) { this.say('It has had enough of this shower. It might like another one.'); await wait(2.6); } await this.view.go('cords');
   }
 
   // ---------------------------------------------------------------- a key of ice
@@ -318,7 +319,7 @@ class Hall extends Place {
     if (h.gate) { this.ui.select(null); return this.upstairs(); }
     if (i !== 'stairkey') { if (i) return this.wrong(i); if (!this.look('h-gate')) this.say('It is locked. The sign says "Upstairs, by appointment," and I do not have one.'); return; }
     this.ui.select(null);
-    await this.act(async () => { h.gate = true; this.keep(); sfx.key(); await wait(0.6); sfx.bolt(); await wait(0.3); sfx.creak(); sfx.great(); await tween(2.2, (k) => { this.room.gate.rotation.y = 1.3 * k; }); this.say('The gate is open. It seems that I have an appointment.'); await wait(2.4); });
+    await this.act(async () => { h.gate = true; this.keep(); await this.turnKey('stairkey', this.room.gate, [0.87, 1.055, 0.035]); sfx.bolt(); await wait(0.3); sfx.creak(); sfx.great(); await tween(2.2, (k) => { this.room.gate.rotation.y = 1.3 * k; }); this.say('The gate is open. It seems that I have an appointment.'); await wait(2.4); });
     this.upstairs();
   }
   private upstairs() {
@@ -407,7 +408,7 @@ class Hall extends Place {
     // by the entrance
     add('mold', [0.13, 0.19, 0.1], [0, 0, 0.01], ['case'], (i) => { if (i) this.wrong(i); else this.takeMold(); }, { parent: f.case.mold, on: () => this.s.hall.ice === 0 });
     add('casein', [0.1, 0.5, 0.72], CASE, ['case'], (i) => { if (i) this.wrong(i); else if (this.s.hall.ice) this.say('Five hooks and five labels, and now there is nothing on any of the hooks.'); else this.look('h-case'); });
-    ([['Kitchen: lost, see mold.', -2], ['Conservatory: sent up by air.', -1], ['Model Room: too small to hang.', 0], ['Nursery: not yet.', 1], ['Winding Room: she has it.', 2]] as [string, number][]).forEach(([l, x]) => add(`label${x + 2}`, [0.1, 0.11, 0.118], [1.46, CASE[1] - 0.145, CASE[2] + x * 0.122], ['case'], () => this.say(`The label says "${l}"`)));
+    ([['Kitchen: lost, see mold.', -2], ['Conservatory: sent up by air.', -1], ['Model Room: out of the window.', 0], ['Nursery: not yet.', 1], ['Winding Room: she has it.', 2]] as [string, number][]).forEach(([l, x]) => add(`label${x + 2}`, [0.1, 0.11, 0.118], [1.46, CASE[1] - 0.145, CASE[2] + x * 0.122], ['case'], () => this.say(`The label says "${l}"`)));
     add('ring', [0.34, 0.34, 0.3], [-1.33, BRACKET[1] + 0.03, BRACKET[2]], ['bracket'], (i) => this.flame(i)); add('cloak', [0.05, 0.2, 0.44], [-1.48, BRACKET[1] + 0.3, BRACKET[2]], ['bracket'], () => this.say('"Cloakroom. Kindly leave wet umbrellas and open flames at the door."'));
     add('glass', [0.44, 0.44, 0.08], [GLASS[0], GLASS[1], -0.04], ['glass'], (i) => { if (i) return this.wrong(i); void this.walk('dial').then(() => this.marks()); }); add('dial', [0.4, 0.4, 0.06], [GLASS[0], GLASS[1], -0.04], ['dial'], () => this.marks());
     add('mail', [0.4, 0.34, 0.34], [PIPE[0], PIPE[1] - 0.06, -0.13], ['post'], (i) => void this.mail(i)); see('pipe', [0.2, 1.7, 0.2], [PIPE[0], 2.3, -0.08], ['post'], 'h-post');

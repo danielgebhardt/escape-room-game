@@ -17,14 +17,17 @@ export function tween(len: number, f: (k: number) => void, e: (k: number) => num
 }
 export const wait = (s: number) => tween(s, () => {}, ease.lin, true);
 export function runTweens(dt: number) {
-  const now = list;
-  list = [];
+  const now = list, mine: T[] = (list = []);
   for (const t of now) {
+    if (list !== mine) return; // cut by what came before it
     t.t += dt;
     const k = Math.min(1, t.t / t.len);
     t.f(t.ease(k));
+    if (list !== mine) return;
     if (k < 1) list.push(t); else t.done?.();
   }
 }
+/** Drops everything that is under way: nothing that waits for it goes on. For leaving a room in the middle of something. Says whether there was anything. */
+export function cut(): boolean { const any = list.length > 0; list = []; return any; }
 /** whether anything is really moving (waits don't count) */
 export const moving = () => list.some((t) => !t.quiet);

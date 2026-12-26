@@ -150,7 +150,7 @@ const STEPS: Step[] = [
     'The door at the end of this room is the same blue as the key.',
     'Pick the Winding Room key, then tap the narrow blue door.'] },
 ];
-export const NURSERY: Book = { name: 'The Nursery of Unfinished Things', lots: LOTS, steps: STEPS, done: 'Nobody in here is finished. I find that a comfort.' };
+export const NURSERY: Book = { name: 'The Nursery of Unfinished Things', lots: LOTS, steps: STEPS, done: 'Nobody in here is finished. I find that a comfort.', papers: [{ name: 'The six ledgers', read: (s) => s.lots.includes('n-ledgers'), get text() { return LEDGERS; } }, { name: 'A second letter from the firm', read: (s) => s.nursery.letter === 2, get text() { return POSTED2; } }] };
 
 export const LEDGERS = {
   title: 'Six ledgers', sub: 'What is left of them, first year to last',

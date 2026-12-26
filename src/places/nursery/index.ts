@@ -128,7 +128,7 @@ class Nursery extends Place {
     const n = this.s.nursery, r = this.room, w = r.winder; this.ui.select(null);
     await this.act(async () => {
       if (this.view.spot.id !== 'nape') await this.view.go('nape');
-      const p = V(at(SHE, [0, 1.02, -0.155])); w.visible = true; w.rotation.set(-Math.PI / 2, 0, 0); p.z -= 0.022; w.position.copy(p).add(V([0, 0, -0.12]));
+      const p = V(at(SHE, [0, 1.02, -0.155])); w.visible = true; w.rotation.set(-Math.PI / 2, 0, 0); p.z += 0.018; w.position.copy(p).add(V([0, 0, -0.12]));
       await tween(0.5, (k) => { w.position.z = p.z - 0.12 * (1 - k); }); sfx.gear(); await wait(0.2);
       for (let i = 0; i < 3; i++) { sfx.wind(); await tween(0.95, (k) => { w.rotation.y = -(i + k) * Math.PI; }); await wait(0.12); }
       n.wound = true; this.keep(); await tween(0.35, (k) => { w.position.z = p.z - 0.14 * k; }); w.visible = false; sfx.pick();
@@ -297,7 +297,7 @@ class Nursery extends Place {
   private async door(i: Item | null) {
     const n = this.s.nursery, l = this.room.shell.leaf; if (n.up) { this.ui.select(null); return this.climb(); }
     if (i !== 'towerkey') { if (i) return this.wrong(i); sfx.soft(); if (!this.look('n-door')) this.say('It is locked. The lock is blue steel.'); return; } this.ui.select(null);
-    await this.act(async () => { if (this.view.spot.id !== 'lock') await this.view.go('lock'); n.up = true; this.keep(); sfx.key(); await wait(0.7); sfx.bolt(); await this.view.go('door'); sfx.creak(); sfx.great(); await tween(2, (k) => { l.rotation.y = 1.3 * k; }); this.say('Behind it is a narrow stair, and the light from the top of it comes and goes.'); await wait(2.4); }); this.climb();
+    await this.act(async () => { if (this.view.spot.id !== 'lock') await this.view.go('lock'); n.up = true; this.keep(); await this.turnKey('towerkey', l, [0.06 - DOOR.w, 0.88, 0.026]); sfx.bolt(); await this.view.go('door'); sfx.creak(); sfx.great(); await tween(2, (k) => { l.rotation.y = 1.3 * k; }); this.say('Behind it is a narrow stair, and the light from the top of it comes and goes.'); await wait(2.4); }); this.climb();
   }
   private climb() {
     if (BUILT.includes('winding')) return void this.house.travel('winding');
@@ -324,12 +324,12 @@ class Nursery extends Place {
   }
   private hots() {
     const t = this.touch, S = this.e.scene, r = this.room, n = () => this.s.nursery;
-    const add = (id: string, size: V3, p: V3, spots: string[], tap: (i: Item | null, hit: THREE.Vector3) => void, o: { on?: () => boolean; first?: boolean; parent?: THREE.Object3D; rot?: V3; drag?: Parameters<Touch['add']>[4]['drag'] } = {}) => t.add(id, o.parent ?? S, size, p, { at: spots, tap, on: o.on, first: o.first, rot: o.rot, drag: o.drag });
+    const add = (id: string, size: V3, p: V3, spots: string[], tap: (i: Item | null, hit: THREE.Vector3) => void, o: { on?: () => boolean; first?: boolean; parent?: THREE.Object3D; rot?: V3; drag?: Parameters<Touch['add']>[4]['drag']; kin?: string; shape?: () => THREE.Object3D } = {}) => t.add(id, o.parent ?? S, size, p, { at: spots, tap, on: o.on, first: o.first, rot: o.rot, drag: o.drag, kin: o.kin, shape: o.shape });
     const see = (id: string, size: V3, p: V3, spots: string[], lot: string, o: { parent?: THREE.Object3D; rot?: V3 } = {}) => add(id, size, p, spots, (i) => { if (i) this.wrong(i); else this.look(lot); }, o);
     type Touch = typeof t;
     // her counter
     add('toys', [0.8, 0.44, 0.3], at(COUNTER, [0, 0.55, 0.12]), ['counter'], (i) => { if (i) return this.wrong(i); void this.walk('toys', 'n-toys'); });
-    for (let row = 0; row < 3; row++) for (let p = 0; p < 3; p++) add(`piece${row}${p}`, [0.22, TALL[row] * 0.98, 0.16], at(COUNTER, [PEGS[p], STEP + 0.02 + BASE[row] + TALL[row] / 2, PEGZ]), ['toys'], (i) => void this.piece(row, p, i));
+    for (let row = 0; row < 3; row++) for (let p = 0; p < 3; p++) add(`piece${row}${p}`, [0.22, TALL[row] * 0.98, 0.16], at(COUNTER, [PEGS[p], STEP + 0.02 + BASE[row] + TALL[row] / 2, PEGZ]), ['toys'], (i) => void this.piece(row, p, i), { kin: 'piece', shape: () => r.counter.pieces[row][n().counter[row][p]] });
     PEGS.forEach((x, p) => add(`plate${p}`, [0.21, 0.09, 0.05], at(COUNTER, [x, STEP - 0.05, 0.25]), ['toys', 'counter'], () => this.say(n().wound ? 'On the left is what the customer pays. On the right is what the toy costs now.' : 'On the left is what the customer pays. The number on the right is blank.')));
     add('head', [0.24, 0.26, 0.24], at(SHE, [0, 1.25, 0]), ['counter', 'chest', 'tag', 'hand'], (i) => this.talk(i)); add('she', [0.44, 0.34, 0.2], at(SHE, [0, 0.96, -0.02]), ['counter'], (i) => { if (!i && n().sold && !n().priced) return void this.walk('chest'); this.talk(i); });
     add('chest', [0.17, 0.15, 0.06], at(SHE, [0, CHESTY, 0.09]), ['counter'], (i) => { if (i && !KIND[i]) return void this.offer(i); void this.walk('chest').then(() => { if (i && !this.ui.selected) this.ui.select(i); }); }, { on: () => n().sold, first: true });
@@ -339,7 +339,7 @@ class Nursery extends Place {
     add('key', [0.17, 0.12, 0.06], at(SHE, [0.012, 1.06, 0.115]), ['tag'], (i) => { if (i) return void this.offer(i); if (this.look('n-key')) return; this.say(n().wound ? '"It is for sale," she says. "I do not haggle."' : 'The tag says: "For sale. The price is one thing that costs nothing." It would not be right to take it while her eyes are shut.'); }, { on: () => !n().key });
     add('hand', [0.15, 0.1, 0.2], at(SHE, [0.118, TOP + 0.04, 0.335]), ['counter', 'hand'], (i) => { if (this.view.spot.id !== 'hand' && !i) { void this.walk('hand').then(() => this.holdOut(null)); return; } void this.holdOut(i); }, { first: true });
     add('book', [0.2, 0.05, 0.14], at(COUNTER, [-0.17, TOP + 0.02, -0.15]), ['counter', 'hand'], () => this.say('Her notebook. "1 patch: 0. 1 storm: 0. 1 good night: 0." She has priced a great many things that nobody sells.')); add('till', [0.24, 0.26, 0.2], at(COUNTER, [0.43, TOP + 0.12, -0.15]), ['counter', 'hand'], () => this.say('Her till. It shows the last thing that she counted.'));
-    add('sign', [0.4, 0.045, 0.03], at(COUNTER, [0, TOP - 0.028, 0.01]), ['counter', 'toys'], () => this.say('The sign says: "All prices in pence."'));
+    add('sign', [0.4, 0.07, 0.03], at(COUNTER, [0, TOP - 0.028, 0.01]), ['counter', 'toys'], () => this.say('The sign says: "All prices in pence."'));
     add('post', [0.4, 0.5, 0.24], at(SHE, [0, 1.0, -0.02]), ['nape'], (i) => { if (n().wound) { if (i) return this.wrong(i); return this.say('I can feel her ticking through the coat.'); } if (i === 'windkey') return void this.wind(); if (i) return this.wrong(i); sfx.soft(); this.say('A small square post between her shoulders. Something ought to fit it.'); });
     // the drum
     for (let i = 0; i < 8; i++) add(`card${i}`, [0.118, 0.098, 0.03], place(i), ['drum'], (it) => void this.slip(i, it), { parent: r.drum.g, rot: [-0.62, 0, 0] });
@@ -352,13 +352,13 @@ class Nursery extends Place {
       add(`glass${i}`, [CELL.w * 0.96, CELL.h - CELL.ledge - 0.01, 0.05], [x, y + mid + 0.003, 0.12], [cellSpot(i)], (it) => void this.tryDoor(i, it), { parent });
       for (const d of [0, 1] as const) {
         const X = x + (d ? ROLL : -ROLL);
-        add(`roll${i}${d ? 'u' : 't'}`, [0.06, 0.088, 0.03], [X, y + TAG[1], 0.135], [cellSpot(i)], (it, hit) => { if (it) return this.wrong(it); const l = r.shelf.g.worldToLocal(hit.clone()); this.spin(i, d, l.y > y + TAG[1] ? 1 : -1); }, { parent, first: true, drag: () => { let sum = 0; return { move: (_dx, dy) => { sum -= dy; while (Math.abs(sum) > 26) { this.spin(i, d, Math.sign(sum)); sum -= Math.sign(sum) * 26; } }, end: () => {} }; } });
+        add(`roll${i}${d ? 'u' : 't'}`, [0.066, 0.13, 0.03], [X, y + TAG[1], 0.135], [cellSpot(i)], (it, hit) => { if (it) return this.wrong(it); const l = r.shelf.g.worldToLocal(hit.clone()); this.spin(i, d, l.y > y + TAG[1] ? 1 : -1); }, { parent, first: true, drag: () => { let sum = 0; return { move: (_dx, dy) => { sum -= dy; while (Math.abs(sum) > 26) { this.spin(i, d, Math.sign(sum)); sum -= Math.sign(sum) * 26; } }, end: () => {} }; } });
       }
     });
-    add('casesign', [0.8, 0.05, 0.03], [0, -0.027, 0.135], ['case'], () => this.say('The sign says: "None of these is finished. Please do not tell them."'), { parent: r.shelf.g });
+    add('casesign', [0.8, 0.075, 0.03], [0, -0.027, 0.135], ['case'], () => this.say('The sign says: "None of these is finished. Please do not tell them."'), { parent: r.shelf.g });
     add('ledgers', [0.36, 0.34, 0.8], [BOOKS[0], 0.56, BOOKS[2]], ['ledgers'], (i) => { if (i) return this.wrong(i); void this.ui.paper(LEDGERS).then(() => this.look('n-ledgers', true)); }); see('stove', [0.5, 1.4, 0.5], [STOVE[0], 0.7, STOVE[2]], ['stove'], 'n-stove');
     // the cradle
-    add('cradle', [0.95, 0.8, 0.6], [0, 0.4, 0], ['cradle'], (i) => void this.cradle(i), { parent: r.cradle.g }); add('pillow', [0.24, 0.1, 0.2], [-0.23, 0.42, 0.08], ['cradle'], (i) => { if (i) return void this.cradle(i); this.say('The pillow is embroidered: "Please do not watch."'); }, { parent: r.cradle.g, on: () => n().cloth !== 2 });
+    add('cradle', [0.95, 0.8, 0.6], [0, 0.4, 0], ['cradle'], (i) => void this.cradle(i), { parent: r.cradle.g }); add('pillow', [0.24, 0.1, 0.2], [-0.23, 0.42, 0.08], ['cradle'], (i) => { if (i) return void this.cradle(i); this.say('The pillow is embroidered: "Please do not watch."'); }, { parent: r.cradle.g, first: true, on: () => n().cloth !== 2 });
     // the far end, and the small things
     add('stand', [0.8, 1.65, 0.7], [STAND[0], 0.82, STAND[2]], ['stand'], (i) => void this.stand(i)); add('window', [1, 1, 0.1], [ROUND[0], ROUND[1], -L], ['window'], (i) => { if (i) return this.wrong(i); if (this.look('n-window')) return; this.say(n().letter === 2 ? 'There is one lamp down there, and it is coming up the road. It is not in a hurry.' : 'I can see the road, and nobody on it.'); }); void ROUNDR;
     add('door', [DOOR.w, DOOR.h, 0.1], [DOOR.x, DOOR.h / 2, -L], ['door', 'lock'], (i) => void this.door(i)); add('mirror', [0.3, 1.4, 0.75], [MIRROR[0], 0.78, MIRROR[2]], ['mirror'], (i) => void this.mirror(i));

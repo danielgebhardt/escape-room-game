@@ -2,6 +2,14 @@
 import * as THREE from 'three';
 import type { Mats } from './mats.ts';
 
+/** Lets go of one small thing that is drawn no more: its shapes and its pictures. What it was made of stays, so that the next one doesn't wait for the graphics card. */
+export function release(o: THREE.Object3D, mats: Mats) {
+  o.removeFromParent();
+  o.traverse((q) => {
+    const x = q as THREE.Mesh; x.geometry?.dispose();
+    for (const m of x.material ? [x.material].flat() : []) if (!mats.owns(m)) for (const v of Object.values(m)) if ((v as THREE.Texture | null)?.isTexture && !mats.shows(v as THREE.Texture)) (v as THREE.Texture).dispose();
+  });
+}
 export function discard(scene: THREE.Scene, mats: Mats) {
   const mat = new Set<THREE.Material>(), tex = new Set<THREE.Texture>();
   scene.traverse((o) => {

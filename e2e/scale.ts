@@ -65,13 +65,13 @@ if (part !== 'sets' && part !== 'orders') {
   }
   // and with real taps, by the thing's place on the shelf
   await p.evaluate(async (a) => { const q = (window as any).__nov.game; q.s.pan = a; q.s.scale = false; q.set(q.s); q.envDue = 0; void q.view.go('scale', { time: 0.01 }); }, [...CURIOS]); await settle();
-  for (const c of CURIOS) { await tap(`place-${c}`); if ((await state()).pan.includes(c)) await fail(`${c} did not come off by its label`); } for (const c of right.slice(0, 2)) await tap(`curio-${c}`);
+  for (const c of CURIOS) { await tap(`place-${c}`); if ((await state()).pan.includes(c)) await fail(`${c} did not come off by its label`); } for (const c of right.slice(0, 2)) await tap(`place-${c}`);
   if ((await state()).pan.join() !== right.slice(0, 2).join()) await fail('something else went on'); log('the labels take things off');
 }
 if (part !== 'sets' && part !== 'orders') {
   // closed in the middle, and carried on
   await p.evaluate((a) => { const q = (window as any).__nov.game; q.s.pan = a; q.s.scale = false; q.keep(); }, right.slice(0, 3)); await open('Continue');
-  if ((await state()).pan.length !== 3) await fail('the pan was not kept'); await tap('cabinet'); await tap('cabfront'); await settle(); await tap(`curio-${right[3]}`); await run(7); await settle(); if (!(await state()).scale) await fail('it did not give way after the game was closed'); log('kept in the middle and carried on');
+  if ((await state()).pan.length !== 3) await fail('the pan was not kept'); await tap('cabinet'); await tap('cabfront'); await settle(); await tap(`place-${right[3]}`); await run(7); await settle(); if (!(await state()).scale) await fail('it did not give way after the game was closed'); log('kept in the middle and carried on');
 }
 if (errors.length) await fail('there were errors on the page');
 log('the scale is honest'); await done(0);

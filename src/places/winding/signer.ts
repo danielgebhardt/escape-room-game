@@ -64,8 +64,8 @@ export function buildSigner(m: Mats) {
   nib.add(new Kit().box(m.brass, [0.018, 0.018, 0.012], [0, 0, 0.004], { bevel: 0.002 }).add(m.brass, cyl(0.0045, 0.05, 14), { at: [0, 0, 0.03], rot: [Math.PI / 2, 0, 0] }).lathe(m.steel, [[0, -0.018], [0.003, -0.004], [0.004, 0]], [0, 0, 0], { rot: [Math.PI / 2, 0, 0], seg: 12 }).build());
   across.position.set(0, SHEET.y, -0.072); up.position.set(0, SHEET.y, -0.066); root.add(across, up, nib);
   const place = (u: number, v: number) => { across.position.x = u * A * inch; up.position.y = SHEET.y + v * A * inch; nib.position.set(u * A * inch, SHEET.y + v * A * inch, -0.074); };
-  /** draws the machine's line from `a` to `b` of its way */
-  const line = (s: Setting, a: number, b: number) => { x.strokeStyle = '#16203c'; x.lineWidth = 9; x.lineCap = x.lineJoin = 'round'; x.beginPath(); const n = Math.max(2, Math.ceil((b - a) * 900)); for (let i = 0; i <= n; i++) { const [u, v] = pen(s, a + ((b - a) * i) / n); x.lineTo(384 + u * A, 384 - v * A); } x.stroke(); tex.needsUpdate = true; };
+  /** draws the machine's line from `a` to `b` of its way; `old` = what is left of it once the roller has been over it */
+  const line = (s: Setting, a: number, b: number, old = false) => { x.strokeStyle = old ? 'rgba(70,72,84,.22)' : '#16203c'; x.lineWidth = old ? 7 : 9; x.lineCap = x.lineJoin = 'round'; x.beginPath(); const n = Math.max(2, Math.ceil((b - a) * 900)); for (let i = 0; i <= n; i++) { const [u, v] = pen(s, a + ((b - a) * i) / n); x.lineTo(384 + u * A, 384 - v * A); } x.stroke(); tex.needsUpdate = true; };
   // the roller that wipes a wrong one away
   const roller = new THREE.Group(); roller.add(new Kit().add(m.plain(0xa8926a, 1), cyl(0.013, SHEET.w - 0.02, 20), { rot: [0, 0, Math.PI / 2] }).add(m.brass, cyl(0.004, SHEET.w + 0.03, 10), { rot: [0, 0, Math.PI / 2] }).build()); roller.position.set(0, SHEET.y + SHEET.h / 2 + 0.012, -0.068); root.add(roller);
   const roll = (q: number) => { roller.position.y = SHEET.y + SHEET.h / 2 + 0.012 - q * (SHEET.h + 0.01); };

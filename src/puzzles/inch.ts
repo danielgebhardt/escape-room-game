@@ -18,6 +18,8 @@ export function flees(m: Inch, lit: (r: Nook) => boolean): Nook | null {
   if (!lit(m.at)) return null;
   return WAYS[m.at].filter((r) => r !== m.from && !lit(r)).sort((a, b) => FAR[a] - FAR[b])[0] ?? null;
 }
+/** Whether she stays only because the one dark way out is the way she came in. */
+export const balks = (m: Inch, lit: (r: Nook) => boolean) => lit(m.at) && !flees(m, lit) && WAYS[m.at].includes(m.from) && !lit(m.from);
 /** Every room she runs through until she can rest. With nothing on her dish the attic is no place to stay, and she goes home by a way of her own. */
 export function runs(m: Inch, lit: (r: Nook) => boolean, cheese: boolean): { path: Nook[]; end: Inch; dined: boolean } {
   const path: Nook[] = [];

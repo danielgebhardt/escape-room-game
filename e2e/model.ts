@@ -2,7 +2,7 @@
  * Plays the Model Room in a real browser, from the door to the key it is about.
  *   npx tsx e2e/model.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=audience|inch] [--to=audience|inch] [--quick]
  */
-import { arg, back, click, drag, finish, home, item, must, open, p, pic, point, reload, run, seen, settle, state, store, tap, where } from './kit.ts';
+import { arg, back, click, drag, finish, home, item, must, open, p, pic, point, reload, run, seen, settle, state, store, tap, TOUCH, where } from './kit.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
 
 const DOOR = { v: 1, at: 'hall', time: 1800, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
@@ -40,7 +40,7 @@ if (!from || from === 'audience') {
   await attic(); await use('admiral', 'm:star10'); await use('baker', 'm:star3'); await use('clerk', 'm:star5'); await must('three stand', (s) => s.model.at.admiral === 10 && s.model.at.baker === 3 && s.model.at.clerk === 5); await pic('three');
   await tap('m:thing8'); await must('the thimble', (s) => s.has.includes('thimble')); await reload('half way'); await attic();
   await use('dancer', 'm:star8'); await use('thimble', 'm:on10'); await must('they change places', (s) => s.model.thimble === 10 && s.has.includes('admiral')); await tap('m:star7'); await must('the admiral at seven', (s) => s.model.at.admiral === 7);
-  const a = (await seen('m:on7'))!, z = (await seen('m:on8'))!; await drag(a.x, a.y, z.x - a.x, z.y - a.y); await run(1); await settle(); await must('dragged, they change places', (s) => s.model.at.admiral === 8 && s.model.at.dancer === 7);
+  const a = (await seen('m:on7'))!, z = (await seen('m:on8'))!; await drag(a.x, a.y, z.x - a.x, z.y - a.y + (TOUCH ? 24 : 0)); await run(1); await settle(); await must('dragged, they change places', (s) => s.model.at.admiral === 8 && s.model.at.dancer === 7);
   await home(); await pic('giants'); await attic();
   await tap('m:on2'); await must('the empress', (s) => s.has.includes('empress')); await tap('m:star9', 80); await must('all five are content', (s) => s.model.eye); await pic('eye');
   await tap('b:box'); await pic('tin'); await click('Put it away'); await must('two lamps and some cheese', (s) => s.model.tin && ['dolllamp1', 'dolllamp2', 'inchcheese'].every((i) => s.has.includes(i))); await reload('with the tin');

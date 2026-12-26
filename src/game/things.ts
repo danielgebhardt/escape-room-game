@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Engine } from '../core/engine.ts';
 import { ease, tween } from '../core/tween.ts';
 import { canvasTexture, card, FELL, paperGround, write } from '../gfx/draw.ts';
+import { release } from '../gfx/discard.ts';
 import { box, cyl, gear, Kit, piece, torus } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
 import { SONG } from '../puzzles/bird.ts';
@@ -116,7 +117,7 @@ export function drawIcons(e: Engine, m: Mats, list: readonly Item[]): Record<Ite
     for (let y = 0; y < N; y++) d.data.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);
     x.putImageData(d, 0, 0);
     out[i] = cv.toDataURL('image/png');
-    s.remove(g);
+    release(g, m);
   }
   r.setRenderTarget(null); r.setClearColor(col, al); a.dispose(); b.dispose();
   return out;
@@ -131,7 +132,7 @@ export class Hand {
   k = 0;
   constructor(private e: Engine, private m: Mats) { this.at.add(this.spin); this.at.visible = false; e.scene.add(this.at); }
   take(i: Item) {
-    this.model?.removeFromParent();
+    if (this.model) release(this.model, this.m);
     this.item = i; this.model = itemModel(this.m, i);
     this.model.traverse((o) => { o.castShadow = false; });
     this.spin.rotation.set(0, 0, 0);
@@ -140,7 +141,7 @@ export class Hand {
     this.spin.add(this.model);
     this.at.visible = true;
   }
-  drop() { this.model?.removeFromParent(); this.model = null; this.item = null; this.at.visible = false; }
+  drop() { if (this.model) release(this.model, this.m); this.model = null; this.item = null; this.at.visible = false; }
   turn(dx: number, dy: number) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * 0.009, dx * 0.009, 0));
     this.spin.quaternion.premultiply(q);

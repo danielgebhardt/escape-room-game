@@ -6,7 +6,7 @@ import { ANSWER } from '../src/puzzles/gears.ts';
 import { SCHEDULE } from '../src/puzzles/schedule.ts';
 import { MARKS } from '../src/puzzles/signer.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
-import { arg, back, click, fail, finish, H, home, must, open, p, path_, pic, reload, run, settle, state, store, tap, TOUCH, use, W } from './kit.ts';
+import { arg, back, click, fail, finish, H, home, must, open, p, path_, pic, point, reload, run, settle, state, store, tap, TOUCH, use, W } from './kit.ts';
 
 const DOOR = { v: 1, at: 'winding', time: 9000, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, hall: { seen: true, letter: true, gate: true, green: 3, ice: 4, model: 2, size: 3, pull: 2, panes: ['tide', 'spring'] }, kitchen: { seen: true, pane: true }, conservatory: repairConservatory({ seen: true, pane: true }), nursery: { up: true }, lots: ['letter', 'coat', 'reception', 'cabinet', 'h-gale', 'h-balloon', 'h-pot', 'h-shoes', ...SCHEDULE.map((l) => l.lot)], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 const press = async (sel: string) => { const l = p.locator(sel).last(); await l.scrollIntoViewIfNeeded(); if (TOUCH) await l.tap(); else await l.click(); await p.waitForTimeout(60); };
@@ -31,11 +31,15 @@ if (arg('from') !== 'page') {
   await pic('named'); await click('Back to the page'); await must('every name has dried', (s) => s.winding.dry.every(Boolean)); await pic('dry'); await reload('with the names in');
   await home(); await tap('@signer'); await pic('machine'); await tap('plate'); await must('close to the plate', (s) => s.spot === 'plate'); await pic('plate'); await back();
   await tap('push', 60); await must('a wrong line is wiped away', (s) => s.winding.marks === 0); await tap('slip'); await must('and the slip stays', (s) => s.winding.slip === 0);
-  // every weight by a tap on its notch, the dial by turning it round
+  // every weight by taps beside it, the dial by turning it round
   for (const [n, m] of MARKS.entries()) {
     for (const side of ['across', 'up'] as const) {
-      const at = await p.evaluate(([s, k]) => { const g = (window as any).__nov.game, a = g.room.signer.arms[s === 'up' ? 1 : 0], v = a.bob.getWorldPosition(new a.bob.position.constructor()); const b = a.bob.position.clone(); b.y = 0.4 - ((k as number) - 1) * 0.058; a.arm.localToWorld(b); void v; b.project(g.e.camera); return { x: ((b.x + 1) / 2) * innerWidth, y: ((1 - b.y) / 2) * innerHeight }; }, [side, m[side]] as const);
-      if (TOUCH) await p.touchscreen.tap(at.x, at.y); else await p.mouse.click(at.x, at.y); await run(0.3); await settle();
+      // a tap above the weight moves it up by one mark, below it down
+      for (let i = 0; i < 6; i++) {
+        const now = (await state()).winding.set[side]; if (now === m[side]) break;
+        const at = await p.evaluate(([q, up]) => { const g = (window as any).__nov.game, o = g.room.signer.arms[q === 'up' ? 1 : 0].bob, b = o.getWorldPosition(o.position.clone()).project(g.e.camera); return { x: ((b.x + 1) / 2) * innerWidth, y: ((1 - b.y) / 2) * innerHeight + (up ? -24 : 24) }; }, [side, m[side] < now] as const);
+        await point(at.x, at.y); await run(0.3); await settle();
+      }
     }
     for (let i = 0; i < 6 && (await state()).winding.set.late !== m.late; i++) await tap('late');
     await must(`set for mark ${n + 1}`, (s) => s.winding.set.across === m.across && s.winding.set.up === m.up && s.winding.set.late === m.late);

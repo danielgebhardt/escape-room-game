@@ -5,13 +5,17 @@
  */
 import { AGAIN_KEY } from '../name.ts';
 
-interface Again { play: boolean; at: number[] }
+interface Again { play: boolean; at: number[]; /** when the page last loaded itself again because a room was missing */ room?: number }
 const RECENT = 120e3;
-const read = (): Again => { try { const a = JSON.parse(sessionStorage.getItem(AGAIN_KEY) ?? 'null') as Again | null; if (a && Array.isArray(a.at)) return { play: a.play === true, at: a.at.filter((t) => typeof t === 'number' && Date.now() - t < RECENT) }; } catch { /* nothing was kept */ } return { play: false, at: [] }; };
+const read = (): Again => { try { const a = JSON.parse(sessionStorage.getItem(AGAIN_KEY) ?? 'null') as Again | null; if (a && Array.isArray(a.at)) return { play: a.play === true, at: a.at.filter((t) => typeof t === 'number' && Date.now() - t < RECENT), room: Number(a.room) || 0 }; } catch { /* nothing was kept */ } return { play: false, at: [] }; };
 const write = (a: Again) => { try { sessionStorage.setItem(AGAIN_KEY, JSON.stringify(a)); return true; } catch { return false; } };
 
 /** Whether the page was loaded again in the middle of a game; true only once. */
 export function goingOn(): boolean { const a = read(); if (a.play) write({ ...a, play: false }); return a.play; }
+/** The page is about to load itself again, and is to go straight on with the game. */
+export const goOn = () => write({ ...read(), play: true });
+/** The same, because a room could not be fetched: after an update its file has another name, which only a new page knows. False if that has just been tried. */
+export function goOnToRoom(): boolean { const a = read(); return Date.now() - (a.room ?? 0) > 30e3 && write({ ...a, play: true, room: Date.now() }); }
 /** The card was lost twice in the last two minutes with somebody looking on: it has too much to do. */
 export const strained = () => read().at.length > 1;
 

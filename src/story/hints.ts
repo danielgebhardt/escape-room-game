@@ -3,7 +3,13 @@ import type { PlaceId, Step } from './book.ts';
 import { BOOKS } from './books.ts';
 import type { State } from './state.ts';
 
-export const step = (s: State, at: PlaceId): Step | null => BOOKS[at].steps.find((x) => x.open(s)) ?? null;
+/** The step he talks about: the next one of what the player was last busy with, if it can be done already, or else the first one that is open. */
+export function step(s: State, at: PlaceId): Step | null {
+  const l = BOOKS[at].steps.filter((x) => x.open(s)), own = s.mind ? l.find((x) => x.about === s.mind) : undefined;
+  return own && (own.can?.(s) ?? true) ? own : (l[0] ?? null);
+}
+/** Remembers what the player is busy with, going by where they stand. */
+export function heed(s: State, at: PlaceId, spot: string) { s.mind = BOOKS[at].minds?.(spot, s) ?? s.mind; }
 /** The next hint, or the last one again; without an id once the room has nothing left to do. */
 export function hint(s: State, at: PlaceId): { id: string | null; line: string; n: number; more: boolean } {
   const st = step(s, at);

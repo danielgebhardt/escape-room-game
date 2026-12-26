@@ -1,5 +1,5 @@
 /** What a game remembers: plain data, saved after every change. Nothing here draws. */
-import { SAVE_KEY } from '../name.ts';
+import { BEFORE_KEY, DAMAGED_KEY, SAVE_KEY } from '../name.ts';
 import { BELLS, SONG } from '../puzzles/bird.ts';
 import { fits, GEARS, EGG_GEAR, PEGS, run, whole, type Layout } from '../puzzles/gears.ts';
 import { START_TILT, START_TURN } from '../puzzles/moth.ts';
@@ -64,6 +64,8 @@ export interface State {
   winding: WindingState;
   /** ids of what has been written into the ledger, in order */
   lots: string[];
+  /** what the player was last busy with, for the butler */
+  mind: string;
   /** how many hints were given for each step */
   hints: Record<string, number>;
   /** small one-time lines and lessons */
@@ -74,7 +76,7 @@ export const fresh = (): State => ({
   v: 1, at: 'receiving', time: 0, has: [], pocket: false, cabinet: false, pan: [], scale: false, lamp: false, turn: START_TURN, tilt: START_TILT, moth: false, sheet: false, fire: false,
   table: { ...START, candles: [...START.candles] }, painted: false, key: false, bird: false, struck: [], song: false, egg: false, eggOpen: false, staff: false, gear: false,
   layout: {}, face: false, ticket: 'slot', knob: false, fitted: false, door: false,
-  hall: freshHall(), kitchen: freshKitchen(), conservatory: freshConservatory(), model: freshModel(), nursery: freshNursery(), winding: freshWinding(), lots: [], hints: {}, said: [],
+  hall: freshHall(), kitchen: freshKitchen(), conservatory: freshConservatory(), model: freshModel(), nursery: freshNursery(), winding: freshWinding(), lots: [], mind: '', hints: {}, said: [],
 });
 
 const num = (v: unknown, or: number) => (typeof v === 'number' && Number.isFinite(v) ? v : or);
@@ -93,6 +95,7 @@ export function repair(raw: unknown): State | null {
   s.ticket = r.ticket === 'given' && s.face ? 'given' : r.ticket === 'held' || r.ticket === 'given' ? 'held' : 'slot';
   if (Array.isArray(r.lots)) s.lots = [...new Set(r.lots.filter((x) => typeof x === 'string'))];
   if (Array.isArray(r.said)) s.said = [...new Set(r.said.filter((x) => typeof x === 'string'))];
+  if (typeof r.mind === 'string') s.mind = r.mind;
   if (r.hints && typeof r.hints === 'object') for (const [k, v] of Object.entries(r.hints)) s.hints[k] = num(v, 0);
   // a table that matches by firelight has done its work
   if (s.fire && allPainted(s.table)) s.painted = true;
@@ -121,10 +124,31 @@ export function carried(s: State): Item[] {
 }
 export const hasEmber = (s: State) => s.has.includes('ember');
 
+const parse = (t: string | null): State | null => { try { return repair(JSON.parse(t ?? 'null')); } catch { return null; } };
+const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+/** The kept game. One that can't be read is copied aside before anything is written over it. */
 export function read(): State | null {
-  try { return repair(JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null')); } catch { return null; }
+  const t = get(SAVE_KEY), s = parse(t);
+  if (t && t !== 'null' && !s) try { localStorage.setItem(DAMAGED_KEY, t); } catch { /* no room for it */ }
+  return s;
+}
+/** whether a game is kept that can't be read */
+export const damaged = () => { const t = get(SAVE_KEY); return !!t && t !== 'null' && !parse(t); };
+/** a new game this young doesn't push the one before it aside, and still offers it */
+export const YOUNG = 600;
+/** The game that the last Start over put aside. */
+export const before = () => parse(get(BEFORE_KEY));
+/** Puts a game aside for a new one; a game only just begun doesn't take the place of a longer one. */
+export function setAside(s: State) {
+  const b = before(); if (b && s.time < YOUNG && b.time > s.time) return;
+  try { localStorage.setItem(BEFORE_KEY, JSON.stringify(s)); } catch { /* no room for it */ }
+}
+/** Goes back to the game put aside; the one played now takes its place there. */
+export function bringBack(now: State | null): State | null {
+  const b = before(); if (!b || !write(b)) return null;
+  try { if (now) localStorage.setItem(BEFORE_KEY, JSON.stringify(now)); else localStorage.removeItem(BEFORE_KEY); } catch { /* it stays as it was */ }
+  return b;
 }
 export function write(s: State): boolean {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch { return false; }
 }
-export function clear() { try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing was kept */ } }
