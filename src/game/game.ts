@@ -60,7 +60,7 @@ export class Game extends Place {
   private lock: Promise<void> | null = null;
 
   constructor(house: House, readonly room: Room, private pic: Picture) {
-    super(house, 'receiving', SPOTS, BOUNDS);
+    super(house, 'receiving', SPOTS, BOUNDS); this.roomy();
     this.extras();
     this.places();
     this.puzzles();
@@ -173,7 +173,7 @@ export class Game extends Place {
   /** From the middle of the room: where a tap takes you. */
   private places() {
     const to = (spot: string, first?: string) => (i: Item | null) => { this.ui.select(i); void this.walk(spot, first); };
-    const a = (id: string, size: V3, at: V3, spot: string, first?: string, rot?: V3) => this.area(id, size, at, to(spot, first), undefined, rot);
+    const a = (id: string, size: V3, at: V3, spot: string, first?: string, rot?: V3) => { this.area(id, size, at, to(spot, first), undefined, rot).to = () => spot; };
     a('coat', [1.2, 1.5, 0.35], [2.2, 1.2, 2.65], 'coat', 'coat');
     a('front', [1.3, 2.4, 0.2], [0.6, 1.2, 2.78], 'front', 'front');
     a('lantern', [0.4, 1.05, 0.4], [1.46, 0.5, 2.5], 'front', 'lantern');

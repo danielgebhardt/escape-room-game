@@ -54,7 +54,7 @@ class Nursery extends Place {
   private rock = 0;
 
   constructor(house: House, readonly room: NurseryScene) {
-    super(house, 'nursery', SPOTS, BOUNDS);
+    super(house, 'nursery', SPOTS, BOUNDS); this.roomy();
     this.ways(); this.hots();
     this.noLines = ['That does nothing here. The toys looked hopeful for a moment.', 'No. But I respect the attempt.', 'It does not belong there.', 'I have tried it. Eighteen toys are pretending that they did not see.'];
   }
@@ -115,7 +115,7 @@ class Nursery extends Place {
   /** the prices on the three stands */
   private tags() { const n = this.s.nursery; this.room.counter.stands.forEach((q, p) => { q.now.set(n.wound ? price(toyAt(n.counter, p)) : null); q.lamp.material.emissiveIntensity = n.wound && soldAt(n.counter, p) ? 2.4 : 0; }); }
   private lay(card: number, i: number, lift = 0) { this.room.drum.cards[card].position.set(...place(i, lift)); }
-  private near(w: Near) { this.s.nursery.near = w; }
+  private near(w: Near) { if (this.s.nursery.near !== w) { this.s.nursery.near = w; this.keep(); } }
   /** a marble comes rolling, and goes into your pocket */
   private async roll(m: Marble, path: V3[]) {
     const g = this.room.loose[m], c = new THREE.CatmullRomCurve3(path.map(V)); g.visible = true; let p = 0;
@@ -312,7 +312,7 @@ class Nursery extends Place {
 
   // ---------------------------------------------------------------- what can be tapped
   private ways() {
-    const a = (id: string, size: V3, p: V3, spot: string, lot?: string, o: { from?: string[]; first?: boolean; rot?: V3; near?: Near; on?: () => boolean } = {}) => { const h = this.area(id, size, p, () => { if (o.near) this.near(o.near); void this.walk(spot, lot); }, o.on, o.rot, o.from); h.first = o.first; };
+    const a = (id: string, size: V3, p: V3, spot: string, lot?: string, o: { from?: string[]; first?: boolean; rot?: V3; near?: Near; on?: () => boolean } = {}) => { const h = this.area(id, size, p, () => { if (o.near) this.near(o.near); void this.walk(spot, lot); }, o.on, o.rot, o.from); h.first = o.first; h.to = () => spot; };
     a('@counter', [1.35, 1.45, 0.6], [COUNTER[0], 0.72, COUNTER[2] - 0.2], 'counter', 'n-she');
     a('@case', [1.4, 1.2, 0.24], from(CASE, WEST, [0, 0.55, 0.02]), 'case', 'n-case', { rot: [0, WEST, 0], near: 'case' });
     a('@ledgers', [0.36, 0.72, 0.8], [BOOKS[0], 0.36, BOOKS[2]], 'ledgers', 'n-ledgers'); a('@stove', [0.5, 1.5, 0.5], [STOVE[0], 0.75, STOVE[2]], 'stove', 'n-stove');

@@ -31,7 +31,7 @@ export class Touch {
   /** the open floor this spot belongs to: what can be tapped from there counts here too, behind what is the spot's own */
   floor = () => null as string | null;
   /** whether a way to another spot makes sense from here */
-  leads = (_to: string) => true;
+  leads = (_to?: string) => true;
   onLook = (_dx: number, _dy: number) => {};
   onNothing = (_item: Item | null) => {};
   onBack = () => {};
@@ -71,7 +71,7 @@ export class Touch {
   /** What is under a point of the screen; a near miss counts, a finger being as wide as it is. */
   under(x: number, y: number, reach = 0): { hot: Hot; hit: THREE.Vector3 } | null {
     const here = this.spot(), floor = this.floor();
-    return this.among(x, y, reach, (h) => h.at.includes(here)) ?? (floor && floor !== here ? this.among(x, y, reach, (h) => h.at.includes(floor) && (!h.to || this.leads(h.to()))) : null);
+    return this.among(x, y, reach, (h) => h.at.includes(here)) ?? (floor && floor !== here ? this.among(x, y, reach, (h) => h.at.includes(floor) && this.leads(h.to?.())) : null);
   }
   private among(x: number, y: number, reach: number, of: (h: Hot) => boolean): { hot: Hot; hit: THREE.Vector3 } | null {
     const list = this.hots.filter((h) => of(h) && h.on()).map((h) => h.mesh);

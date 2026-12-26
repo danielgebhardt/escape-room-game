@@ -48,7 +48,7 @@ class Kitchen extends Place {
   private rail = 0;
 
   constructor(house: House, private r: Parts) {
-    super(house, 'kitchen', SPOTS, BOUNDS);
+    super(house, 'kitchen', SPOTS, BOUNDS); this.roomy();
     this.noLines = ['That does nothing, and I think we both knew it.', 'No. But I respect the attempt.', 'I have written that down as a mistake.', 'It would only get wet.', 'Those two have nothing to say to each other.'];
     this.places(); this.things();
     for (const n of Object.keys(r.lights) as LightName[]) this.glow[n] = 0;
@@ -558,7 +558,7 @@ class Kitchen extends Place {
   /** From the middle of the room: where a tap takes you. */
   private places() {
     const to = (spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => this.calm(async () => { this.ui.select(null); if (about) this.mind(about); await this.walk(spot, typeof first === 'function' ? first() : first); if (face && innerWidth < innerHeight) this.view.show(V(...face)); });
-    const a = (id: string, size: V3, at: V3, spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => this.area(id, size, at, to(spot, first, about, face));
+    const a = (id: string, size: V3, at: V3, spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => { this.area(id, size, at, to(spot, first, about, face)).to = () => spot; };
     a('helm', [0.95, 1.5, 0.6], [HELM[0], 0.85, HELM[2]], 'helm', 'k_wheel');
     this.area('table', [3.2, 0.5, 1.35], [TABLE.x, 0.72, TABLE.z], this.calm((i) => { if (i === 'placecards') return void this.lay(); this.ui.select(null); if (this.k.cards !== 'shelf') this.mind('table'); void this.walk('table', 'k_table'); }));
     a('stools', [3.2, 0.5, 1.7], [TABLE.x, 0.24, TABLE.z], 'table', 'k_table');

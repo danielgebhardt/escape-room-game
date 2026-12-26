@@ -21,7 +21,10 @@ export class View {
   onMove: () => void = () => {};
   /** in this room you can turn all the way round wherever you stand; turned away from a thing you have come off the wall, into this open part of the floor: [x from, x to, z from, z to] */
   round: [number, number, number, number] | null = null;
+  /** spots that let you look aside less than this, in degrees, are for working close up: no turning round there */
+  close = 0;
   private stand = new THREE.Vector3();
+  get still() { return !this.round || !!this.spot.still || (!this.spot.free && (this.spot.yaw ?? 12) < this.close); }
   constructor(private e: Engine, private spots: Record<string, Spot>, private box: Bounds) { this.spot = spots.hub; this.p = pose(this.spot, e.camera.aspect, box); this.apply(); }
 
   resize() { if (!this.moving) { this.p = pose(this.spot, this.e.camera.aspect, this.box); this.apply(); } }
@@ -29,12 +32,12 @@ export class View {
     if (this.spot.free) { this.wantNod = clamp(this.wantNod, -0.75, 0.75); return; }
     // on a tall screen a spot may not show all of its width: let the player look further
     const y = (this.spot.yaw ?? 12) * DEG, n = (this.spot.pitch ?? 10) * DEG;
-    if (!this.round || this.spot.still) { this.wantTurn = clamp(this.wantTurn, -y, y); this.wantNod = clamp(this.wantNod, -n, n); return; }
+    if (this.still) { this.wantTurn = clamp(this.wantTurn, -y, y); this.wantNod = clamp(this.wantNod, -n, n); return; }
     const m = lerp(n, Math.max(n, 0.75), this.beyond(this.wantTurn)); this.wantNod = clamp(this.wantNod, -m, m);
   }
   /** 0 while you look at what this spot is for, 1 once you have turned away from it to look about the room */
   private beyond(turn: number) {
-    if (this.spot.free || !this.round || this.spot.still) return 0;
+    if (this.spot.free || this.still) return 0;
     const over = clamp((Math.abs(near(turn, 0)) - (this.spot.yaw ?? 12) * DEG) / 0.45, 0, 1);
     return over * over * (3 - 2 * over);
   }
@@ -58,7 +61,7 @@ export class View {
   /** Turns to a point as far as this spot allows, without a jump. */
   show(to: THREE.Vector3) {
     const d = to.clone().sub(this.p.pos).normalize();
-    this.wantTurn = near(Math.atan2(-d.x, -d.z), this.p.yaw) - this.p.yaw; this.limit();
+    this.wantTurn = near(Math.atan2(-d.x, -d.z), this.p.yaw) - this.p.yaw; if (!this.spot.free) { const y = (this.spot.yaw ?? 12) * DEG; this.wantTurn = clamp(this.wantTurn, -y, y); } this.limit();
   }
   get settled() { return !this.moving && Math.abs(this.turn - this.wantTurn) < 0.0004 && Math.abs(this.nod - this.wantNod) < 0.0004; }
   tick(dt: number) {

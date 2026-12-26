@@ -44,7 +44,7 @@ export class Conservatory extends Place {
   private open = 0;
   protected noLines = ['That does nothing, in any winter.', 'No. But I respect the attempt.', 'I have written that down as a mistake.', 'It does not belong there, and it never did.', 'Those two have nothing to say to each other.'];
   constructor(house: House, private r: Room) {
-    super(house, 'conservatory', SPOTS, BOUNDS);
+    super(house, 'conservatory', SPOTS, BOUNDS); this.roomy();
     this.almanac = new Almanac((y) => void this.flick(y));
     this.winder = keyModel(this.m); this.winder.visible = false; this.e.scene.add(this.winder);
     r.hidden.push(this.hand.at);
@@ -187,7 +187,7 @@ export class Conservatory extends Place {
     this.at('acornh', 6, [0.44, 1.05, 0.44], [-0.86, 0.52, 0.42], ['hub', 'lion'], (i) => this.to('acorn', c().acorn >= 0 && y() >= 2 ? undefined : 'cv-acorn', (q) => void this.onAcorn(q))(i));
     this.at('acorn', 6, [0.46, 0.5, 0.44], [-0.86, 0.8, 0.42], ['acorn'], (i) => void this.onAcorn(i));
     this.at('tin', 6, [0.2, 0.16, 0.2], [-0.86, 0.68, 0.46], ['acorn'], (i) => { if (i) return void this.onAcorn(i); this.take(() => { c().caps = true; }, 'A tin of small brass caps, as cold as a key. There is writing in the lid.'); }, () => y() === 3 && c().acorn >= 0 && !c().caps, true);
-    this.at('pots', 6, [0.72, 0.34, 0.4], [0.79, 0.15, 0.56], ['hub', 'lion'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id === 'hub') return this.to('lion', undefined)(null); if (y() < 1) this.look('cv-pots'); else this.say(['', 'Two clay pots, a twin pair. The full one has a lid of ice on it.', 'The pot that was full of water has burst. There is a pot of solid ice standing in the pieces. Its twin is perfectly well.', 'One pot in pieces, and one pot without a scratch.'][y()]); });
+    this.at('pots', 6, [0.72, 0.34, 0.4], [0.79, 0.15, 0.56], ['hub', 'lion'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'lion') return this.to('lion', undefined)(null); if (y() < 1) this.look('cv-pots'); else this.say(['', 'Two clay pots, a twin pair. The full one has a lid of ice on it.', 'The pot that was full of water has burst. There is a pot of solid ice standing in the pieces. Its twin is perfectly well.', 'One pot in pieces, and one pot without a scratch.'][y()]); });
     this.at('spouth', 6, [0.3, 1.1, 0.34], [0.57, 1.12, 0.2], ['lion'], this.to('spout', 'cv-pipe', (i) => void this.onSpout(i)), undefined, true);
     this.at('pipeh', 6, [0.26, 1.5, 0.24], [0.66, 1.95, 0.12], ['hub'], this.to('spout', 'cv-pipe', (i) => void this.onSpout(i)));
     this.at('spout', 6, [0.3, 0.3, 0.3], [0.45, 0.8, 0.28], ['spout'], (i) => void this.onSpout(i), undefined, true);
@@ -198,8 +198,8 @@ export class Conservatory extends Place {
     this.put('chain', [0.24, 1.0, 0.24], [HOOK[0], HOOK[1] + 0.05, HOOK[2]], ['dome'], (i) => { if (i) return this.wrong(i); void this.hook(); }, () => y() === 3 && c().plug >= 0);
     this.put('top', [1.5, 0.7, 1.3], [0, 5.2, -0.1], ['dome'], (i) => { if (i) return this.wrong(i); this.say(c().plug >= 0 ? 'The ice has broken the glass up here, and it is raining in. The weathercock is right above me.' : 'The very top of the roof. All of the glass up here is whole. Above it, the weathercock is creaking.'); });
     // and the rest
-    this.put('bar', [0.4, 0.2, 4.6], [-1.72, 0.08, 0.1], ['hub', 'floor'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id === 'hub') return this.to('floor', 'cv-pole')(null); void this.takeBar(); }, () => y() === 2 && c().pole === -2, true);
-    this.put('statueh', [0.55, 1.85, 0.55], [1.14, 0.92, -2.72], ['hub', 'statue'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id === 'hub') return void this.act(() => this.walk('statue')).then(lady); lady(); }); const lady = () => { this.look('cv-statue', true); this.say(['She has her back to the room and her hands around something. The base says "Patience."', 'She has turned a little. I would not have noticed if I had not been here a year ago, a minute ago.', 'She has turned to the side. There is something small in her hands.', 'She has turned all the way around, and she is holding out a stone bulb. It took her seven years.'][y()]); };
+    this.put('bar', [0.4, 0.2, 4.6], [-1.72, 0.08, 0.1], ['hub', 'floor'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'floor') return this.to('floor', 'cv-pole')(null); void this.takeBar(); }, () => y() === 2 && c().pole === -2, true);
+    this.put('statueh', [0.55, 1.85, 0.55], [1.14, 0.92, -2.72], ['hub', 'statue'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'statue') return void this.act(() => this.walk('statue')).then(lady); lady(); }); const lady = () => { this.look('cv-statue', true); this.say(['She has her back to the room and her hands around something. The base says "Patience."', 'She has turned a little. I would not have noticed if I had not been here a year ago, a minute ago.', 'She has turned to the side. There is something small in her hands.', 'She has turned all the way around, and she is holding out a stone bulb. It took her seven years.'][y()]); };
     LAMPS.forEach((p, i) => this.put(`lamp${i}`, [0.34, 0.4, 0.34], p, ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 0) this.look('cv-stove'); else this.say(['', 'The lamps have burned down, and nobody has filled them.', 'Four globes of milk glass, all of them cold.', 'Four dark lamps. One of them has a nest in it.'][y()]); }));
     for (const d of YEARS) this.put(`snail${d}`, [0.16, 0.16, 0.12], SNAIL[d], ['hub', 'lock'], (i) => { if (i) return this.wrong(i); if (this.look('cv-snail')) return; this.say(['The snail has just set out.', 'The snail has made about a foot of progress. It has been a year.', 'The snail has drawn in its horns, but it has not turned back.', 'The snail is nearly at the top. I find that I am proud of it.'][y()]); }, () => y() === d, true);
     for (const i of [0, 2, 6]) this.at(`garden${i}`, i, [2.6, 1.5, 0.06], [0, 2.0, -0.12], ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 3) this.look('cv-garden'); else this.say(['The garden at dusk. There is one light in the house, on the second floor. I think that is where I came in.', 'The garden by moonlight. Nobody has swept the path.', 'Snow, and no footprints in it at all.'][y()]); });
@@ -207,8 +207,8 @@ export class Conservatory extends Place {
   }
   private take(f: () => void, line: string, lot?: string) { sfx.pick(); f(); this.changed(); if (!lot || !this.look(lot)) this.say(line); }
   private async leave() {
-    if (this.y !== 3) { if (this.view.spot.id === 'hub') await this.act(() => this.walk('hall')); this.say(this.y === 2 ? 'The handle is frozen fast. And the hall behind it is a year too early for me.' : 'The hall behind this door is years too early. I had better go home by way of tonight.'); return; }
-    if (this.view.spot.id === 'hub') { await this.act(() => this.walk('hall')); this.say('The door back into the house.'); return; }
+    if (this.y !== 3) { if (this.view.spot.id !== 'hall') await this.act(() => this.walk('hall')); this.say(this.y === 2 ? 'The handle is frozen fast. And the hall behind it is a year too early for me.' : 'The hall behind this door is years too early. I had better go home by way of tonight.'); return; }
+    if (this.view.spot.id !== 'hall') { await this.act(() => this.walk('hall')); this.say('The door back into the house.'); return; }
     await this.act(async () => { sfx.key(); await wait(0.4); sfx.creak(); await this.house.travel('hall'); });
   }
 

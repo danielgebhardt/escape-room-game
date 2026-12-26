@@ -45,7 +45,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'lion', at: [-1.15, 1.42, -0.34], to: [-3.05, 0.86, 0], fit: [1.95, 1.62], yaw: 24, pitch: 20, blur: 0.35 },
   { id: 'acorn', at: on(6, -0.62, 1.32, 1.35), to: on(6, -0.86, 0.86, 0.42), fit: [0.62, 0.66], back: 'lion', yaw: 12, pitch: 12, blur: 0.4 },
   { id: 'spout', at: on(6, 0.42, 1.22, 1.3), to: on(6, 0.5, 0.86, 0.3), fit: [0.72, 0.62], back: 'lion', yaw: 14, pitch: 16, blur: 0.4 },
-  { id: 'dome', at: [0.1, 3.72, 1.28], to: [0.08, 4.5, 0.02], fit: [1.25, 1.35], back: 'hub', yaw: 18, pitch: 22, blur: 0.3 },
+  { id: 'dome', at: [0.1, 3.72, 1.28], to: [0.08, 4.5, 0.02], fit: [1.25, 1.35], back: 'hub', still: true, yaw: 18, pitch: 22, blur: 0.3 },
   { id: 'statue', at: [0.62, 1.45, -1.3], to: [1.14, 1.12, -2.72], fit: [0.9, 1.55], yaw: 14, pitch: 14, blur: 0.4 },
   { id: 'floor', at: [-0.7, 1.5, 1.9], to: [-1.75, 0.1, 0.7], fit: [1.6, 1.0], yaw: 20, pitch: 16, blur: 0.4 },
   { id: 'hall', at: [0, 1.5, 1.35], to: [0, 1.3, 3.3], fit: [1.7, 2.2], yaw: 30, pitch: 20, blur: 0.3 },

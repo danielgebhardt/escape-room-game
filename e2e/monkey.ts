@@ -24,7 +24,9 @@ for (let n = 0; n < taps; n++) {
     // no waiting for luck to walk to the far corner
     if (a < 0.2 && g.view.spot.id !== 'ice') { const all = Object.keys(g.spots).filter((k) => !['ice', 'mooring'].includes(k)), to = g.spots.cords && c < 0.35 ? 'cords' : all[Math.floor(c * all.length)]; void g.view.go(to); return `to ${to}`; }
     const has = g.s.has, item = b < 0.35 && has.length ? has[Math.floor((b / 0.35) * has.length)] : null;
-    const l = g.touch.hots.filter((h: any) => h.at.includes(g.view.spot.id) && h.on() && h.tap && h.id !== '@in'); if (!l.length) { g.back(); return 'nothing here'; }
+    // now and then turned away from what is here, and off to something else in the room
+    const t = g.touch, floor = t.floor(), off = !!floor && !g.view.spot.free && b > 0.6; if (off) { g.view.wantTurn = g.view.turn = 1 + c * 4; }
+    const l = t.hots.filter((h: any) => (off ? h.at.includes(floor) && t.leads(h.to?.()) : h.at.includes(g.view.spot.id)) && h.on() && h.tap && h.id !== '@in'); if (!l.length) { g.back(); return 'nothing here'; }
     const h = l[Math.floor(c * l.length)]; if (item) ui.select(item); h.tap(item, h.mesh.getWorldPosition(g.view.at?.clone?.() ?? h.mesh.position.clone())); return `${g.view.spot.id}/${h.id}${item ? ` + ${item}` : ''}`;
   }, r as [number, number, number]);
   count[did] = (count[did] ?? 0) + 1;

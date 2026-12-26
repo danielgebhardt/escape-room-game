@@ -39,7 +39,7 @@ class ModelRoom extends Place {
   protected noLines = ['That does nothing, here or in the model.', 'No. It is the wrong idea in both sizes.', 'I have written that down as a mistake, in small handwriting.', 'It does not belong there.', 'I tried it. The house did not seem to notice.'];
 
   constructor(house: House, private r: Scene) {
-    super(house, 'model', SPOTS, BOUNDS);
+    super(house, 'model', SPOTS, BOUNDS); this.roomy();
     this.winder = itemModel(this.m, 'windkey'); this.winder.visible = false; this.e.scene.add(this.winder);
     this.places(); this.attic(); this.rooms(); this.details();
     for (const k of Object.keys(this.want()) as LightName[]) this.glow[k] = 0;
@@ -165,7 +165,7 @@ class ModelRoom extends Place {
   // ---------------------------------------------------------------- from the middle of the room
   private places() {
     const to = (spot: string, first?: string) => (i: Item | null) => { if (i) this.ui.select(null); void this.walk(spot, first); };
-    const a = (id: string, size: V3, at: V3, spot: string, first?: string, rot?: V3, on?: () => boolean) => this.area(id, size, at, to(spot, first), on, rot);
+    const a = (id: string, size: V3, at: V3, spot: string, first?: string, rot?: V3, on?: () => boolean) => { this.area(id, size, at, to(spot, first), on, rot).to = () => spot; };
     const q = () => this.q;
     this.area('model', [1.25, 0.62, 0.6], [0, 0.92, TABLE.z + 0.05], (i) => { if (i && !['windkey', 'dolllamp1', 'dolllamp2'].includes(i)) this.ui.select(null); void this.walk('table', 'mhouse'); });
     this.area('modelattic', [0.72, 0.36, 0.62], [0, 1.4, TABLE.z], (i) => { if (!q().wound) { if (i !== 'windkey') this.ui.select(null); void this.walk('table', 'mhouse'); } else void this.walk('attic'); });
