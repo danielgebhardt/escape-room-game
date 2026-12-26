@@ -15,5 +15,7 @@ export class Almanac {
     document.getElementById('ui')!.append(this.box);
   }
   show(on: boolean, y: Year) { this.box.classList.toggle('gone', !on); this.leaves.forEach((b, i) => { b.classList.toggle('on', i === y); b.setAttribute('aria-pressed', String(i === y)); }); }
+  /** draws the eye to it, until it has been used once */
+  glow(on: boolean) { this.box.classList.toggle('unused', on); }
   dispose() { this.box.remove(); }
 }

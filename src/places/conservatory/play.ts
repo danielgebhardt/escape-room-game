@@ -73,6 +73,7 @@ export class Conservatory extends Place {
     if (from === 'hall') this.view.face(new THREE.Vector3(0, 1.5, -1));
     if (!c.seen) { c.seen = true; this.keep(); setTimeout(() => { if (this.playing && this.id === 'conservatory') this.say('A glasshouse, in a storm, behind a door on the second floor. I am going to need a bigger ledger.'); }, 1200); }
     else if (from && this.y === 3) void this.settle();
+    if (c.cage && !c.bloom && !this.s.said.includes('cv-leaf')) this.leaves();
     if (this.s.hall.bracket && c.bulb === 2 && !c.bloom) this.say('My pocket is cold. I have left the ember in the hall.');
   }
   protected chrome() { super.chrome(); this.almanac?.show(this.playing && this.c.cage && !this.hand.item, this.y); }
@@ -120,7 +121,7 @@ export class Conservatory extends Place {
   }
   private async flick(y: Year) {
     if (!this.free || y === this.y) return;
-    this.ui.select(null);
+    this.ui.select(null); this.almanac.glow(false); if (this.once('cv-leaf')) this.teach(null);
     await this.act(async () => {
       this.ui.say('');
       if (this.view.spot.id === 'dome') { await this.down(); }
@@ -160,7 +161,7 @@ export class Conservatory extends Place {
     this.put('ladder', [0.7, 2.9, 0.36], [0, 1.75, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => climbable(c().sown, c().pole, y()));
     this.put('lilylow', [0.3, 0.34, 0.26], [LILY[0], 0.5, LILY[2] + 0.02], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => { const l = lilyIn(c(), y()); return !!l && l !== 'great' && l !== 'flower'; }, true);
     this.put('ember', [0.24, 0.2, 0.24], [EMBER[0], 0.42, EMBER[2]], B, (i) => { if (i) return bed(i); void this.digUp(); }, () => warm(c().ember, y()) && !c().bloom, true);
-    this.put('label', [0.24, 0.26, 0.1], [LABEL[0], 0.47, LABEL[2]], B, (i) => { if (i) return bed(i); if (y() === 0) this.say('"Lily. Four winters. Planted by me." The ink is still wet. So that is when.'); else this.look('cv-label'); }, () => y() > 0 || c().bulb === 2, true);
+    this.put('label', [0.24, 0.26, 0.1], [LABEL[0], 0.47, LABEL[2]], B, (i) => { if (i) return bed(i); if (y() > 0 && !this.s.lots.includes('cv-label')) this.look('cv-label'); else if (y() === 0 && this.once('cv-ink')) this.say('"Lily. Four winters. Planted by me." The ink is still wet. So that is when.'); else if (c().bulb === 2) this.say('The tag from the bulb is tied to it: "A warm bed, then a wet one, then a hard one, then a shock. In that order."'); else this.look('cv-label'); }, () => y() > 0 || c().bulb === 2, true);
     this.put('dial', [0.34, 0.32, 0.24], [0, 0.31, 1.12], ['hub', ...B, 'dial'], (i) => void this.tapDial(i), undefined, true);
     this.put('pane', [0.5, 0.5, 0.5], [LILY[0], 1.5, LILY[2]], ['heart', 'lily'], (i) => { if (i) this.wrong(i); else void this.takePane(); }, () => c().bloom && y() === 3 && !c().pane, true);
     // the Patient Lock
@@ -340,13 +341,15 @@ export class Conservatory extends Place {
   private async climb() { await this.act(async () => { this.ui.say(''); if (this.view.spot.id !== 'bed') await this.view.go('bed'); snd.climb(); await this.view.go('dome', { time: 2.2 }); if (!this.c.cage) this.say('An appraiser does not usually have to climb anything. It is a very good view.'); else if (this.c.plug >= 0 && !this.c.chain) this.say('It is raining in up here. A chain is swinging from the weathercock.'); }); }
   private async down() { snd.climb(); await this.view.go('hub', { time: 1.8, faceTo: new THREE.Vector3(0, 1.4, -1) }); }
   back() { if (this.free && this.view.spot.id === 'dome' && !this.ui.selected) { void this.act(() => this.down()); return; } super.back(); }
+  /** The almanac isn't among the things carried: until a leaf of it has been tapped once, it says where it is. */
+  private leaves() { this.almanac.glow(true); this.teach('The almanac is the four buttons at the top left. Tap one to turn to that winter from where you stand.', 1e6); }
   private async openCage() {
     await this.act(async () => {
       sfx.creak(); await tween(0.8, (k) => { this.r.extras.cageDoor.rotation.y = 1.9 * k; }, ease.out); sfx.flip(); const a = this.r.extras.almanac, p = a.position.clone();
       await tween(0.8, (k) => { a.position.set(p.x - 0.12 * k, p.y + 0.02 * k, p.z + 0.35 * k); a.rotation.y = -0.9 + k * 2.5; }, ease.io); a.position.copy(p); a.rotation.y = -0.9;
       this.c.cage = true; this.changed(); sfx.right(); this.look('cv-almanac');
     });
-    this.teach('Tap a leaf of the almanac to turn to another winter from where you stand.', 9);
+    this.leaves();
   }
   private async hook() {
     const c = this.c;
