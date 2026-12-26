@@ -336,7 +336,7 @@ class Hall extends Place {
       if (item === 'mold' && w === 'rain') return void this.fill();
       if (item === 'moldwater' && w === 'snow') return void this.freeze();
       this.ui.select(null); sfx.soft();
-      return this.say(w === 'tide' ? 'Salt water. I doubt it would ever freeze into anything with teeth.' : item === 'mold' ? (w === 'snow' && open ? 'Loose snow will not pack into those corners. It would have to be poured in.' : 'There is nothing here to pour into it.') : 'It stays water. This is not the weather for it.');
+      return this.say(w === 'tide' ? 'Salt water. I doubt it would ever freeze into anything with teeth.' : item === 'mold' ? (w === 'snow' && open ? 'Loose snow will not pack into those corners. It would have to be poured in.' : 'There is nothing here to pour into it.') : w === 'rain' ? 'The mold is already full of rain. Any more would only run over the edge.' : 'It stays water. This is not the weather for it.');
     }
     if (item) return this.wrong(item);
     if (w === 'tide' && this.frozen()) return void this.climb();
