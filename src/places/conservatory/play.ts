@@ -149,14 +149,15 @@ export class Conservatory extends Place {
     // the bed
     const bed = (i: Item) => this.onBed(i), B = ['bed', 'lily'];
     this.put('bed', [1.9, 0.55, 1.9], [0, 0.27, 0], ['hub'], this.to('bed', 'cv-bed', bed));
-    this.put('vineh', [0.6, 2.6, 0.6], [0, 1.9, 0], ['hub'], (i) => { if (!i && climbable(c().sown, c().pole, y())) void this.climb(); else this.to('bed', 'cv-bed', bed)(i); }, () => !!vine(c().sown, c().pole, y())?.up && y() - c().sown > 0);
+    this.put('vineh', [0.6, 2.6, 0.6], [0, 1.9, 0], ['hub'], (i) => { if (!i && climbable(c().sown, c().pole, y())) void this.climb(); else if (i) this.to('bed', 'cv-bed', bed)(i); else void this.act(() => this.walk('bed')).then(() => this.sayVine()); }, () => !!vine(c().sown, c().pole, y())?.up && y() - c().sown > 0);
     const soil: Tap = (i) => { if (i) bed(i); else this.look('cv-bed'); };
     this.put('earth', [1.55, 0.12, 1.55], [0, BED.earth - 0.02, 0], B, soil); this.put('soil', [0.3, 0.13, 0.3], [-0.52, BED.earth - 0.02, -0.08], B, soil);
-    this.put('middle', [0.36, 1.3, 0.36], [0, 0.95, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => (c().sown >= 0 && y() >= c().sown) || (c().pole >= 0 && y() >= c().pole));
+    // as high as the vine can be seen from here, which is above the bud
+    this.put('middle', [0.44, 2.9, 0.36], [0, 1.75, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => (c().sown >= 0 && y() >= c().sown) || (c().pole >= 0 && y() >= c().pole));
     this.put('lily', [0.4, 1.2, 0.4], [LILY[0], 0.92, LILY[2]], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => lilyIn(c(), y()) === 'flower');
     // while it is still a bud there is room beside it for the vine that goes up behind it
     this.put('bud', [0.22, 1.2, 0.3], [LILY[0], 0.92, LILY[2]], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => lilyIn(c(), y()) === 'great');
-    this.put('ladder', [0.7, 1.3, 0.36], [0, 0.95, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => climbable(c().sown, c().pole, y()));
+    this.put('ladder', [0.7, 2.9, 0.36], [0, 1.75, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => climbable(c().sown, c().pole, y()));
     this.put('lilylow', [0.3, 0.34, 0.26], [LILY[0], 0.5, LILY[2] + 0.02], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => { const l = lilyIn(c(), y()); return !!l && l !== 'great' && l !== 'flower'; }, true);
     this.put('ember', [0.24, 0.2, 0.24], [EMBER[0], 0.42, EMBER[2]], B, (i) => { if (i) return bed(i); void this.digUp(); }, () => warm(c().ember, y()) && !c().bloom, true);
     this.put('label', [0.24, 0.26, 0.1], [LABEL[0], 0.47, LABEL[2]], B, (i) => { if (i) return bed(i); if (y() === 0) this.say('"Lily. Four winters. Planted by me." The ink is still wet. So that is when.'); else this.look('cv-label'); }, () => y() > 0 || c().bulb === 2, true);
@@ -273,12 +274,16 @@ export class Conservatory extends Place {
   private setEmber() { const c = this.c; c.ember = dig(c.ember, this.y); if (warm(c.ember, 1)) c.wet = false; this.changed(); }
   private async digUp() { await this.act(async () => { snd.dig(); await wait(0.5); this.setEmber(); sfx.pick(); this.say(this.y === 0 ? 'I have the ember back. The earth is cooling already.' : 'I have the ember back. It is as warm as on the day I buried it, which may have been today.'); }); }
   private async tapVine() {
-    const c = this.c, y = this.y, v = vine(c.sown, c.pole, y);
+    const c = this.c, y = this.y;
     if (climbable(c.sown, c.pole, y)) return this.climb();
     // what was put here in this same winter can be taken back
     if (c.pole === y && !c.cage) { await this.act(async () => { snd.iron(); c.pole = -1; this.changed(); await wait(0.3); this.say('I have the iron bar back.'); }); return; }
     if (c.sown === y && !c.cage) { await this.act(async () => { snd.dig(); await wait(0.5); c.sown = -1; this.changed(); this.say('I have dug the beans up again. They were just getting comfortable.'); }); return; }
     if (c.pole === y || c.sown === y) { this.say('I have climbed that vine. I would rather not find out what happens if I change my mind here.'); return; }
+    this.sayVine();
+  }
+  private sayVine() {
+    const v = vine(this.c.sown, this.c.pole, this.y);
     this.say(v && v.age ? VINE_SAYS(v.age, v.up) : v ? 'The beans are in the earth, five in a ring.' : 'An iron bar, standing in the bed. Nothing is climbing it.');
   }
   private async tapLily() {
