@@ -16,6 +16,8 @@ export interface Spot {
   /** how far you can look aside and up or down, in degrees */
   yaw?: number;
   pitch?: number;
+  /** no turning round here, even in a room where you can everywhere else */
+  still?: boolean;
   /** strength of the lens blur */
   blur?: number;
 }
@@ -69,13 +71,15 @@ export interface Bounds { min: V3; max: V3; mid: [number, number] }
 export const BOUNDS: Bounds = { min: [-2.95, 0.45, -2.55], max: [2.95, 3.2, 2.5], mid: [0.4, 0.3] };
 const AX = ['x', 'y', 'z'] as const;
 const MAXFOV = 66;
+/** the lens for looking about a room */
+export const openFov = (aspect: number) => (aspect < 0.8 ? 74 : aspect < 1.3 ? 66 : 58);
 /** Where the eye goes for a spot, on a screen of this shape; `used` = how much of the height the buttons leave free. */
 export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = 0.84): Pose {
   const at = V(s.at), to = V(s.to), dir = to.clone().sub(at);
   let d = dir.length();
   dir.divideScalar(d);
   const pitch = Math.asin(dir.y), yaw = Math.atan2(-dir.x, -dir.z);
-  if (s.free) return { pos: at, yaw, pitch, fov: aspect < 0.8 ? 74 : aspect < 1.3 ? 66 : 58, focus: 3 };
+  if (s.free) return { pos: at, yaw, pitch, fov: openFov(aspect), focus: 3 };
   const half = Math.max(s.fit[1] / used, s.fit[0] / aspect / 0.95) / 2;
   let fov = (Math.atan(half / d) * 360) / Math.PI;
   if (fov > MAXFOV) {

@@ -55,6 +55,8 @@ export abstract class Place {
     t.onLook = (dx, dy) => v.look(dx, dy); t.onBack = () => this.back();
     t.onNothing = (i) => { if (i) this.wrong(i); };
     v.onMove = () => this.chrome();
+    t.floor = () => (v.round && !v.spot.still ? this.floor() : null);
+    t.leads = (to) => v.away || (to !== 'out' && !this.line().includes(to));
     ui.onBack = () => this.back();
     ui.onLedger = () => void ui.ledger(this.s.lots, this.id);
     ui.onAsk = () => void this.ask();
@@ -105,14 +107,19 @@ export abstract class Place {
     return first;
   }
   protected wrong(_i: Item) { this.ui.select(null); sfx.soft(); this.say(this.noLines[this.no++ % this.noLines.length]); }
+  /** where you stand, and every spot that stepping back leads to from there */
+  private line() { const l = [this.view.spot.id]; for (let s = this.view.spot; s.id !== 'hub' && l.length < 9; ) { s = this.spots[s.back ?? 'hub']; l.push(s.id); } return l; }
+  /** the open spot that stepping back leads to */
+  private floor() { return this.line().find((i) => this.spots[i].free) ?? 'hub'; }
   protected async walk(id: string, first?: string) {
+    if (id === this.view.spot.id) { this.view.centre(); return; }
     if (!this.s.said.includes('walk')) { this.once('walk'); this.teach(null); }
     const a = this.view.spot.at, b = this.spots[id].at;
     if (Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2]) > 1) { sfx.step(); setTimeout(() => sfx.step(), 480); }
     this.ui.say('');
     await this.view.go(id);
     if (first && !this.s.lots.includes(first)) this.look(first);
-    if (!this.s.said.includes('back')) { this.once('back'); this.teach('Tap "Step back" to move away again.', 5); }
+    if (!this.s.said.includes('back')) { this.once('back'); this.teach(this.view.round ? 'Drag to look around from here, or tap "Step back."' : 'Tap "Step back" to move away again.', 5); }
   }
   back() {
     if (this.hand.item) { void this.putAway(); return; }

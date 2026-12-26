@@ -13,6 +13,8 @@ export interface Hot {
   /** small things half behind others: they win if the finger is over them at all */
   first?: boolean;
   tap?: (item: Item | null, hit: THREE.Vector3) => void;
+  /** the spot a tap leads to, if that is all it does */
+  to?: () => string;
   /** starts a drag, or gives null to leave it */
   drag?: (hit: THREE.Vector3, ray: THREE.Ray) => Drag | null;
 }
@@ -26,6 +28,10 @@ export class Touch {
   spot = () => 'hub';
   free = () => true;
   selected = () => null as Item | null;
+  /** the open floor this spot belongs to: what can be tapped from there counts here too, behind what is the spot's own */
+  floor = () => null as string | null;
+  /** whether a way to another spot makes sense from here */
+  leads = (_to: string) => true;
   onLook = (_dx: number, _dy: number) => {};
   onNothing = (_item: Item | null) => {};
   onBack = () => {};
@@ -64,7 +70,11 @@ export class Touch {
   }
   /** What is under a point of the screen; a near miss counts, a finger being as wide as it is. */
   under(x: number, y: number, reach = 0): { hot: Hot; hit: THREE.Vector3 } | null {
-    const here = this.spot(), list = this.hots.filter((h) => h.at.includes(here) && h.on()).map((h) => h.mesh);
+    const here = this.spot(), floor = this.floor();
+    return this.among(x, y, reach, (h) => h.at.includes(here)) ?? (floor && floor !== here ? this.among(x, y, reach, (h) => h.at.includes(floor) && (!h.to || this.leads(h.to()))) : null);
+  }
+  private among(x: number, y: number, reach: number, of: (h: Hot) => boolean): { hot: Hot; hit: THREE.Vector3 } | null {
+    const list = this.hots.filter((h) => of(h) && h.on()).map((h) => h.mesh);
     const at = (px: number, py: number) => { this.ray(px, py); const l = this.caster.intersectObjects(list, false); return l.find((h) => (h.object.userData.hot as Hot).first) ?? l[0]; };
     let i = at(x, y);
     for (const r of reach ? [reach * 0.5, reach] : []) for (let k = 0; k < 8 && !i; k++) i = at(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r);

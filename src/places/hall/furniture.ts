@@ -166,7 +166,7 @@ function doors(m: Mats) {
     x.lineCap = 'round'; const R = (n: number) => { const v = Math.sin(n * 91.7) * 43758.5; return v - Math.floor(v); };
     for (let i = 0; i < 64; i++) { const an = R(i) * 6.28, d = Math.pow(R(i + 200), 0.7), px = w / 2 + Math.cos(an) * d * w * 0.38, py = h / 2 + Math.sin(an) * d * h * 0.38, len = (1.15 - d) * 34 + 8; if (Math.hypot(px - w / 2, py - h / 2) < 62) continue; x.save(); x.translate(px, py); x.rotate(R(i + 400) * 6.28); x.strokeStyle = `rgba(226,240,255,${0.3 + (1 - d) * 0.5})`; for (let k = 0; k < 3; k++) { x.rotate(Math.PI / 1.5); x.lineWidth = 1.6; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, len); for (let q = 1; q < 5; q++) { x.moveTo(0, (len * q) / 5); x.lineTo(len * 0.17, (len * (q + 0.9)) / 5); x.moveTo(0, (len * q) / 5); x.lineTo(-len * 0.17, (len * (q + 0.9)) / 5); } x.stroke(); } x.restore(); }
   }) })); rime.position.set(K.w / 2 + 0.32, 0.94, 0.056); kleaf.add(rime);
-  const icekey = keyShape(iceMat(), [[0, 0.015], [0.0075, 0.015], [0.0165, 0.009]]); icekey.rotation.set(-Math.PI / 2, 0, 0); icekey.position.set(K.w / 2 + 0.32, 0.953, 0.085); icekey.visible = false; kleaf.add(icekey);
+  const icekey = keyShape(iceMat(), [[0, 0.015], [0.0075, 0.015], [0.0165, 0.009]]); icekey.rotation.set(Math.PI / 2, -Math.PI / 2, 0); icekey.position.set(K.w / 2 + 0.32, 0.953, 0.085); icekey.visible = false; kleaf.add(icekey);
   const kp = enamel(['KITCHEN', 'Mind the tide.'], 0.24, 0.1, { italic: 1, size: 96 }); kp.position.set(K.w / 2, 1.28, 0.028); kleaf.add(kp); kitchen.add(kleaf);
   // the conservatory: iron and glass, with leaves pressed against it
   const C = DOORS.conservatory, b = wall(C.side), cons = new THREE.Group(); cons.position.set(b.at[0], 0, C.z); cons.rotation.set(...b.rot);
@@ -183,7 +183,7 @@ function doors(m: Mats) {
   });
   cleaf.add(f.build());
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(C.w - 0.1, C.h - 0.7), new THREE.MeshPhysicalMaterial({ color: 0xb8d0b8, transparent: true, opacity: 0.16, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6, depthWrite: false })); pane.position.set(C.w / 2, (C.h + 0.62) / 2, 0.004); cleaf.add(pane);
-  const gkey = greenKey(m); gkey.scale.setScalar(1); gkey.rotation.set(-Math.PI / 2, 0, 0); gkey.position.set(C.w - 0.045, 0.985, 0.03); gkey.visible = false; cleaf.add(gkey);
+  const gkey = greenKey(m); gkey.scale.setScalar(1); gkey.rotation.set(Math.PI / 2, -Math.PI / 2, 0); gkey.position.set(C.w - 0.045, 0.985, 0.112); gkey.visible = false; cleaf.add(gkey);
   const cp = enamel(['CONSERVATORY', 'Wipe your feet.'], 0.3, 0.09, { italic: 1, size: 84, ground: '#e4ead8', ink: '#24402c' }); cp.position.set(C.w / 2, 0.34, 0.017); cleaf.add(cp); cons.add(cleaf);
   // the model room: a whole door, fourteen centimetres high until something is done about it
   const M = DOORS.model, q = wall(M.side), model = new THREE.Group(); model.position.set(q.at[0] + 0.012, 0, M.z); model.rotation.set(...q.rot);
@@ -191,7 +191,7 @@ function doors(m: Mats) {
   const attic = beyond(M.w, M.h, '#2a1606', '#d89850'); attic.position.set(0, M.h / 2, 0.006); model.add(attic);
   const mleaf = new THREE.Group(), l = new Kit(), wood = m.birch.clone(); wood.name = 'modeldoor'; wood.userData.tile = m.birch.userData.tile; mleaf.position.set(-M.w / 2, 0, 0.026);
   l.in([M.w / 2, 0, 0], [0, 0, 0], () => { l.box(wood, [M.w - 0.008, M.h - 0.008, 0.036], [0, M.h / 2, 0], { bevel: 0.004, grain: 'y' }); for (const s of [-1, 1]) for (const [y, h] of [[1.46, 0.86], [0.5, 0.62]]) l.add(wood, frame(0.24, h, [[0, 0.004], [0.01, 0.016], [0.022, 0.018], [0.03, 0.006], [0.036, 0]]), { at: [s * 0.2, y, 0.018] }); l.box(m.steel, [0.06, 0.16, 0.008], [0.34, 0.98, 0.021], { bevel: 0.002 }); l.add(m.black, cyl(0.008, 0.003, 16), { at: [0.34, 0.965, 0.026], rot: [Math.PI / 2, 0, 0] }); l.box(m.black, [0.0055, 0.024, 0.003], [0.34, 0.95, 0.026], { bevel: 0 }); l.lathe(m.steel, [[0, 0], [0.016, 0], [0.01, 0.01], [0.009, 0.022], [0.026, 0.036], [0.028, 0.05], [0.014, 0.062], [0, 0.064]], [0.34, 1.02, 0.024], { rot: [Math.PI / 2, 0, 0], seg: 28 }); });
-  mleaf.add(l.build()); const mk = keyShape(m.steel, [[0, 0.007], [0.006, 0.014], [0.012, 0.007], [0.018, 0.012]]); mk.rotation.set(-Math.PI / 2, 0, 0); mk.position.set(M.w / 2 + 0.34, 0.965, 0.058); mk.visible = false; mleaf.add(mk);
+  mleaf.add(l.build()); const mk = keyShape(m.steel, [[0, 0.007], [0.006, 0.014], [0.012, 0.007], [0.018, 0.012]]); mk.rotation.set(Math.PI / 2, -Math.PI / 2, 0); mk.position.set(M.w / 2 + 0.34, 0.965, 0.058); mk.visible = false; mleaf.add(mk);
   const mp = enamel(['MODEL ROOM', 'Yes, really.'], 0.3, 0.12, { italic: 1, size: 112 }); mp.position.set(M.w / 2, 1.62, 0.042); mleaf.add(mp); model.add(mleaf);
   return { kitchen, kleaf, icekey, rime, cons, cleaf, gkey, leafy, model, mleaf, mkey: mk, wood, attic };
 }

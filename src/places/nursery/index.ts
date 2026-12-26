@@ -128,7 +128,7 @@ class Nursery extends Place {
     const n = this.s.nursery, r = this.room, w = r.winder; this.ui.select(null);
     await this.act(async () => {
       if (this.view.spot.id !== 'nape') await this.view.go('nape');
-      const p = V(at(SHE, [0, 1.02, -0.155])); w.visible = true; w.rotation.set(Math.PI / 2, 0, 0); w.position.copy(p).add(V([0, 0, -0.12]));
+      const p = V(at(SHE, [0, 1.02, -0.155])); w.visible = true; w.rotation.set(-Math.PI / 2, 0, 0); p.z -= 0.022; w.position.copy(p).add(V([0, 0, -0.12]));
       await tween(0.5, (k) => { w.position.z = p.z - 0.12 * (1 - k); }); sfx.gear(); await wait(0.2);
       for (let i = 0; i < 3; i++) { sfx.wind(); await tween(0.95, (k) => { w.rotation.y = -(i + k) * Math.PI; }); await wait(0.12); }
       n.wound = true; this.keep(); await tween(0.35, (k) => { w.position.z = p.z - 0.14 * k; }); w.visible = false; sfx.pick();

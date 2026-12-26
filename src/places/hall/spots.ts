@@ -18,8 +18,8 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'dial', at: [-1.12, 1.56, -0.72], to: GLASS, fit: [0.42, 0.42], back: 'glass', yaw: 6, pitch: 6 },
   { id: 'post', at: [0.95, 1.5, -1.2], to: [PIPE[0], PIPE[1] + 0.08, PIPE[2] - 0.1], fit: [0.6, 0.85], yaw: 16, pitch: 30 },
   ...WINDOWS.map((w, i) => ({ id: NAMES[i], at: [w.side * -0.3, 1.55, w.z + (i < 2 ? -0.35 : i < 4 ? 0.4 : 0.3)] as V3, to: [w.side * 1.5, 1.62, w.z] as V3, fit: [1.6, 2.1] as [number, number], back: i < 2 ? 'hub' : i < 4 ? 'mid' : 'far', yaw: 30, pitch: 34, blur: 0.2 })),
-  { id: 'rainsill', at: [-0.75, 1.4, -2.38], to: [-1.44, 1.04, -2.3], fit: [0.46, 0.4], back: 'wrain', yaw: 8, pitch: 12, blur: 0.4 },
-  { id: 'snowsill', at: [-0.75, 1.4, -5.52], to: [-1.44, 1.04, -5.6], fit: [0.46, 0.4], back: 'wsnow', yaw: 8, pitch: 12, blur: 0.4 },
+  { id: 'rainsill', at: [-0.75, 1.4, -2.38], to: [-1.44, 1.04, -2.3], fit: [0.46, 0.4], back: 'wrain', still: true, yaw: 8, pitch: 12, blur: 0.4 },
+  { id: 'snowsill', at: [-0.75, 1.4, -5.52], to: [-1.44, 1.04, -5.6], fit: [0.46, 0.4], back: 'wsnow', still: true, yaw: 8, pitch: 12, blur: 0.4 },
   { id: 'kitchen', at: [0.1, 1.45, -3.2], to: [-1.5, 0.98, K], fit: [1.3, 1.95], back: 'mid', yaw: 20, pitch: 20 },
   { id: 'klock', at: [-0.82, 1.14, K - 0.16], to: [-1.46, 0.98, K - 0.27], fit: [0.4, 0.42], back: 'kitchen', yaw: 8, pitch: 10 },
   { id: 'conservatory', at: [-0.3, 1.5, -2.95], to: [1.5, 1.12, C + 0.06], fit: [1.4, 2.2], back: 'mid', yaw: 18, pitch: 20 },
@@ -34,7 +34,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'bench', at: [-0.3, 1.35, -9.8], to: [BENCH[0] + 0.1, 0.86, BENCH[2]], fit: [1.4, 1.95], back: 'far', yaw: 18, pitch: 18 },
   // out of the window
   { id: 'ice', at: sea([0, 1.6, 0]), to: sea([0.4, 1.4, -9]), fit: [3, 2], free: true, back: 'west' },
-  { id: 'mooring', at: sea([0.2, 1.5, -5.2]), to: sea([0.75, 1.32, -6.6]), fit: [0.8, 1.0], back: 'ice', yaw: 24, pitch: 20 },
+  { id: 'mooring', at: sea([0.2, 1.5, -5.2]), to: sea([0.75, 1.32, -6.6]), fit: [0.8, 1.0], back: 'ice', still: true, yaw: 24, pitch: 20 },
 ] as Spot[]).map((s) => [s.id, s]));
 export const BOUNDS: Bounds = { min: [-1.34, 0.4, -L + 0.2], max: [1.34, 3.2, -0.12], mid: [-0.4, -5] };
 void STAND;

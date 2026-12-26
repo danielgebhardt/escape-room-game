@@ -36,7 +36,7 @@ class Hall extends Place {
   private rolling = 0;
 
   constructor(house: House, readonly room: HallScene) {
-    super(house, 'hall', SPOTS, BOUNDS);
+    super(house, 'hall', SPOTS, BOUNDS); this.view.round = [-0.8, -0.03, GATE.z + 0.7, -1.15];
     const m = this.m, scene = this.e.scene; LIGHTNING.value = 0;
     this.molds = { empty: moldModel(m, 'empty'), water: moldModel(m, 'water') }; this.frost = moldModel(m, 'ice');
     for (const g of [this.molds.empty, this.molds.water, this.frost]) { g.visible = false; g.rotation.set(-Math.PI / 2, 0, Math.PI / 2); g.scale.setScalar(1.25); scene.add(g); }
@@ -277,7 +277,7 @@ class Hall extends Place {
       if (this.view.spot.id !== 'klock') await this.view.go('klock');
       h.ice = 4; this.keep(); const k = d.icekey; k.visible = true; const z = k.position.z;
       await tween(0.7, (q) => { k.position.z = z + 0.09 * (1 - q); }); sfx.key(); await wait(0.25);
-      await tween(0.6, (q) => { k.rotation.y = q * 1.4; }); this.say('It turns. The lock is open, the frost is melting, and the key is going with it.'); sfx.bolt();
+      await tween(0.6, (q) => { k.rotation.y = -Math.PI / 2 - q * 1.4; }); this.say('It turns. The lock is open, the frost is melting, and the key is going with it.'); sfx.bolt();
       await tween(1.2, (q) => { k.scale.setScalar(1 - q); d.rime.scale.setScalar(1 - q); }); k.visible = d.rime.visible = false; k.scale.setScalar(1);
       await this.view.go('kitchen', { time: 0.9 }); sfx.creak(); sfx.right(); await tween(1.8, (q) => { d.kleaf.rotation.y = 1.25 * q; }); await wait(1.4);
     });
@@ -291,7 +291,7 @@ class Hall extends Place {
     await this.act(async () => {
       if (this.view.spot.id !== 'clock') await this.view.go('clock');
       h.green = 3; this.keep(); const k = d.gkey; k.visible = true; const z = k.position.z;
-      await tween(0.7, (q) => { k.position.z = z + 0.09 * (1 - q); }); sfx.key(); await wait(0.25); await tween(0.6, (q) => { k.rotation.y = q * 1.4; }); sfx.bolt(); await wait(0.4);
+      await tween(0.7, (q) => { k.position.z = z + 0.09 * (1 - q); }); sfx.key(); await wait(0.25); await tween(0.6, (q) => { k.rotation.y = -Math.PI / 2 - q * 1.4; }); sfx.bolt(); await wait(0.4);
       await this.view.go('conservatory', { time: 0.9 }); k.visible = false; sfx.creak(); sfx.right(); await tween(1.8, (q) => { d.cleaf.rotation.y = 1.25 * q; this.leaves(q); }); this.say('The door is open. The green thing has let go of the glass and is trying to look casual.'); await wait(2.4);
     });
     await this.enter('conservatory');
@@ -308,7 +308,7 @@ class Hall extends Place {
     if (h.wet) { sfx.jam(); return this.say('The key turns, but the door does not move. The wood is wet, and it has swollen tight in its frame.'); }
     await this.act(async () => {
       h.model = 2; this.keep(); const k = d.mkey; k.visible = true; const z = k.position.z;
-      await tween(0.7, (q) => { k.position.z = z + 0.09 * (1 - q); }); sfx.key(); await wait(0.25); await tween(0.6, (q) => { k.rotation.y = q * 1.4; }); sfx.bolt(); await wait(0.4); k.visible = false;
+      await tween(0.7, (q) => { k.position.z = z + 0.09 * (1 - q); }); sfx.key(); await wait(0.25); await tween(0.6, (q) => { k.rotation.y = -Math.PI / 2 - q * 1.4; }); sfx.bolt(); await wait(0.4); k.visible = false;
       sfx.creak(); sfx.great(); await tween(1.8, (q) => { d.mleaf.rotation.y = -1.35 * q; }); this.say('It opens, and it smells of glue and sawdust. There is a light on upstairs.'); await wait(2.4);
     });
     await this.enter('model');
@@ -369,32 +369,34 @@ class Hall extends Place {
   // ---------------------------------------------------------------- what can be tapped
   /** From where you stand in the open: where a tap takes you. */
   private ways() {
-    const a = (id: string, size: V3, at: V3, spot: string, lot?: string, from: string[] = ['hub'], first?: boolean) => { const h = this.area(id, size, at, () => { void this.walk(spot, lot); }, undefined, undefined, from); h.first = first; };
+    const a = (id: string, size: V3, at: V3, spot: string, lot?: string, from: string[] = ['hub'], first?: boolean, use?: (i: Item) => void) => { const h = this.area(id, size, at, (i) => void this.reachFor(i, spot, lot, use), undefined, undefined, from); h.first = first; h.to = () => spot; };
     a('@cords', [1.12, 0.46, 0.12], [CORDS[0], 1.36, CORDS[2] + 0.075], 'cords', 'h-cords', ['hub', 'mid'], true);
-    a('@case', [0.2, 0.62, 0.8], CASE, 'case', 'h-case'); a('@bracket', [0.4, 0.95, 0.5], [-1.38, 1.55, BRACKET[2]], 'bracket', 'h-bracket');
+    a('@case', [0.2, 0.62, 0.8], CASE, 'case', 'h-case'); a('@bracket', [0.4, 0.95, 0.5], [-1.38, 1.55, BRACKET[2]], 'bracket', 'h-bracket', undefined, undefined, (i) => this.flame(i));
     a('@glass', [0.5, 0.95, 0.12], [GLASS[0], 1.6, -0.04], 'glass', 'h-glass'); a('@post', [0.44, 1.9, 0.34], [PIPE[0], 1.7, -0.16], 'post', 'h-post');
     this.area('@umbrellas', [0.4, 1.0, 0.4], [-1.28, 0.5, BRACKET[2]], () => this.look('h-umbrellas'), undefined, undefined, ['hub', 'bracket']);
-    this.area('@in', [1.3, 2.4, 0.1], [0, 1.2, -0.02], () => { this.home(); });
-    WINDOWS.forEach((w, i) => a(`@${windowSpot(i)}`, [0.16, 2.3, 1.55], [w.side * 1.46, 1.8, w.z], windowSpot(i), LOT[i], i < 2 ? ['hub', 'mid'] : i < 4 ? ['hub', 'mid', 'far'] : ['mid', 'far']));
-    a('@kitchen', [0.18, 2.0, 1.1], [-1.46, 0.95, DOORS.kitchen.z], 'kitchen', 'h-kitchen', ['hub', 'mid', 'far']); a('@garden', [0.18, 2.5, 1.2], [1.46, 1.2, DOORS.conservatory.z], 'conservatory', 'h-green', ['hub', 'mid', 'far']);
-    a('@reel', [0.36, 1.05, 0.36], [REEL[0], 0.5, REEL[2]], 'reel', 'h-balloon', ['hub', 'mid', 'far']); this.touch.add('@balloon', this.room.f.balloon.g, [0.44, 0.8, 0.44], [0, -0.12, 0], { at: ['hub', 'mid', 'far'], tap: () => { void this.walk('reel', 'h-balloon'); } });
+    this.area('@in', [1.3, 2.4, 0.1], [0, 1.2, -0.02], () => { this.home(); }).to = () => 'out';
+    WINDOWS.forEach((w, i) => a(`@${windowSpot(i)}`, [0.16, 2.3, 1.55], [w.side * 1.46, 1.8, w.z], windowSpot(i), LOT[i], i < 2 ? ['hub', 'mid'] : i < 4 ? ['hub', 'mid', 'far'] : ['mid', 'far'], undefined, (it) => this.window(i, it)));
+    a('@kitchen', [0.18, 2.0, 1.1], [-1.46, 0.95, DOORS.kitchen.z], 'kitchen', 'h-kitchen', ['hub', 'mid', 'far'], undefined, (i) => void this.kitchen(i)); a('@garden', [0.18, 2.5, 1.2], [1.46, 1.2, DOORS.conservatory.z], 'conservatory', 'h-green', ['hub', 'mid', 'far'], undefined, (i) => void this.garden(i));
+    a('@reel', [0.36, 1.05, 0.36], [REEL[0], 0.5, REEL[2]], 'reel', 'h-balloon', ['hub', 'mid', 'far']); this.touch.add('@balloon', this.room.f.balloon.g, [0.44, 0.8, 0.44], [0, -0.12, 0], { at: ['hub', 'mid', 'far'], tap: () => { void this.walk('reel', 'h-balloon'); } }).to = () => 'reel';
     // from the middle of the hall the balloon hangs in front of these two, and then it is the balloon that is tapped
     for (const [n, from] of [['', 'hub'], ['2', 'mid']]) {
-      this.area(`@pot${n}`, [0.5, 0.42, 0.42], [POT[0], 0.16, POT[2]], () => { void this.walk('pot', this.s.hall.pull === 0 && this.bow() ? undefined : 'h-pot'); }, undefined, undefined, [from]).first = !n;
+      const pot = this.area(`@pot${n}`, [0.5, 0.42, 0.42], [POT[0], 0.16, POT[2]], () => { void this.walk('pot', this.s.hall.pull === 0 && this.bow() ? undefined : 'h-pot'); }, undefined, undefined, [from]); pot.first = !n; pot.to = () => 'pot';
       a(`@sampler${n}`, [0.1, 0.4, 0.34], SAMPLER, 'sampler', 'h-sampler', [from], !n);
     }
     a('@arch', [3, 1.2, 0.36], [0, 2.95, ARCH.z], 'arch', 'h-arch', ['hub', 'mid', 'far']);
-    a('@gate', [3, 2.3, 0.1], [0, 1.15, GATE.z], 'gate', 'h-gate', ['mid', 'far']);
+    a('@gate', [3, 2.3, 0.1], [0, 1.15, GATE.z], 'gate', 'h-gate', ['mid', 'far'], undefined, (i) => void this.gate(i));
     // through the arch, from the entrance, you see the far end: go there
-    const on = (id: string, z: number, spot: string, from: string[]) => this.area(id, [2.3, 2.3, 0.06], [0, 1.2, z], () => { sfx.step(); void this.view.go(spot, { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, from);
-    on('@far', ARCH.z - 0.1, 'far', ['hub', 'mid', 'arch']); this.area('@floor', [1.6, 0.05, 3.4], [0, 0.03, -5.2], () => { sfx.step(); void this.view.go('mid', { faceTo: V([0.1, 1.45, -9]) }); }); this.area('@floorfar', [1.8, 0.05, 2.6], [0, 0.03, -9.2], () => { sfx.step(); void this.view.go('far', { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, ['mid']);
+    const on = (id: string, z: number, spot: string, from: string[]) => { this.area(id, [2.3, 2.3, 0.06], [0, 1.2, z], () => { sfx.step(); void this.view.go(spot, { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, from).to = () => spot; };
+    on('@far', ARCH.z - 0.1, 'far', ['hub', 'mid', 'arch']); this.area('@floor', [1.6, 0.05, 3.4], [0, 0.03, -5.2], () => { sfx.step(); void this.view.go('mid', { faceTo: V([0.1, 1.45, -9]) }); }).to = () => 'mid'; this.area('@floorfar', [1.8, 0.05, 2.6], [0, 0.03, -9.2], () => { sfx.step(); void this.view.go('far', { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, ['mid']).to = () => 'far';
     const small = () => (this.s.hall.size ? 'model' : 'small');
-    this.area('@little', [0.2, 2.3, 1.1], [-1.46, 1.1, DOORS.model.z], () => { void this.walk(small(), 'h-little'); }, () => this.s.hall.size > 0, undefined, ['mid', 'far']); this.area('@tiny', [0.2, 0.42, 0.5], [-1.44, 0.18, DOORS.model.z], () => { void this.walk(small(), 'h-little'); }, () => this.s.hall.size === 0, undefined, ['far', 'mid']);
+    this.area('@little', [0.2, 2.3, 1.1], [-1.46, 1.1, DOORS.model.z], (i) => void this.reachFor(i, small(), 'h-little', (q) => void this.third(q)), () => this.s.hall.size > 0, undefined, ['mid', 'far']).to = small; this.area('@tiny', [0.2, 0.42, 0.5], [-1.44, 0.18, DOORS.model.z], (i) => void this.reachFor(i, small(), 'h-little', (q) => void this.third(q)), () => this.s.hall.size === 0, undefined, ['far', 'mid']).to = small;
     a('@bench', [0.5, 0.75, 1.2], [BENCH[0], 0.38, BENCH[2]], 'bench', 'h-shoes', ['far']); a('@picture', [0.1, 0.7, 0.95], [1.46, 1.62, BENCH[2]], 'bench', 'h-picture', ['far']);
     const sea = (p: V3): V3 => [SEA[0] + p[0], SEA[1] + p[1], SEA[2] + p[2]];
     a('@mooring', [0.8, 2.3, 0.6], sea([0.8, 1, -6.6]), 'mooring', undefined, ['ice']); this.area('@boat', [2, 1.1, 2.8], sea([-2.4, 0.4, -9.2]), () => this.look('h-boat'), undefined, undefined, ['ice']);
     this.area('@inside', [2.2, 2.4, 0.3], sea([0, 1.4, 2.6]), () => { void this.climbIn(); }, undefined, undefined, ['ice']); this.area('@moon', [6, 5, 0.1], sea([2, 9, -22]), () => this.say('The moon is out here, too. It looks as if it had been expecting somebody else.'), undefined, undefined, ['ice']);
   }
+  /** Walks over to a thing, and tries what is in your hand on it if there is something. */
+  private async reachFor(i: Item | null, spot: string, lot?: string, use?: (i: Item) => void) { await this.walk(spot, lot); if (i && use && this.view.spot.id === spot && this.ui.selected === i) use(i); }
   private home() { void this.act(async () => { sfx.creak(); await wait(0.3); }).then(() => this.house.travel('receiving')); }
   private hots() {
     const t = this.touch, T = this.e.scene, r = this.room, f = r.f;

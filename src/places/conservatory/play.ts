@@ -221,9 +221,9 @@ export class Conservatory extends Place {
     this.ui.select(null);
     if (c.wound) { this.say('It is wound. It will run for another seven years without me.'); return; }
     await this.act(async () => {
-      const k = this.winder, r = this.r; r.bed.arbor.add(k); k.visible = true; k.rotation.set(-Math.PI / 2, 0, 0); k.scale.setScalar(1.25);
+      const k = this.winder, r = this.r; r.bed.arbor.add(k); k.visible = true; k.rotation.set(Math.PI / 2, 0, 0); k.scale.setScalar(1.25);
       await tween(0.45, (q) => { k.position.set(0, 0, 0.12 - q * 0.07); }); sfx.gear(); await wait(0.15);
-      for (let n = 0; n < 2; n++) { sfx.wind(); await tween(1.1, (q) => { k.rotation.y = n * Math.PI * 2 + q * Math.PI * 2; }, ease.io); }
+      for (let n = 0; n < 2; n++) { sfx.wind(); await tween(1.1, (q) => { k.rotation.y = -(n + q) * Math.PI * 2; }, ease.io); }
       await tween(0.35, (q) => { k.position.z = 0.05 + q * 0.09; }); k.visible = false; k.rotation.y = 0;
       c.wound = true; this.keep(); sfx.whirr();
       await tween(1.4, (q) => { r.bed.hand.rotation.z = -q * (Math.PI * 1.25 + Math.PI * 2); }, ease.io); r.bed.hand.rotation.z = -Math.PI * 1.25; sfx.notch();

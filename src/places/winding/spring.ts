@@ -51,6 +51,6 @@ export function buildSpring(m: Mats) {
   const word = card(canvasTexture(512, 512, (x, w, h) => { x.fillStyle = '#b48a44'; x.fillRect(0, 0, w, h); write(x, ['PROPERTY OF', '', '(to be settled)'], w / 2, h / 2, 64, { color: '#1d1408', font: FELL }); x.strokeStyle = '#1d1408'; x.lineWidth = 4; x.beginPath(); x.moveTo(110, 256); x.lineTo(402, 256); x.stroke(); }), 0.132, 0.132, { rough: 0.35, metal: 0.85 });
   word.geometry.dispose(); word.geometry = new THREE.CircleGeometry(0.066, 48); word.position.z = 0.0125; shutter.add(word); shutter.position.set(0, 0, 0.198); const swing = new THREE.Group(); swing.position.set(0, 0.105, 0); shutter.position.y = -0.105; swing.add(shutter); root.add(swing);
   // key No. 1, once it is in for good
-  const key = new THREE.Group(); { const q = keyModel(m), t = keyTag(m); q.rotation.x = -Math.PI / 2; q.scale.setScalar(2.5); q.position.z = 0.075; t.scale.setScalar(2.2); t.position.set(0.03, -0.02, 0.17); key.add(q, t); } key.position.z = 0.17; key.visible = false; root.add(key);
+  const key = new THREE.Group(); { const q = keyModel(m), t = keyTag(m); q.rotation.x = Math.PI / 2; q.scale.setScalar(2.5); q.position.z = 0.075; t.scale.setScalar(2.2); t.position.set(0.03, -0.02, 0.17); key.add(q, t); } key.position.z = 0.17; key.visible = false; root.add(key);
   return { root, turner, wheel, small, needle, swing, key, coil, tighten: (t: number) => { lay(g, t); needle.rotation.z = lerp(Math.PI * 0.64, -Math.PI * 0.62, t); } };
 }

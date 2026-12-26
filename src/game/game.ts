@@ -602,10 +602,10 @@ export class Game extends Place {
   /** Puts the winding key on a square shaft and turns it. */
   private async wind(arbor: THREE.Object3D) {
     const k = this.winder; arbor.updateWorldMatrix(true, false);
-    arbor.add(k); k.visible = true; k.rotation.set(-Math.PI / 2, 0, 0); k.scale.setScalar(1.25);
+    arbor.add(k); k.visible = true; k.rotation.set(Math.PI / 2, 0, 0); k.scale.setScalar(1.25);
     await tween(0.45, (q) => { k.position.set(0, 0, 0.12 - q * 0.07); });
     sfx.gear(); await wait(0.15);
-    for (let i = 0; i < 2; i++) { sfx.wind(); await tween(1.1, (q) => { k.rotation.y = i * Math.PI * 2 + q * Math.PI * 2; }, ease.io); }
+    for (let i = 0; i < 2; i++) { sfx.wind(); await tween(1.1, (q) => { k.rotation.y = -(i + q) * Math.PI * 2; }, ease.io); }
     await tween(0.35, (q) => { k.position.z = 0.05 + q * 0.09; }); k.visible = false; k.rotation.y = 0;
   }
   private async windBird(i: Item | null) {

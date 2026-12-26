@@ -20,6 +20,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `npx tsx e2e/winding.ts` plays the last room (`--from=page` / `--to=page`). `npx tsx e2e/house.ts --quick` plays the whole house in one game: each part starts from the save the one before it left (`--start=<part>` goes on from there; about ten minutes in all).
 - `npx tsx e2e/monkey.ts --room=hall --seed=1 --taps=400` pokes about in a room at random: nothing may throw or hang. `--state=` starts it from any point.
 - `npx tsx e2e/scale.ts --part=sets|orders|taps`: the scale of the first room, every set and order of things on it, and that a tap never takes off the wrong one.
+- `npx tsx e2e/roam.ts`: going about the hall without ever stepping back.
 - `npx tsx e2e/lost.ts` (`--with=<kept game> --rooms=hall,kitchen`, `--rooms=again`) takes the graphics card away, as Android does in the background: the room must look as it did. Do a few rooms at a time.
 - Every `e2e/*.ts` plays what is in `dist/`: run `npm run build` first, also after a pull, or it checks the old game.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
@@ -30,6 +31,8 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `src/puzzles/`: the rules of each puzzle, pure and tested.
 - `src/story/`: `state.ts` (what a game remembers, repair of a kept one, what is carried), one file per room (its own state, items, hints, ledger entries), joined in `books.ts`, where `BUILT` lists the rooms that can be entered.
 - `src/game/place.ts`: `Place`, what every room has in common (walking, looking, carrying, hints, saving). `view.ts`: the camera. `spots.ts`: how a spot is framed on any screen. `touch.ts`: invisible boxes that can be tapped or dragged (`first: true` = wins when half hidden). `things.ts` and `src/things/<room>.ts`: what can be carried.
+- `view.round` (a room's open floor): from any spot you can turn all the way round, and what can be tapped from the open floor (`area`) can be tapped from there too (`Touch.floor`, `leads`; `to` on an area = where it leads). `still: true` on a spot turns that off.
+- Keys: `keyShape` and `keyModel` have the ring at +y, so a key in a lock facing +z needs `rotation.x = +π/2`.
 - `src/places/<room>/`: the other rooms, loaded when entered (`house.travel(id)`); one room is on the graphics card at a time (`gfx/discard.ts`). The first room is older: `src/places/receiving.ts` opens `src/game/game.ts` (`Game`) and `src/room/`.
 - `src/places/conservatory/`: one room in several states. `winters.ts` = light, sky, sound and age of each; `aging.ts` = rust, dust, moss and snow as numbers that every material reads, so a change of state costs nothing; `scene.ts` `dress` shows a state, `peep` draws the pictures in the doors, `reflect` the reflections; `play.ts` = what can be done.
 - `src/places/model/`: one room in two sizes. `build.ts` `twin` = a thing that stands in the room and, a twelfth as big, in the model; `probe.ts` takes the pictures of the room that are its reflections and what is seen above the open roof (nothing in them may be blinding, since they show each other); `house.ts` = the model itself.
