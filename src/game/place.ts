@@ -8,10 +8,12 @@ import { LIGHTNING, TIME } from '../gfx/fx.ts';
 import { release } from '../gfx/discard.ts';
 import type { V3 } from '../gfx/geo.ts';
 import type { Mats } from '../gfx/mats.ts';
-import type { PlaceId } from '../story/book.ts';
+import { PLACES, type PlaceId } from '../story/book.ts';
+import { BOOKS } from '../story/books.ts';
 import { GREET, heed, hint } from '../story/hints.ts';
 import { lot } from '../story/lots.ts';
 import { carried, fresh, ITEMS, write, type Item, type State } from '../story/state.ts';
+import { finale } from '../ui/forms.ts';
 import type { UI } from '../ui/ui.ts';
 import type { Bounds, Spot } from './spots.ts';
 import { drawIcons, Hand, itemModel, THINGS } from './things.ts';
@@ -70,7 +72,7 @@ export abstract class Place {
     ui.onBack = () => this.back();
     ui.onLedger = () => void ui.ledger(this.s, this.id);
     ui.onAsk = () => void this.ask();
-    ui.onMenu = () => void ui.menu({ restart: () => house.restart(), quit: (again) => house.quit(again), quality: () => { this.keep(); goOn(); location.reload(); } });
+    ui.onMenu = () => void ui.menu({ card: this.s.winding.shown ? () => void this.lastCard('Back to the room') : undefined, restart: () => house.restart(), quit: (again) => house.quit(again), quality: () => { this.keep(); goOn(); location.reload(); } });
     ui.onInspect = (i) => void this.inspect(i);
     ui.onSelect = (i) => { if (i && !this.s.said.includes('use')) { this.once('use'); ui.teach('Now tap where you want to use it. Tap it again to look at it closely.'); this.lessonT = 6; } };
     ui.onDrop = (i, x, y) => { ui.select(null); t.drop(x, y, i); };
@@ -118,6 +120,11 @@ export abstract class Place {
     if (first) { this.s.lots.push(id); this.keep(); this.ui.entered(l.name); sfx.pen(); }
     if (l.say && (!quiet || first)) this.say(l.say);
     return first;
+  }
+  /** The card at the very end. The time on it stopped when the page was signed; what was appraised since then counts. */
+  protected lastCard(close: string) {
+    const s = this.s, m = Math.max(1, Math.round(s.winding.ended / 60)), n = Object.entries(s.hints).filter(([k]) => k !== 'greet').reduce((a, [, v]) => a + v, 0), all = PLACES.flatMap((p) => BOOKS[p].lots); sfx.great();
+    return finale(this.ui, { title: 'Nothing of Value', line: 'Everything in the house shall remain with the house.', sign: s.winding.sign, close, rows: [['Time in the house', m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${Math.floor(m / 60)} h ${m % 60} min`], ['Things appraised', `${all.filter((l) => s.lots.includes(l.id)).length} of ${all.length}`], ['Hints from the butler', n ? String(n) : 'None']] });
   }
   protected wrong(_i: Item) { this.ui.select(null); sfx.soft(); this.say(this.noLines[this.no++ % this.noLines.length]); }
   /** Lets the player turn round and go anywhere from wherever they stand, but for the close work. Turned away, you stand in the middle of the room. */

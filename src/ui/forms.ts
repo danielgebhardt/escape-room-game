@@ -56,14 +56,14 @@ export function signature(ui: UI): Promise<string | null> {
     const shut = ui.veil(p, undefined, () => end(null));
   });
 }
-/** the last card */
-export function finale(ui: UI, o: { title: string; line: string; rows: [string, string][]; sign: string }): Promise<void> {
+/** the last card; `close` is what its button says */
+export function finale(ui: UI, o: { title: string; line: string; rows: [string, string][]; sign: string; close: string }): Promise<void> {
   return new Promise((done) => {
     const c = el('div', { class: 'card' }, el('h2', { text: o.title }));
     const s = el('div', { class: 'signed', html: `<svg viewBox="0 0 300 100"><path d="${o.sign.replace(/[^ML0-9 ]/g, '')}"/></svg>` });
     c.append(el('p', { class: 'mid', text: o.line }), s, el('p', { class: 'mid small', text: 'The Appraiser' }), ...o.rows.map(([a, b]) => el('div', { class: 'row sum' }, el('span', { text: a }), el('b', { text: b }))));
     const end = () => { shut(); done(); };
-    c.append(el('button', { class: 'wide main', text: 'Stay for the morning', click: end }));
+    c.append(el('button', { class: 'wide main', text: o.close, click: end }));
     const shut = ui.veil(c, end);
   });
 }

@@ -37,8 +37,10 @@ export interface WindingState {
   done: boolean;
   /** and the end has been seen to its last card */
   shown: boolean;
+  /** how long the game had taken when the page was signed, in seconds; the last card goes by this */
+  ended: number;
 }
-export const freshWinding = (): WindingState => ({ seen: false, letter: false, tucked: flat(), clause: false, ...blank(), set: start(), marks: 0, slip: 0, wax: false, breath: 0, wound: false, first: false, sign: '', done: false, shown: false });
+export const freshWinding = (): WindingState => ({ seen: false, letter: false, tucked: flat(), clause: false, ...blank(), set: start(), marks: 0, slip: 0, wax: false, breath: 0, wound: false, first: false, sign: '', done: false, shown: false, ended: 0 });
 const whole = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : or);
 /** Makes sound whatever was stored. */
 export function repairWinding(raw: unknown): WindingState {
@@ -63,6 +65,7 @@ export function repairWinding(raw: unknown): WindingState {
   if (!s.first) { s.done = false; s.sign = ''; }
   // games from before this was kept have seen it
   s.shown = s.done && r.shown !== false;
+  if (s.done && typeof r.ended === 'number' && Number.isFinite(r.ended)) s.ended = Math.max(0, r.ended);
   return s;
 }
 /** the page is filled in, but for its last line */

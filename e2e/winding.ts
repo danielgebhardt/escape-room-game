@@ -6,7 +6,7 @@ import { ANSWER } from '../src/puzzles/gears.ts';
 import { SCHEDULE } from '../src/puzzles/schedule.ts';
 import { MARKS } from '../src/puzzles/signer.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
-import { arg, back, click, fail, finish, H, home, must, open, p, path_, pic, point, reload, run, settle, state, store, tap, TOUCH, use, W } from './kit.ts';
+import { arg, back, click, fail, finish, H, home, log, must, open, p, path_, pic, point, reload, run, settle, state, store, tap, TOUCH, use, W } from './kit.ts';
 
 const DOOR = { v: 1, at: 'winding', time: 9000, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, hall: { seen: true, letter: true, gate: true, green: 3, ice: 4, model: 2, size: 3, pull: 2, panes: ['tide', 'spring'] }, kitchen: { seen: true, pane: true }, conservatory: repairConservatory({ seen: true, pane: true }), nursery: { up: true }, lots: ['letter', 'coat', 'reception', 'cabinet', 'h-gale', 'h-balloon', 'h-pot', 'h-shoes', ...SCHEDULE.map((l) => l.lot)], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 const press = async (sel: string) => { const l = p.locator(sel).last(); await l.scrollIntoViewIfNeeded(); if (TOUCH) await l.tap(); else await l.click(); await p.waitForTimeout(60); };
@@ -63,4 +63,8 @@ await path_(Array.from({ length: 40 }, (_, i) => [b.x + b.width * (0.12 + i * 0.
 await press('.sign .close:not(.plain):not([disabled]):has-text("That is my name")'); await p.waitForTimeout(400); await run(3); await must('signed', (s) => s.winding.done && s.winding.sign.length > 40);
 await settle(40); await pic('last-letter'); await click('Put it away'); await settle(40); await run(1); await pic('the-end');
 await click('Stay for the morning'); await run(3); await pic('morning'); await reload('after the end'); await run(1); await pic('afterwards');
-await home(); await tap('@ledger'); await tap('book'); await pic('signed'); await back(); await tap('@view1'); await tap('view1'); await finish('the last room is solved, from its door to the end');
+// the last card can be seen again, from the menu and at the ledger, and its time has stopped
+const shows = async (what: string) => { const t = await p.evaluate(() => document.querySelector('.card .signed')?.parentElement?.textContent ?? ''), m = Math.round((await state()).winding.ended / 60), says = m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; if (!t.includes(`Time in the house${says}`)) await fail(`${what}: no card, or the wrong time on it: ${t}`); log(what); };
+await run(90); await press('button[aria-label="Menu"]'); await pic('menu'); await click('See the closing card'); await shows('the card from the menu'); await pic('card-again'); await click('Back to the room'); await must('and back in the room', (s) => s.free && s.time > s.winding.ended + 80);
+await home(); await tap('@ledger'); await tap('book'); await shows('the card at the ledger'); await click('Back to the room');
+await pic('signed'); await back(); await tap('@view1'); await tap('view1'); await finish('the last room is solved, from its door to the end');

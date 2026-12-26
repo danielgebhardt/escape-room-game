@@ -36,6 +36,11 @@ describe('the end', () => {
     expect(at({ ...over, shown: false })).toMatchObject({ done: true, shown: false });
     expect(at({ ...over, shown: true }).shown).toBe(true); expect(at({ ...over, done: false }).shown).toBe(false);
   });
+  it('stops the clock, also in a game that was over before the time was kept', () => {
+    const at = (time: number, winding: object) => repair({ ...door, time, winding })!;
+    const old = at(7200, over); expect(old.winding.ended).toBe(7200); expect(at(9000, old.winding).winding.ended).toBe(7200);
+    expect(at(7200, { ...over, done: false, ended: 50 }).winding.ended).toBe(0);
+  });
 });
 
 describe('things that take time', () => {

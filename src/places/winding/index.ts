@@ -9,12 +9,12 @@ import { clamp, lerp, type V3 } from '../../gfx/geo.ts';
 import { flat, folded, joins, N } from '../../puzzles/fold.ts';
 import { enter, SCHEDULE } from '../../puzzles/schedule.ts';
 import { LATE, MARKS, NOTCHES, pen, same } from '../../puzzles/signer.ts';
-import { PLACES, type PlaceId } from '../../story/book.ts';
+import type { PlaceId } from '../../story/book.ts';
 import { BOOKS, BUILT } from '../../story/books.ts';
 import { lot } from '../../story/lots.ts';
 import type { Item, State } from '../../story/state.ts';
 import { dawn, HER, LAST, ready, SLOANE } from '../../story/winding.ts';
-import { appraise, finale, schedule, signature } from '../../ui/forms.ts';
+import { appraise, schedule, signature } from '../../ui/forms.ts';
 import { buildWinding, type WindingScene } from './build.ts';
 import { TOP } from './desk.ts';
 import { badge, INTRO, PAGEH } from './ink.ts';
@@ -262,7 +262,7 @@ class Winding extends Place {
   private async lot1(i: Item | null) {
     if (i) return this.wrong(i);
     const w = this.s.winding;
-    if (w.done) return this.say('Lot 1, the Appraiser. Nothing of value. It is the nicest thing anybody has ever written about me, and I wrote it.');
+    if (w.done) { await this.lastCard('Back to the room'); return this.say('Lot 1, the Appraiser. Nothing of value. It is the nicest thing anybody has ever written about me, and I wrote it.'); }
     if (!w.wound) { if (!this.look('w-lectern')) this.say('There is ink all over the first line. It was like that when I got the book.'); return; }
     if (!w.first) {
       if (this.once('w-blot')) await this.act(async () => {
@@ -275,7 +275,7 @@ class Winding extends Place {
       await this.act(async () => { this.say('"Nothing of value." So I shall remain with the house. That is how it is written.'); await wait(4.4); });
     }
     const path = await signature(this.ui); if (!path) return this.say('It is my name. I can take a moment over it.');
-    w.sign = path; w.done = true; this.keep(); this.book(); sfx.pen();
+    w.sign = path; w.done = true; w.ended = this.s.time; this.keep(); this.book(); sfx.pen();
     await this.end_();
   }
   /** How it ends. Whoever leaves in the middle sees it again. */
@@ -287,9 +287,7 @@ class Winding extends Place {
       await this.ui.paper(LAST); await wait(0.6); await this.view.go('hub', { faceTo: V([0, 2, -L]) });
       sfx.tube(); sfx.mutter(10); this.say('"Breakfast is at seven," says Mr. Harrow. "I looked for a reason to say no, as I usually do. I could not find one."'); await wait(8);
     });
-    const m = Math.max(1, Math.round(s.time / 60)), n = Object.entries(s.hints).filter(([k]) => k !== 'greet').reduce((a, [, v]) => a + v, 0), all = PLACES.flatMap((p) => BOOKS[p].lots);
-    sfx.great();
-    await finale(this.ui, { title: 'Nothing of Value', line: 'Everything in the house shall remain with the house.', sign: s.winding.sign, rows: [['Time in the house', m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${Math.floor(m / 60)} h ${m % 60} min`], ['Things appraised', `${all.filter((l) => s.lots.includes(l.id)).length} of ${all.length}`], ['Hints from the butler', n ? String(n) : 'None']] });
+    await this.lastCard('Stay for the morning');
     s.winding.shown = true; this.keep();
     this.say('I think I will stay and look around for a while. There is no hurry any more.');
   }

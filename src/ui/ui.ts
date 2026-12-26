@@ -266,7 +266,7 @@ export class UI {
     });
   }
   private startOver() { return this.sure('Start the game over?', 'A new game begins at the front door. This one is put aside, and until the new one is ten minutes old, you can go back to it from the title screen.', 'Yes, start over', 'No, keep playing'); }
-  menu(o: { restart: () => void; quit: (again: boolean) => void; quality: () => void }): Promise<void> {
+  menu(o: { /** shows the card at the end again, in a game that is over */ card?: () => void; restart: () => void; quit: (again: boolean) => void; quality: () => void }): Promise<void> {
     return new Promise((done) => {
       const c = el('div', { class: 'card' }, el('h2', { text: 'A Pause' }));
       const step = (name: string, get: () => string, by: (d: number) => void) => {
@@ -286,6 +286,7 @@ export class UI {
       c.append(el('p', { text: this.keeps ? 'Your game is saved after everything you do.' : 'This browser is not letting the game be saved. It will be lost when you close the page.' }));
       (c.lastChild as HTMLElement).style.cssText = 'color:var(--dim);font-size:.86em;text-align:center;margin:12px 0 4px';
       const end = () => { shut(); done(); if (settings.quality !== was) o.quality(); };
+      if (o.card) c.append(el('button', { class: 'wide', text: 'See the closing card', click: () => { end(); if (settings.quality === was) o.card!(); } }));
       const again = el('button', { class: 'wide', text: 'Start the game over' });
       again.onclick = () => void this.startOver().then((yes) => { if (yes) { shut(); done(); o.restart(); } });
       c.append(again, el('button', { class: 'wide', text: 'Title screen', click: () => { shut(); done(); o.quit(settings.quality !== was); } }), el('div', { class: 'foot' }, el('button', { class: 'wide main', text: 'Back to the room', click: end })));
