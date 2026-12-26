@@ -57,7 +57,7 @@ export function buildCounter(m: Mats, t: ToyMats) {
   book.rotation.x = -Math.PI / 2; book.position.set(-0.17, TOP + 0.0105, -0.15); g.add(book); k.box(m.redleather, [0.18, 0.006, 0.128], [-0.17, TOP + 0.003, -0.15], { bevel: 0.002 }); k.box(m.pages, [0.17, 0.005, 0.12], [-0.17, TOP + 0.0075, -0.15], { bevel: 0.001 });
   g.add(k.build());
   // the nine pieces, each a thing of its own
-  const spins: Spinner[][][] = [], pieces = PIECES.map((row, r) => row.map((p, i) => { const q = new Kit(), s: Spinner[] = []; addPiece(q, t, r, p, i, s); const o = q.build(); s.forEach((z) => o.add(z.g)); (spins[r] ??= [])[i] = s; o.position.set(0, STEP + 0.02 + BASE[r], PEGZ); g.add(o); return o; }));
+  const spins: Spinner[][][] = [], pieces = PIECES.map((row, r) => row.map((p, i) => { const q = new Kit(), s: Spinner[] = []; addPiece(q, t, r, p, s); const o = q.build(); s.forEach((z) => o.add(z.g)); (spins[r] ??= [])[i] = s; o.position.set(0, STEP + 0.02 + BASE[r], PEGZ); g.add(o); return o; }));
   return { g, stands, till, pieces, spins };
 }
 

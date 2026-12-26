@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { canvasTexture, card, paperGround, TYPE, write } from '../../gfx/draw.ts';
 import { ball, box, cyl, frame, Kit, limbs, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
-import { COLS, PAINT, SHELF } from '../../puzzles/cabinet.ts';
+import { COLS, SHELF } from '../../puzzles/cabinet.ts';
 import { BOOKS, CASE, CELL, WEST } from './plan.ts';
 import { enamel } from './shell.ts';
 import { cell } from './spots.ts';
@@ -24,7 +24,7 @@ export function buildCase(m: Mats, t: ToyMats) {
   k.box(wood, [W + 0.05, 0.05, D + 0.03], [0, -0.025, mid + 0.008], { bevel: 0.006, grain: 'x' }); for (const x of [-0.62, 0, 0.62]) k.lathe(wood, [[0, -0.14], [0.024, -0.14], [0.034, -0.11], [0.02, -0.07], [0.03, -0.05], [0, -0.05]], [x, 0, 0.07], { seg: 20 });
   SHELF.forEach((toy, i) => {
     const [x, y] = cell(i), q = new Kit();
-    toy.forEach((p, row) => q.in([0, BASE[row], 0], [0, 0, 0], () => addPiece(q, t, row, p, PAINT[i])));
+    toy.forEach((p, row) => q.in([0, BASE[row], 0], [0, 0, 0], () => addPiece(q, t, row, p)));
     // each a little turned, the way somebody left it
     const o = q.build(); o.scale.setScalar(SMALL); o.position.set(x, y + CELL.ledge + 0.001, 0.005); o.rotation.y = Math.sin(i * 4.7) * 0.12; g.add(o);
     k.box(m.brass, [TAGW + 0.014, TAGH + 0.012, 0.01], [x, y + TAG[1], 0.123], { bevel: 0.003 });

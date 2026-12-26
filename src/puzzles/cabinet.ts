@@ -9,8 +9,6 @@ export const SHELF: readonly Toy[] = [
   toy(T, 1, T, 1, W, 2), toy(B, 1, B, 0, W, 3), toy(B, 0, W, 0, W, 2), toy(B, 1, W, 0, B, 2), toy(W, 0, W, 1, W, 3), toy(T, 0, W, 1, W, 0),
   toy(W, 1, T, 0, W, 0), toy(T, 0, W, 1, W, 2), toy(T, 1, W, 0, W, 2), toy(B, 1, B, 0, T, 0), toy(W, 1, B, 0, T, 0), toy(W, 0, W, 1, B, 2),
 ];
-/** the color of each one's waistcoat; it costs nothing */
-export const PAINT: readonly number[] = [2, 1, 2, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 0, 1, 2, 2, 1];
 const turns = (t: readonly Part[]) => t.reduce((a, p) => a + p.turns, 0);
 const cost = (i: number) => price(SHELF[i]);
 /** what the six notes claim, first year to last */

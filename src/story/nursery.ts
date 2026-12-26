@@ -87,7 +87,7 @@ export const carriedNursery = ({ nursery: n }: State): Partial<Record<NurseryIte
 
 const LOTS: Lot[] = [
   { id: 'n-she', name: 'A small appraiser', say: 'A figure of brass and walnut, as tall as a child of six. Her coat is cut exactly like mine.', worth: 'She would know', note: 'Sits up very straight. So do I.' },
-  { id: 'n-toys', name: 'Three toys for sale', say: 'Three toys, each made of three pieces. The plate on every stand says what one customer will pay. Nobody has asked for a color.', worth: 'Prices on request', note: 'Also without a request.' },
+  { id: 'n-toys', name: 'Three toys for sale', say: 'Three toys, each made of three pieces. The plate on every stand says what one customer is willing to pay.', worth: 'Prices on request', note: 'Also without a request.' },
   { id: 'n-key', name: 'A key with a price tag', say: 'A blue key hangs around her neck. The tag says: "For sale. The price is one thing that costs nothing."', worth: 'See tag', note: 'I have read the tag twice.' },
   { id: 'n-case', name: 'Eighteen toys that did not work', say: 'Eighteen toys, each behind its own little glass door. The sign says: "None of these is finished. Please do not tell them."', worth: 'Nothing of value', note: 'I counted them. Nobody else was going to.' },
   { id: 'n-ledgers', name: 'Six burned ledgers', say: 'Six ledgers, half burned, one for each of six years. Somebody has been practicing my handwriting.', worth: 'Nothing of value', note: 'It gets neater every year.' },
@@ -123,7 +123,7 @@ const STEPS: Step[] = [
     'Arms down, a small hand held out, the tall one reaches, hands meet, hands go up, hands down again, hat off, small hand alone. Keep the sail turning one way.'] },
   { id: 'n-case', open: (s) => begun(s, 'case'), lines: [
     'Six people have written about that case, and all six had your handwriting. I would believe most of them. The ledgers are on the bench by the stove.',
-    'One of the six notes is wrong. Look for the toy that fits the other five. Its door opens for its price, and you know how she counts.',
+    'One of the six notes is wrong. Look for the toy that fits the other five. Its door opens for the price she would ask, and you have watched her count, piece by piece.',
     'It is the third toy on the middle shelf. Set the rollers under it to 13 and tap its door. The note about three turning things is the wrong one.'] },
   { id: 'n-sheet', open: (s) => begun(s, 'cradle') && s.nursery.cloth === 0, lines: [
     'That clock has never once run while anybody was looking at it. Madam tried for most of a year.',

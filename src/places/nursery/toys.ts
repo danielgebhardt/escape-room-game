@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ball, box, cyl, Kit, lathe, limbs, prof, torus, type P2 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
-import type { Part, Stuff } from '../../puzzles/pricing.ts';
+import { type Part, type Stuff, STUFFS } from '../../puzzles/pricing.ts';
 
 /** how high each piece is, from the head down */
 export const TALL = [0.108, 0.128, 0.1];
@@ -23,7 +23,7 @@ const propeller = (k: Kit, t: ToyMats) => { k.add(t.axle, cyl(0.0032, 0.026, 10)
 const winder = (k: Kit, t: ToyMats) => { k.add(t.axle, limbs([-0.012, 0, 0], [0.02, 0, 0], 0.0042)); for (const s of [-1, 1]) k.add(t.red, torus(0.0125, 0.0046, 22, 8), { at: [0.03, s * 0.0128, 0], scale: [0.9, 1, 1] }); k.add(t.red, ball(0.0065, 12), { at: [0.022, 0, 0] }); };
 
 /** Adds one piece to a kit, its foot at y = 0. With `apart`, turning things become groups of their own. */
-export function addPiece(k: Kit, t: ToyMats, row: number, p: Part, paint: number, apart?: Spinner[]) {
+export function addPiece(k: Kit, t: ToyMats, row: number, p: Part, apart?: Spinner[]) {
   const mat = t.stuff[p.of];
   const spin = (at: [number, number, number], axis: Spinner['axis'], f: (k: Kit, t: ToyMats) => void) => { if (!apart) { k.in(at, [0, 0, 0], () => f(k, t)); return; } const q = new Kit(); f(q, t); const g = q.build(); g.position.set(...at); apart.push({ g, axis }); };
   if (row === 0) {
@@ -53,9 +53,9 @@ export function addPiece(k: Kit, t: ToyMats, row: number, p: Part, paint: number
     if (p.of === 'wood') for (const y of [0.022, 0.1]) k.add(mat, torus(y < 0.05 ? 0.0485 : 0.0455, 0.0024, 34, 7), { at: [0, y, 0], rot: [Math.PI / 2, 0, 0] });
     if (p.of === 'tin') { for (const y of [0.007, 0.11]) k.add(mat, torus(0.0455, 0.0026, 34, 7), { at: [0, y, 0], rot: [Math.PI / 2, 0, 0] }); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.22; k.add(mat, ball(0.0026, 7), { at: [Math.sin(a) * 0.0455, 0.016, Math.cos(a) * 0.0455] }); } }
     if (p.of === 'brass') for (const y of [0.01, 0.034]) k.add(mat, torus(y < 0.02 ? 0.056 : 0.047, 0.002, 36, 7), { at: [0, y, 0], rot: [Math.PI / 2, 0, 0] });
-    // a painted waistcoat, on the front only, with three buttons
+    // a painted waistcoat, on the front only, with three buttons; its color goes by the stuff, so that toys which cost the same look the same, here and in the case
     const at = (y: number) => { let i = 0; while (i < outline.length - 2 && outline[i + 1][1] < y) i++; const [a, b] = [outline[i], outline[i + 1]]; return a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]); };
-    const ys = [0.032, 0.045, 0.058, 0.071, 0.084, 0.097], coat = new THREE.LatheGeometry(ys.map((y) => new THREE.Vector2(at(y) + 0.0009, y)), 16, -0.62, 1.24); k.add(t.paint[paint], coat);
+    const ys = [0.032, 0.045, 0.058, 0.071, 0.084, 0.097], coat = new THREE.LatheGeometry(ys.map((y) => new THREE.Vector2(at(y) + 0.0009, y)), 16, -0.62, 1.24); k.add(t.paint[STUFFS.indexOf(p.of)], coat);
     for (const y of [0.042, 0.062, 0.082]) k.add(t.dark, ball(0.0033, 9), { at: [0, y, at(y) + 0.0014], scale: [1, 1, 0.5] });
     // arms
     for (const s of [-1, 1]) { const y = 0.1, r = at(y); k.add(mat, limbs([s * (r - 0.004), y, 0.004], [s * (at(0.05) + 0.013), 0.052, 0.022], 0.0068, 0.0056, 12)); k.add(mat, ball(0.0092, 12), { at: [s * (at(0.05) + 0.013), 0.047, 0.024] }); k.add(mat, ball(0.009, 12), { at: [s * (r - 0.002), y, 0.004] }); }
