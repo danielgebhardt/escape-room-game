@@ -15,6 +15,8 @@ export class View {
   private wantTurn = 0;
   private wantNod = 0;
   moving = false;
+  /** how long the walk that is on has lasted, in seconds */
+  gone = 0;
   /** something held in front of the eye takes the focus */
   held = 0;
   private p: Pose;
@@ -65,7 +67,7 @@ export class View {
   }
   get settled() { return !this.moving && Math.abs(this.turn - this.wantTurn) < 0.0004 && Math.abs(this.nod - this.wantNod) < 0.0004; }
   tick(dt: number) {
-    if (this.moving) return;
+    if (this.moving) { this.gone += dt; return; }
     const k = 1 - Math.exp(-dt * 16);
     this.turn = lerp(this.turn, this.wantTurn, k); this.nod = lerp(this.nod, this.wantNod, k);
     this.apply();
@@ -97,7 +99,7 @@ export class View {
     const yaw = near(b.yaw + turn, a.yaw), pitch = b.pitch + nod, far = a.pos.distanceTo(b.pos);
     // a little towards the middle of the room, so as not to walk through the furniture
     const mid = a.pos.clone().add(b.pos).multiplyScalar(0.5); mid.x = lerp(mid.x, this.box.mid[0], Math.min(0.5, far * 0.12)); mid.z = lerp(mid.z, this.box.mid[1], Math.min(0.5, far * 0.12));
-    this.moving = true; this.onMove();
+    this.moving = true; this.gone = 0; this.onMove();
     const steps = far > 1 ? 0.012 : 0;
     this.spot = s;
     await tween(o.time ?? clamp(0.55 + far * 0.28 + Math.abs(yaw - a.yaw) * 0.12, 0.6, 1.7), (k) => {
@@ -120,7 +122,7 @@ export class View {
     const d = to.clone().sub(this.p.pos), l = d.length(); d.divideScalar(l);
     const s1 = { yaw: near(Math.atan2(-d.x, -d.z), s0.yaw), pitch: Math.asin(d.y), fov, focus: l };
     const run = (a: typeof s0, b: typeof s0) => tween(time, (k) => { this.turn = this.nod = 0; this.p.yaw = lerp(a.yaw, b.yaw, k); this.p.pitch = lerp(a.pitch, b.pitch, k); this.p.fov = lerp(a.fov, b.fov, k); this.p.focus = lerp(a.focus, b.focus, k); this.apply(); });
-    this.moving = true; this.onMove();
+    this.moving = true; this.gone = -1e9; this.onMove(); // no walk
     await run(s0, s1);
     return async () => {
       await run(s1, s0);

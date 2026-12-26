@@ -15,7 +15,7 @@ import { carried, fresh, ITEMS, write, type Item, type State } from '../story/st
 import type { UI } from '../ui/ui.ts';
 import type { Bounds, Spot } from './spots.ts';
 import { drawIcons, Hand, itemModel, THINGS } from './things.ts';
-import { Touch } from './touch.ts';
+import { Touch, type Hot } from './touch.ts';
 import { View } from './view.ts';
 
 /** What the house gives a room to work with. */
@@ -42,6 +42,8 @@ export abstract class Place {
   playing = false;
   protected lessonT = 0;
   private no = 0;
+  /** what was tapped on the way here, to be done on arrival */
+  private next: { hot: Hot; hit: THREE.Vector3 } | null = null;
   /** what is said when a thing is tried where it does nothing */
   protected noLines = NO;
   /** ends every listener of this room */
@@ -58,6 +60,11 @@ export abstract class Place {
     t.onLook = (dx, dy) => v.look(dx, dy); t.onBack = () => this.back();
     t.onNothing = (i) => { if (i) this.wrong(i); };
     v.onMove = () => { if (this.playing) heed(this.s, this.id, v.spot.id); this.chrome(); };
+    // the second tap of a double tap comes too soon to be meant for what will be there
+    t.ahead = () => this.playing && !this.busy && v.moving && v.gone > 0.35 && !ui.covered && !this.hand.item;
+    t.onAhead = (hot, hit) => { this.next = { hot, hit }; };
+    t.onTap = (x, y, met) => { if (this.playing) ui.ring(x, y, met); };
+    t.world = e.scene; t.near = () => !v.away;
     t.floor = () => (v.still ? null : this.floor());
     t.leads = (to) => v.away || (!!to && to !== 'out' && !this.line().includes(to));
     ui.onBack = () => this.back();
@@ -77,7 +84,7 @@ export abstract class Place {
   // ---------------------------------------------------------------- what a room must bring
   /** Puts the room as a state says it is, without a sound. Call super.set(s) last. */
   set(s: State): void {
-    this.s = s; this.hand.drop(); this.hand.k = 0; this.view.held = 0; this.ui.holding(null); this.touch.held = null;
+    this.s = s; this.next = null; this.hand.drop(); this.hand.k = 0; this.view.held = 0; this.ui.holding(null); this.touch.held = null;
     this.ui.select(null); s.has = carried(s); this.pictures(s.has); this.ui.carry(s.has, true);
   }
   /** Every frame, after the eye has moved. Says whether anything is moving, so that a still room can be drawn less often. */
@@ -129,6 +136,11 @@ export abstract class Place {
     if (first && !this.s.lots.includes(first)) this.look(first);
     if (!this.s.said.includes('back')) { this.once('back'); this.teach(!this.view.still ? 'Drag to look around from here, or tap "Step back."' : 'Tap "Step back" to move away again.', 5); }
   }
+  /** Does what was tapped on the way, if nothing else has begun meanwhile. */
+  private follow() {
+    const { hot, hit } = this.next!; this.next = null;
+    if (this.free && hot.on() && this.touch.reaches(hot)) hot.tap!(this.ui.selected, hit);
+  }
   back() {
     if (this.hand.item) { void this.putAway(); return; }
     if (!this.free || this.view.spot.id === 'hub') return;
@@ -162,7 +174,7 @@ export abstract class Place {
     if (this.free && this.view.spot.id !== 'hub') this.back(); else if (this.free) this.ui.onMenu();
   }
   /** back to the first screen: the room stays as it is behind it */
-  pause() { this.playing = false; this.stop(); this.keep(); this.ui.say(''); this.teach(null); this.ui.select(null); if (this.hand.item) { this.hand.drop(); this.view.held = 0; this.touch.held = null; this.ui.holding(null); } this.chrome(); }
+  pause() { this.playing = false; this.next = null; this.stop(); this.keep(); this.ui.say(''); this.teach(null); this.ui.select(null); if (this.hand.item) { this.hand.drop(); this.view.held = 0; this.touch.held = null; this.ui.holding(null); } this.chrome(); }
   /** On the way to another room: nothing here answers any more. */
   depart() { this.keep(); this.playing = false; this.chrome(); }
   /** Leaves the room for good; the next visit builds it anew. */
@@ -172,7 +184,7 @@ export abstract class Place {
     TIME.value += dt;
     if (this.playing) this.s.time += dt;
     if (this.lessonT > 0 && (this.lessonT -= dt) <= 0) this.ui.teach(null);
-    this.view.tick(dt); this.touch.tick(dt); this.hand.tick(TIME.value);
+    this.view.tick(dt); if (this.next && !this.view.moving) this.follow(); this.touch.tick(dt); this.hand.tick(TIME.value);
     const live = this.live(dt);
     ambient(dt);
     return live || moving() || !this.view.settled || !!this.hand.item;

@@ -6,7 +6,7 @@ import type { Drag } from '../../game/touch.ts';
 import { Place, type House } from '../../game/place.ts';
 import { TIME } from '../../gfx/fx.ts';
 import { clamp, lerp, type V3 } from '../../gfx/geo.ts';
-import { docked, HARBOR, HIGH, LOW, sail, START } from '../../puzzles/gravy.ts';
+import { docked, FLAGS, HARBOR, HIGH, LOW, rests, sail, START } from '../../puzzles/gravy.ts';
 import { called, heard, PANS, rung } from '../../puzzles/pans.ts';
 import { allSeated, FIXED, GUESTS, LOOSE, OPEN, seat, unhappy, type Guest, type Loose } from '../../puzzles/seating.ts';
 import type { PlaceId } from '../../story/book.ts';
@@ -66,7 +66,7 @@ class Kitchen extends Place {
     this.cards(); this.openDome(k.ladle !== 'dome' || seated(k) ? 1 : 0); r.table.ladle.visible = k.ladle === 'dome'; r.table.bowl.visible = k.served; this.setBowl();
     this.tray(k.cards === 'laid' && k.ladle === 'dome' && !seated(k) ? 1 : 0);
     for (const f of r.table.flames) f.on = k.served ? 1 : 0;
-    this.boat(); this.lighthouse(k.docked ? 1 : 0); r.gravy.drop(k.docked ? 1 : 0); r.gravy.leaf.visible = !k.leaf;
+    this.boat(); FLAGS.forEach((i, n) => r.gravy.flag(n, k.flags.includes(i) ? 1 : 0)); this.lighthouse(k.docked ? 1 : 0); r.gravy.drop(k.docked ? 1 : 0); r.gravy.leaf.visible = !k.leaf;
     this.notes(); r.pans.door.rotation.y = k.called ? 1.9 : 0; r.pans.pepper.visible = !k.pepper;
     r.west.flame.on = k.candle && !k.melted ? 1 : 0; r.west.fish.visible = k.lead === 'hung'; this.bell = k.lead === 'hung' ? 1 : 0; r.west.wax.visible = !k.melted; this.jar = k.melted ? 1 : 0; r.west.jar.visible = !k.thyme;
     this.pot = { x: k.pot ? POT.over : POT.home, dragging: false }; r.range.bar.rotation.x = k.bar ? 0 : BAR_UP; r.range.soup.visible = k.full; this.broth();
@@ -165,6 +165,7 @@ class Kitchen extends Place {
     }, ease.lin);
     this.sailing = false; this.sea = k.tide; if (this.s.kitchen !== k) return;
     if (b.h !== k.tide && b.h !== old.h) noise.dock(); else if (moved && b.h === k.tide && d < 0 && !docked(b)) sfx.soft();
+    if (!k.docked) this.flag(rests(b, k.tide));
     if (filled) { k.full = true; void this.fill(); }
     if (!k.docked && docked(k.boat)) { k.docked = true; k.boat = { ...HARBOR }; void this.arrived(); }
   }
@@ -238,11 +239,17 @@ class Kitchen extends Place {
 
   // ---------------------------------------------------------------- the gravy
   private boat() { const k = this.k, b = this.r.gravy.boat, t = TIME.value, h = k.boat.h, free = h === k.tide || k.docked, p = boatAt(k.boat.x, h, h < k.tide && !k.docked); const w = free && k.tide >= h ? 1 : 0; b.position.set(p[0], p[1] + w * Math.sin(t * 1.7) * 0.003, p[2]); b.rotation.set(w * Math.sin(t * 1.1) * 0.03, 0, w * Math.sin(t * 1.4 + 1) * 0.02); }
+  /** The boat stands on a quay for the first time: the flag there goes up, so that one can see how far it has been. */
+  private flag(i: number, quiet = false) {
+    const n = FLAGS.indexOf(i), k = this.k; if (n < 0 || k.flags.includes(i)) return;
+    k.flags.push(i); this.keep(); if (!quiet) { sfx.ding(); if (this.once('k:flag')) this.say('A little flag has gone up where the boat came to rest. Somebody in there is keeping track.'); }
+    void tween(1.1, (q) => this.r.gravy.flag(n, q), ease.out);
+  }
   private lighthouse(v: number) { const g = this.r.gravy; g.beacon.emissiveIntensity = v * 5; g.glow.material.uniforms.power.value = v * 0.3; g.hatch.rotation.y = v * 1.7; }
   private async arrived() {
     await this.act(async () => {
       const spot = this.view.spot.id, back = spot === 'case' ? null : await this.view.glance(V(W / 2, 0.95, 1.94), 34);
-      this.keep(); sfx.ding(); await wait(0.4); sfx.right(); this.say('The gravy boat is in the bay.');
+      this.keep(); sfx.ding(); FLAGS.forEach((i) => this.flag(i, true)); await wait(0.4); sfx.right(); this.say('The gravy boat is in the bay.');
       await tween(1.3, (q) => { this.lighthouse(q); this.stir(); });
       await tween(2.1, (q) => { this.r.gravy.drop(q); }, ease.lin); sfx.soft(); setMood(2);
       if (back) { await wait(0.6); await back(); }
@@ -558,7 +565,7 @@ class Kitchen extends Place {
   /** From the middle of the room: where a tap takes you. */
   private places() {
     const to = (spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => this.calm(async () => { this.ui.select(null); if (about) this.mind(about); await this.walk(spot, typeof first === 'function' ? first() : first); if (face && innerWidth < innerHeight) this.view.show(V(...face)); });
-    const a = (id: string, size: V3, at: V3, spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => { this.area(id, size, at, to(spot, first, about, face)).to = () => spot; };
+    const a = (id: string, size: V3, at: V3, spot: string, first?: string | (() => string | undefined), about?: Topic, face?: V3) => { const h = this.area(id, size, at, to(spot, first, about, face)); h.to = () => spot; h.clear = id === 'window'; };
     a('helm', [0.95, 1.5, 0.6], [HELM[0], 0.85, HELM[2]], 'helm', 'k_wheel');
     this.area('table', [3.2, 0.5, 1.35], [TABLE.x, 0.72, TABLE.z], this.calm((i) => { if (i === 'placecards') return void this.lay(); this.ui.select(null); if (this.k.cards !== 'shelf') this.mind('table'); void this.walk('table', 'k_table'); }));
     a('stools', [3.2, 0.5, 1.7], [TABLE.x, 0.24, TABLE.z], 'table', 'k_table');

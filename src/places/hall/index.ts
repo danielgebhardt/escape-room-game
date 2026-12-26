@@ -8,7 +8,7 @@ import { clamp, lerp, type V3 } from '../../gfx/geo.ts';
 import { drift, GROWN, hooks, pairOf, PAIRS, pull, season, WEATHERS, type Balloon, type Weather } from '../../puzzles/weather.ts';
 import type { PlaceId } from '../../story/book.ts';
 import { BOOKS, BUILT } from '../../story/books.ts';
-import { MET, POSTED, type Pane } from '../../story/hall.ts';
+import { allMet, INTRODUCED, MET, POSTED, type Pane } from '../../story/hall.ts';
 import type { Item, State } from '../../story/state.ts';
 import { iceMat, moldModel } from '../../things/hall.ts';
 import { PX } from './air.ts';
@@ -58,7 +58,7 @@ class Hall extends Place {
     f.doors.mkey.visible = false; f.doors.mleaf.rotation.y = h.model === 2 ? -1.35 : 0; this.little(h.size, h.wet ? 1 : 0);
     f.pot.pull.visible = h.pull === 0 && this.bow();
     f.stand.key.visible = h.green === 0; f.balloon.key.visible = h.green === 1; this.float(h.balloon);
-    f.glass.lamps.forEach((l, i) => (l.material.emissiveIntensity = h.pairs.includes(PAIRS[i]) ? 2.6 : 0)); f.glass.needle.rotation.z = this.needle();
+    f.glass.lamps.forEach((l, i) => (l.material.emissiveIntensity = h.pairs.includes(PAIRS[i]) ? 2.6 : 0)); f.glass.needle.rotation.z = this.needle(); f.glass.slide(allMet(h) ? 1 : 0);
     f.mail.can.visible = h.letter || s.said.includes('h-mail'); r.sea.key.visible = h.model === 0;
     r.gate.rotation.y = h.gate ? 1.3 : 0;
     this.sounds(); this.castNow = true; r.sun.shadow.needsUpdate = true;
@@ -132,7 +132,7 @@ class Hall extends Place {
     if (item) return this.wrong(item);
     if (!w) { sfx.soft(); return this.say('The sign on this cord is blank. It leads to a window with nothing in it.'); }
     if (i === 1 && h.pull !== 2) { sfx.soft(); return this.say('This cord has lost its pull. All that is left are a few threads, and they slip through my fingers.'); }
-    return void this.act(() => this.change(i, w));
+    return void this.act(async () => { const all = allMet(h); await this.change(i, w); if (!all && allMet(h)) await this.introduced(); });
   }
   private async mend() {
     const s = this.s, p = this.room.win.ropes[1]; this.ui.select(null);
@@ -370,13 +370,13 @@ class Hall extends Place {
   // ---------------------------------------------------------------- what can be tapped
   /** From where you stand in the open: where a tap takes you. */
   private ways() {
-    const a = (id: string, size: V3, at: V3, spot: string, lot?: string, from: string[] = ['hub'], first?: boolean, use?: (i: Item) => void) => { const h = this.area(id, size, at, (i) => void this.reachFor(i, spot, lot, use), undefined, undefined, from); h.first = first; h.to = () => spot; };
-    a('@cords', [1.12, 0.46, 0.12], [CORDS[0], 1.36, CORDS[2] + 0.075], 'cords', 'h-cords', ['hub', 'mid'], true);
+    const a = (id: string, size: V3, at: V3, spot: string, lot?: string, from: string[] = ['hub'], first?: boolean, use?: (i: Item) => void) => { const h = this.area(id, size, at, (i) => void this.reachFor(i, spot, lot, use), undefined, undefined, from); h.first = first; h.to = () => spot; return h; };
+    a('@cords', [1.12, 0.46, 0.12], [CORDS[0], 1.36, CORDS[2] + 0.075], 'cords', 'h-cords', ['hub', 'mid'], true).clear = true;
     a('@case', [0.2, 0.62, 0.8], CASE, 'case', 'h-case'); a('@bracket', [0.4, 0.95, 0.5], [-1.38, 1.55, BRACKET[2]], 'bracket', 'h-bracket', undefined, undefined, (i) => this.flame(i));
     a('@glass', [0.5, 0.95, 0.12], [GLASS[0], 1.6, -0.04], 'glass', 'h-glass'); a('@post', [0.44, 1.9, 0.34], [PIPE[0], 1.7, -0.16], 'post', 'h-post');
     this.area('@umbrellas', [0.4, 1.0, 0.4], [-1.28, 0.5, BRACKET[2]], () => this.look('h-umbrellas'), undefined, undefined, ['hub', 'bracket']);
     this.area('@in', [1.3, 2.4, 0.1], [0, 1.2, -0.02], () => { this.home(); }).to = () => 'out';
-    WINDOWS.forEach((w, i) => a(`@${windowSpot(i)}`, [0.16, 2.3, 1.55], [w.side * 1.46, 1.8, w.z], windowSpot(i), LOT[i], i < 2 ? ['hub', 'mid'] : i < 4 ? ['hub', 'mid', 'far'] : ['mid', 'far'], undefined, (it) => this.window(i, it)));
+    WINDOWS.forEach((w, i) => a(`@${windowSpot(i)}`, [0.16, 2.3, 1.55], [w.side * 1.46, 1.8, w.z], windowSpot(i), LOT[i], i < 2 ? ['hub', 'mid'] : i < 4 ? ['hub', 'mid', 'far'] : ['mid', 'far'], undefined, (it) => this.window(i, it)).clear = true);
     a('@kitchen', [0.18, 2.0, 1.1], [-1.46, 0.95, DOORS.kitchen.z], 'kitchen', 'h-kitchen', ['hub', 'mid', 'far'], undefined, (i) => void this.kitchen(i)); a('@garden', [0.18, 2.5, 1.2], [1.46, 1.2, DOORS.conservatory.z], 'conservatory', 'h-green', ['hub', 'mid', 'far'], undefined, (i) => void this.garden(i));
     a('@reel', [0.36, 1.05, 0.36], [REEL[0], 0.5, REEL[2]], 'reel', 'h-balloon', ['hub', 'mid', 'far']); this.touch.add('@balloon', this.room.f.balloon.g, [0.44, 0.8, 0.44], [0, -0.12, 0], { at: ['hub', 'mid', 'far'], tap: () => { void this.walk('reel', 'h-balloon'); } }).to = () => 'reel';
     // from the middle of the hall the balloon hangs in front of these two, and then it is the balloon that is tapped
@@ -387,7 +387,7 @@ class Hall extends Place {
     a('@arch', [3, 1.2, 0.36], [0, 2.95, ARCH.z], 'arch', 'h-arch', ['hub', 'mid', 'far']);
     a('@gate', [3, 2.3, 0.1], [0, 1.15, GATE.z], 'gate', 'h-gate', ['mid', 'far'], undefined, (i) => void this.gate(i));
     // through the arch, from the entrance, you see the far end: go there
-    const on = (id: string, z: number, spot: string, from: string[]) => { this.area(id, [2.3, 2.3, 0.06], [0, 1.2, z], () => { sfx.step(); void this.view.go(spot, { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, from).to = () => spot; };
+    const on = (id: string, z: number, spot: string, from: string[]) => { const h = this.area(id, [2.3, 2.3, 0.06], [0, 1.2, z], () => { sfx.step(); void this.view.go(spot, { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, from); h.to = () => spot; h.clear = true; };
     on('@far', ARCH.z - 0.1, 'far', ['hub', 'mid', 'arch']); this.area('@floor', [1.6, 0.05, 3.4], [0, 0.03, -5.2], () => { sfx.step(); void this.view.go('mid', { faceTo: V([0.1, 1.45, -9]) }); }).to = () => 'mid'; this.area('@floorfar', [1.8, 0.05, 2.6], [0, 0.03, -9.2], () => { sfx.step(); void this.view.go('far', { faceTo: V([0.1, 1.4, -13]) }); }, undefined, undefined, ['mid']).to = () => 'far';
     const small = () => (this.s.hall.size ? 'model' : 'small');
     this.area('@little', [0.2, 2.3, 1.1], [-1.46, 1.1, DOORS.model.z], (i) => void this.reachFor(i, small(), 'h-little', (q) => void this.third(q)), () => this.s.hall.size > 0, undefined, ['mid', 'far']).to = small; this.area('@tiny', [0.2, 0.42, 0.5], [-1.44, 0.18, DOORS.model.z], (i) => void this.reachFor(i, small(), 'h-little', (q) => void this.third(q)), () => this.s.hall.size === 0, undefined, ['far', 'mid']).to = small;
@@ -411,6 +411,7 @@ class Hall extends Place {
     ([['Kitchen: lost, see mold.', -2], ['Conservatory: sent up by air.', -1], ['Model Room: out of the window.', 0], ['Nursery: not yet.', 1], ['Winding Room: she has it.', 2]] as [string, number][]).forEach(([l, x]) => add(`label${x + 2}`, [0.1, 0.11, 0.118], [1.46, CASE[1] - 0.145, CASE[2] + x * 0.122], ['case'], () => this.say(`The label says "${l}"`)));
     add('ring', [0.34, 0.34, 0.3], [-1.33, BRACKET[1] + 0.03, BRACKET[2]], ['bracket'], (i) => this.flame(i)); add('cloak', [0.05, 0.2, 0.44], [-1.48, BRACKET[1] + 0.3, BRACKET[2]], ['bracket'], () => this.say('"Cloakroom. Kindly leave wet umbrellas and open flames at the door."'));
     add('glass', [0.44, 0.44, 0.08], [GLASS[0], GLASS[1], -0.04], ['glass'], (i) => { if (i) return this.wrong(i); void this.walk('dial').then(() => this.marks()); }); add('dial', [0.4, 0.4, 0.06], [GLASS[0], GLASS[1], -0.04], ['dial'], () => this.marks());
+    add('slip', [0.15, 0.17, 0.08], [GLASS[0], GLASS[1] - 0.4, -0.04], ['glass', 'dial'], (i) => void this.slip(i), { first: true, on: () => allMet(this.s.hall) });
     add('mail', [0.4, 0.34, 0.34], [PIPE[0], PIPE[1] - 0.06, -0.13], ['post'], (i) => void this.mail(i)); see('pipe', [0.2, 1.7, 0.2], [PIPE[0], 2.3, -0.08], ['post'], 'h-post');
     // windows
     WINDOWS.forEach((w, i) => add(`win${i}`, [0.2, 2.85, 1.5], [w.side * 1.48, 1.48, w.z], [windowSpot(i)], (it) => this.window(i, it)));
@@ -430,7 +431,15 @@ class Hall extends Place {
     add('seakey', [0.22, 0.32, 0.22], [0, -0.03, 0], ['mooring'], (i) => { if (i) this.wrong(i); else this.takeModelKey(); }, { parent: r.sea.key, first: true, on: () => this.s.hall.model === 0 });
     add('lamp', [0.7, 2.2, 0.4], [SEA[0] + 0.85, SEA[1] + 1.1, SEA[2] - 6.6], ['mooring'], (i) => { if (i) this.wrong(i); else this.say(this.s.hall.model ? 'A lamp on a mooring post. Somebody comes out here to fill it, and I do not want to know in what.' : 'A lamp on a mooring post, and a hook under it with a key.'); });
   }
-  private marks() { const n = this.s.hall.pairs.length; this.say(n === 15 ? 'All fifteen marks are lit. Every weather in this house has met every other.' : n ? `${n === 1 ? 'One mark is' : `${n} marks are`} lit, out of fifteen. A mark lights up when two weathers are in the hall at once.` : 'Fifteen marks, each with two small pictures on it. None of them is lit.'); if (n === 15 && this.once('h-all')) { sfx.great(); this.keep(); } }
+  private marks() { const n = this.s.hall.pairs.length; this.say(n === 15 ? 'All fifteen marks are lit. Every weather in this house has met every other, and a slip of paper has come out at the bottom.' : n ? `${n === 1 ? 'One mark is' : `${n} marks are`} lit, out of fifteen. A mark lights up when two weathers are in the hall at once.` : 'Fifteen marks, each with two small pictures on it. None of them is lit.'); }
+  /** The last two weathers have met: you go over, the lights run around the barometer, and it hands over what it has kept. */
+  private async introduced() {
+    const g = this.room.f.glass; await wait(2.2); this.say('');
+    sfx.step(); await this.view.go('glass'); this.look('h-glass', true); this.say(''); sfx.great();
+    await tween(2.4, (k) => { g.lamps.forEach((l, i) => { const d = (k * 30 - i + 60) % 15; l.material.emissiveIntensity = 2.6 + (k < 1 ? 5 * Math.max(0, 1 - d / 4) : 0); }); }, ease.lin);
+    sfx.paper(); await tween(0.9, (k) => g.slide(k)); this.say('That was the last pair. A slip of paper has come out under the barometer.');
+  }
+  private async slip(i: Item | null) { if (i) return this.wrong(i); await this.ui.paper(INTRODUCED, true); if (this.once('h-slip')) { this.keep(); this.say('It was good of her to say so. I have put it in the ledger.'); } }
   private async mail(i: Item | null) {
     if (i) return this.wrong(i);
     const h = this.s.hall; if (!this.room.f.mail.can.visible) return void this.look('h-post');

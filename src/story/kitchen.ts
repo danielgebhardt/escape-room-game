@@ -1,5 +1,5 @@
 /** The Kitchen Below the Tide: what is remembered, what can be carried, its hints and its ledger entries. */
-import { docked, HARBOR, HIGH, LOW, PLACES, quay, START, type Boat } from '../puzzles/gravy.ts';
+import { docked, FLAGS, HARBOR, HIGH, LOW, PLACES, quay, rests, START, type Boat } from '../puzzles/gravy.ts';
 import { CALL } from '../puzzles/pans.ts';
 import { ANSWER, content, LOOSE, nobody, seat, type Seats } from '../puzzles/seating.ts';
 import type { Book, Lot, Step } from './book.ts';
@@ -31,6 +31,8 @@ export interface KitchenState {
   boat: Boat;
   /** the gravy boat has made it to the bay */
   docked: boolean;
+  /** quays (numbers in `QUAYS`) that the boat has stood on: a flag is up on each */
+  flags: number[];
   leaf: boolean;
   /** the last notes the larder has heard */
   rang: number[];
@@ -58,7 +60,7 @@ export interface KitchenState {
   mind: Topic | null;
 }
 export const freshKitchen = (): KitchenState => ({
-  seen: false, tide: 3, cork: false, cupboard: false, paper: false, cards: 'shelf', seats: nobody(), ladle: 'dome', boat: { ...START }, docked: false, leaf: false, rang: [], called: false, pepper: false,
+  seen: false, tide: 3, cork: false, cupboard: false, paper: false, cards: 'shelf', seats: nobody(), ladle: 'dome', boat: { ...START }, docked: false, flags: [0], leaf: false, rang: [], called: false, pepper: false,
   candle: false, lead: 'shelf', melted: false, thyme: false, pot: false, bar: false, full: false, fire: false, into: [], cooked: false, soup: false, served: false, pane: false, mind: null,
 });
 /** whether everybody sits where they should; the dome over the ladle opens then */
@@ -102,6 +104,7 @@ export function repairKitchen(raw: unknown): KitchenState {
   // it floats, or lies on a quay, or is held under one
   if (s.docked) s.boat = { ...HARBOR };
   else if (docked(s.boat) || !(s.boat.h === s.tide || (s.boat.h > s.tide && quay(s.boat.x, s.boat.h)) || (s.boat.h && s.boat.h < s.tide && quay(s.boat.x, s.boat.h + 1)))) s.boat = s.tide < START.h ? { ...START } : { x: 0, h: s.tide };
+  const on = [0, rests(s.boat, s.tide), ...(Array.isArray(r.flags) ? r.flags : [])]; s.flags = FLAGS.filter((i) => s.docked || on.includes(i));
   return s;
 }
 /** What of this room's things is in your pockets, going by what has happened. All but the pane stays in the kitchen when you leave it. */

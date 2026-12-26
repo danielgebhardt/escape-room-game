@@ -54,7 +54,7 @@ if (arg('from') === 'soup') {
   // the gravy
   await home(); await tap('case'); await pic('case'); await pull('case', '+-'); await tap('home'); await must('home again', (s) => s.kitchen.boat.x === START.x);
   while ((await state()).kitchen.tide > 2) await pull('case', '-'); await must('two feet', (s) => s.kitchen.tide === 2 && s.kitchen.boat.x === 0 && s.kitchen.boat.h === 3);
-  await pull('case', '++-+-'); await pic('case-half'); await pull('case', '+-'); await reload('with the boat on its way'); await home(); await tap('case'); await pull('case', '--+-++'); await run(8); await settle(); await must('in the bay', (s) => s.kitchen.docked); await pic('bay');
+  await pull('case', '++-+-'); await must('flags where it stood', (s) => s.kitchen.flags.length === 3); await pic('case-half'); await pull('case', '+-'); await reload('with the boat on its way'); await home(); await tap('case'); await pull('case', '--+-++'); await run(8); await settle(); await must('in the bay', (s) => s.kitchen.docked && s.kitchen.flags.length === 5); await pic('bay');
   await tap('leaf'); await must('the leaf', (s) => s.has.includes('bayleaf'));
   // the call
   await tide(5); await tap('pans'); await tap('pan3'); await tap('larderdoor'); await pic('larder'); await back(); await pic('pans'); await pull('pans', '--+'); await pic('pans-half'); await pull('pans', '+---'); await run(4); await settle(); await must('the larder is open', (s) => s.kitchen.called);
