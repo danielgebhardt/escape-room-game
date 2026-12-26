@@ -127,7 +127,7 @@ const LOTS: Lot[] = [
   { id: 'mbench', name: 'A workbench', say: 'Tweezers, a watchmaker\'s glass, a paintbrush with one hair. She made the whole house here, and then she made the house the bench is in.', worth: '22 pounds', note: 'Everything put back where it belongs.' },
   { id: 'mstool', name: 'A stool', say: 'A stool at the workbench, set exactly to my height. I tried to lower it, to be fair to other people. It would not go.', worth: '4 shillings', note: 'Fits. Things here do.' },
   { id: 'mbox', name: 'A box with an eye', say: 'A brass box with a closed eye for a lid. The label says "Opens when it is looked at properly." I looked at it properly. It did not open.', worth: '35 pounds', note: 'It has high standards.' },
-  { id: 'mlamp', name: 'A tall lamp', say: 'The lamp has no tap and no wick, and the flame is well above my reach. Putting it out would take a very large snuffer.', worth: '9 pounds', note: 'Burns day and night. Mostly night.' },
+  { id: 'mlamp', name: 'A tall lamp', say: 'The lamp has no valve and no wick, and the flame is well above my reach. Putting it out would take a very large snuffer.', worth: '9 pounds', note: 'Burns day and night. Mostly night.' },
   { id: 'mwindow', name: 'A round window', say: 'A round window, the storm, and the moon. The model has the same window. Its storm is smaller, but it is trying just as hard.', worth: 'Not included', note: 'Two storms for the price of one.' },
   { id: 'mreceiving', name: 'The Receiving Room, small', say: 'The Receiving Room, no bigger than a hat box. The little coat rail has six scratches on it. I needed the glass to see them.', worth: '8 pounds', note: 'Still six.' },
   { id: 'mhall', name: 'The hall, small', say: 'The hall, with a different day in every window. At the far end there is a little gate with a little stair behind it. The keyhole is no bigger than the dot on an i.', worth: '9 pounds', note: 'Weather included.' },
@@ -192,7 +192,7 @@ const STEPS: Step[] = [
     'Whatever is set down in the attic of the model stands in this room, twelve times as large.',
     'Pick the tiny key and tap a free star in the attic of the model. Step back, and take the key from the same star in this room.'] },
 ];
-export const MODEL: Book = { name: 'The Model Room', lots: LOTS, steps: STEPS, done: 'You have the stair key, at its proper size. It opens the gate at the end of the hall. Do take care on your way down, for all our sakes.' };
+export const MODEL: Book = { name: 'The Model Room', lots: LOTS, steps: STEPS, done: 'You have the stair key, at its proper size. It opens the gate at the end of the hall. Do take care on your way down, for all our sakes.', papers: [{ name: 'The sheet from the cupboard', read: (s) => s.model.box, get text() { return AUDIENCE; } }, { name: 'The label on the tin', read: (s) => s.model.tin, get text() { return TIN; } }, { name: 'A letter from the firm', read: (s) => s.model.mail === 2, get text() { return MAIL; } }] };
 
 /** what lies in the cupboard with the figures */
 export const AUDIENCE = {

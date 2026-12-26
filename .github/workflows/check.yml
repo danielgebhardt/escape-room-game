@@ -1,0 +1,33 @@
+# Every pull request: types, the puzzle rules, a build, and the first half of the first room played in a browser by touch.
+# The deploy (pages.yml) tests again on main.
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Test the puzzle rules
+        run: npm test
+      - name: Types and build
+        run: npm run build
+      - name: Browser
+        run: npx playwright install --with-deps chromium
+      - name: Play a little, with a finger
+        run: npx tsx e2e/play.ts --touch --size=390x844 --to=reception --quick

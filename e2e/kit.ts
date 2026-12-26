@@ -16,7 +16,7 @@ const own = '/opt/pw-browsers/chromium';
 const b = await chromium.launch({ ...(fs.existsSync(own) ? { executablePath: own } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: TOUCH, isMobile: TOUCH, serviceWorkers: 'block' });
 export const p = await ctx.newPage();
-p.setDefaultTimeout(6000);
+p.setDefaultTimeout(process.env.CI ? 45000 : 6000); // GitHub's machines draw in software, and the first picture takes them a while
 export const errors: string[] = [];
 p.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
 p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -40,7 +40,7 @@ export const state = () => p.evaluate(() => { const g = (window as any).__nov.ga
 /** lets the game's clock run */
 export const run = (s: number) => p.evaluate(async (t) => { const n = (window as any).__nov; for (let i = 0; i < t * 20; i++) { n.frame(0.05, false); for (let k = 0; k < 6; k++) await 0; } }, s);
 /** lets it run until nothing is going on */
-export async function settle(most = 30) { for (let i = 0; i < most * 2; i++) { await run(0.5); if (!(await p.evaluate(() => !!(window as any).__nov.game))) { await p.waitForTimeout(400); continue; } if (await p.evaluate(() => { const n = (window as any).__nov; return n.game.free || n.ui.covered || !!n.game.hand.item; })) return; } await fail('the game never came to rest'); }
+export async function settle(most = 30) { for (let i = 0; i < most * 2; i++) { await run(0.5); if (!(await p.evaluate(() => !!(window as any).__nov.game))) { await p.waitForTimeout(400); continue; } if (await p.evaluate(() => { const n = (window as any).__nov; return !!n.game?.free || n.ui.covered || !!n.game?.hand.item; })) return; } await fail('the game never came to rest'); }
 export async function pic(name: string) { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => { const n = (window as any).__nov; n.engine.fade = 1; n.frame(0.016, true); }); await p.waitForTimeout(400); await p.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}-${name}.jpg`, type: 'jpeg', quality: 85, timeout: 60000 }); }
 export const seen = (id: string) => p.evaluate((i) => (window as any).__nov.game.touch.where(i) as { x: number; y: number } | null, id);
 export async function where(id: string) { const q = await p.evaluate((i) => (window as any).__nov.game.touch.where(i), id); return (q as { x: number; y: number } | null) ?? fail(`${id} is not on the screen`); }

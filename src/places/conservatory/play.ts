@@ -13,7 +13,7 @@ import { carried, type Item, type State } from '../../story/state.ts';
 import { Almanac } from './almanac.ts';
 import { LAMPS, SNAIL } from './extras.ts';
 import { budAt } from './lock.ts';
-import { ang, BED, BOUNDS, CAGE, DOORS, EMBER, HOOK, LABEL, LILY, on, SPOTS, UNIT } from './plan.ts';
+import { ang, BED, BOUNDS, CAGE, DOORS, EMBER, HOOK, LABEL, LILY, on, PACKET, SPOTS, UNIT } from './plan.ts';
 import type { Room } from './scene.ts';
 import { snd } from './sounds.ts';
 import { LOOKS } from './winters.ts';
@@ -71,7 +71,7 @@ export class Conservatory extends Place {
   protected arrive(from: PlaceId | 'new' | null) {
     const c = this.c; this.weather();
     if (from === 'hall') this.view.face(new THREE.Vector3(0, 1.5, -1));
-    if (!c.seen) { c.seen = true; this.keep(); setTimeout(() => { if (this.playing && this.id === 'conservatory') this.say('A glasshouse, in a storm, behind a door on the second floor. I am going to need a bigger ledger.'); }, 1200); }
+    if (!c.seen) { c.seen = true; this.keep(); setTimeout(() => { if (this.playing && this.id === 'conservatory') this.say('A glasshouse, in a storm, behind a door in a hallway. I am going to need a bigger ledger.'); }, 1200); }
     else if (from && this.y === 3) void this.settle();
     if (c.cage && !c.bloom && !this.s.said.includes('cv-leaf')) this.leaves();
     if (this.s.hall.bracket && c.bulb === 2 && !c.bloom) this.say('My pocket is cold. I have left the ember in the hall.');
@@ -154,13 +154,14 @@ export class Conservatory extends Place {
     const soil: Tap = (i) => { if (i) bed(i); else this.look('cv-bed'); };
     this.put('earth', [1.55, 0.12, 1.55], [0, BED.earth - 0.02, 0], B, soil); this.put('soil', [0.3, 0.13, 0.3], [-0.52, BED.earth - 0.02, -0.08], B, soil);
     // as high as the vine can be seen from here, which is above the bud
-    this.put('middle', [0.44, 2.9, 0.36], [0, 1.75, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => (c().sown >= 0 && y() >= c().sown) || (c().pole >= 0 && y() >= c().pole));
+    this.put('middle', [0.44, 2.9, 0.36], [0, 1.75, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => (c().sown >= 0 && y() >= c().sown) || (c().pole >= 0 && y() >= c().pole), true);
     this.put('lily', [0.4, 1.2, 0.4], [LILY[0], 0.92, LILY[2]], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => lilyIn(c(), y()) === 'flower');
     // while it is still a bud there is room beside it for the vine that goes up behind it
     this.put('bud', [0.22, 1.2, 0.3], [LILY[0], 0.92, LILY[2]], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => lilyIn(c(), y()) === 'great');
     this.put('ladder', [0.7, 2.9, 0.36], [0, 1.75, -0.05], B, (i) => { if (i) bed(i); else void this.tapVine(); }, () => climbable(c().sown, c().pole, y()));
     this.put('lilylow', [0.3, 0.34, 0.26], [LILY[0], 0.5, LILY[2] + 0.02], B, (i) => { if (i) return bed(i); void this.tapLily(); }, () => { const l = lilyIn(c(), y()); return !!l && l !== 'great' && l !== 'flower'; }, true);
     this.put('ember', [0.24, 0.2, 0.24], [EMBER[0], 0.42, EMBER[2]], B, (i) => { if (i) return bed(i); void this.digUp(); }, () => warm(c().ember, y()) && !c().bloom, true);
+    this.put('packet', [0.2, 0.3, 0.14], [PACKET[0], PACKET[1] + 0.13, PACKET[2]], B, (i) => { if (i) return bed(i); this.look('cv-beans'); }, () => c().sown >= 0 && y() >= c().sown);
     this.put('label', [0.24, 0.26, 0.1], [LABEL[0], 0.47, LABEL[2]], B, (i) => { if (i) return bed(i); if (y() > 0 && !this.s.lots.includes('cv-label')) this.look('cv-label'); else if (y() === 0 && this.once('cv-ink')) this.say('"Lily. Four winters. Planted by me." The ink is still wet. So that is when.'); else if (c().bulb === 2) this.say('The tag from the bulb is tied to it: "A warm bed, then a wet one, then a hard one, then a shock. In that order."'); else this.look('cv-label'); }, () => y() > 0 || c().bulb === 2, true);
     this.put('dial', [0.34, 0.32, 0.24], [0, 0.31, 1.12], ['hub', ...B, 'dial'], (i) => void this.tapDial(i), undefined, true);
     this.put('pane', [0.5, 0.5, 0.5], [LILY[0], 1.5, LILY[2]], ['heart', 'lily'], (i) => { if (i) this.wrong(i); else void this.takePane(); }, () => c().bloom && y() === 3 && !c().pane, true);
@@ -182,7 +183,7 @@ export class Conservatory extends Place {
     this.at('bench', 2, [1.7, 1.0, 0.6], [0, 0.6, T], ['bench'], (i) => { if (i) return this.wrong(i); if (y() === 0) this.look('cv-bench'); else this.say(['', 'Dust, and dead leaves. Nobody has wiped it down.', 'Everything on the bench is stuck to it with ice.', 'One of the legs has given up. The bench is thinking about it.'][y()]); });
     // the lion's wall
     this.at('lionh', 6, [1.0, 1.6, 0.7], [0, 0.8, 0.35], ['hub'], this.to('lion', 'cv-lion', (i) => this.onLion(i)));
-    this.at('lion', 6, [0.95, 1.55, 0.7], [0, 0.8, 0.34], ['lion', 'spout'], (i) => { if (i) return void this.onLion(i); if (y() === 0) this.look('cv-lion'); else this.say(['', 'The tap gives me one drop, thinks about it, and stops. There is a skin of ice on the basin.', 'He has frozen in the middle of a sentence.', 'The tap is dry, but the basin has filled up with rain.'][y()]); });
+    this.at('lion', 6, [0.95, 1.55, 0.7], [0, 0.8, 0.34], ['lion', 'spout'], (i) => { if (i) return void this.onLion(i); if (y() === 0) this.look('cv-lion'); else this.say(['', 'The faucet gives me one drop, thinks about it, and stops. There is a skin of ice on the basin.', 'He has frozen in the middle of a sentence.', 'The faucet is dry, but the basin has filled up with rain.'][y()]); });
     this.at('can', 6, [0.42, 0.34, 0.36], [-0.2, 0.17, 0.86], ['lion'], (i) => { if (i) return this.wrong(i); if (y() === 0) this.take(() => { c().can = true; }, 'A watering can. It is empty.'); else this.say('An old watering can. It has more holes than a watering can should have.'); }, () => !c().can, true);
     this.at('acornh', 6, [0.44, 1.05, 0.44], [-0.86, 0.52, 0.42], ['hub', 'lion'], (i) => this.to('acorn', c().acorn >= 0 && y() >= 2 ? undefined : 'cv-acorn', (q) => void this.onAcorn(q))(i));
     this.at('acorn', 6, [0.46, 0.5, 0.44], [-0.86, 0.8, 0.42], ['acorn'], (i) => void this.onAcorn(i));
@@ -201,8 +202,8 @@ export class Conservatory extends Place {
     this.put('bar', [0.4, 0.2, 4.6], [-1.72, 0.08, 0.1], ['hub', 'floor'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'floor') return this.to('floor', 'cv-pole')(null); void this.takeBar(); }, () => y() === 2 && c().pole === -2, true);
     this.put('statueh', [0.55, 1.85, 0.55], [1.14, 0.92, -2.72], ['hub', 'statue'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'statue') return void this.act(() => this.walk('statue')).then(lady); lady(); }); const lady = () => { this.look('cv-statue', true); this.say(['She has her back to the room and her hands around something. The base says "Patience."', 'She has turned a little. I would not have noticed if I had not been here a year ago, a minute ago.', 'She has turned to the side. There is something small in her hands.', 'She has turned all the way around, and she is holding out a stone bulb. It took her seven years.'][y()]); };
     LAMPS.forEach((p, i) => this.put(`lamp${i}`, [0.34, 0.4, 0.34], p, ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 0) this.look('cv-stove'); else this.say(['', 'The lamps have burned down, and nobody has filled them.', 'Four globes of milk glass, all of them cold.', 'Four dark lamps. One of them has a nest in it.'][y()]); }));
-    for (const d of YEARS) this.put(`snail${d}`, [0.16, 0.16, 0.12], SNAIL[d], ['hub', 'lock'], (i) => { if (i) return this.wrong(i); if (this.look('cv-snail')) return; this.say(['The snail has just set out.', 'The snail has made about a foot of progress. It has been a year.', 'The snail has drawn in its horns, but it has not turned back.', 'The snail is nearly at the top. I find that I am proud of it.'][y()]); }, () => y() === d, true);
-    for (const i of [0, 2, 6]) this.at(`garden${i}`, i, [2.6, 1.5, 0.06], [0, 2.0, -0.12], ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 3) this.look('cv-garden'); else this.say(['The garden at dusk. There is one light in the house, on the second floor. I think that is where I came in.', 'The garden by moonlight. Nobody has swept the path.', 'Snow, and no footprints in it at all.'][y()]); });
+    for (const d of YEARS) this.put(`snail${d}`, [0.22, 0.22, 0.14], SNAIL[d], ['hub', 'lock'], (i) => { if (i) return this.wrong(i); if (this.look('cv-snail')) return; this.say(['The snail has just set out.', 'The snail has made about a foot of progress. It has been a year.', 'The snail has drawn in its horns, but it has not turned back.', 'The snail is nearly at the top. I find that I am proud of it.'][y()]); }, () => y() === d, true);
+    for (const i of [0, 2, 6]) this.at(`garden${i}`, i, [2.6, 1.5, 0.06], [0, 2.0, -0.12], ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 3) this.look('cv-garden'); else this.say(['The garden at dusk. There is one light in the house. I think that is where I came in.', 'The garden by moonlight. Nobody has swept the path.', 'Snow, and no footprints in it at all.'][y()]); });
     this.at('hall', 4, [1.2, 2.5, 0.3], [0, 1.25, 0.1], ['hub', 'hall'], (i) => { if (i) return this.wrong(i); void this.leave(); });
   }
   private take(f: () => void, line: string, lot?: string) { sfx.pick(); f(); this.changed(); if (!lot || !this.look(lot)) this.say(line); }
@@ -242,7 +243,7 @@ export class Conservatory extends Place {
     if (i === 'beans') {
       if (y === 2) return hold('The earth is frozen as hard as the rim. I could not bury a bean in it.');
       if (y === 3) return hold('The packet says three winters. I am only staying until morning.');
-      return void this.bury(() => { c.sown = y; }, 'Five beans, and nobody watching. The rest is up to them.');
+      return void this.bury(() => { c.sown = y; }, y ? 'Five beans. The packet said three winters, and I count two from here.' : 'Five beans, and nobody watching. The rest is up to them.');
     }
     if (i === 'pole') {
       if (y === 2) return hold('The earth is frozen. The bar rings like a bell and stays out of it.');
@@ -300,7 +301,7 @@ export class Conservatory extends Place {
     if (i === 'fullcan') { this.ui.select(null); this.say('The can is full.'); return; }
     if (i !== 'can') return this.wrong(i);
     this.ui.select(null);
-    if (y === 1) { sfx.soft(); this.say('There is ice on the basin, and the tap only drips. I would be here until spring.'); return; }
+    if (y === 1) { sfx.soft(); this.say('There is ice on the basin, and the faucet only drips. I would be here until spring.'); return; }
     if (y === 2) { sfx.soft(); this.say('All of this is ice.'); return; }
     void this.act(async () => { snd.pour(1.5); await wait(1.2); c.water = true; this.keep(); this.say(y === 0 ? 'The lion has filled the can. I thanked him. It seemed right.' : 'I have filled the can with rain.'); });
   }

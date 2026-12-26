@@ -11,6 +11,8 @@ export interface Spot {
   to: V3;
   /** how much must be in view at `to`, in metres, whatever the shape of the screen */
   fit: [number, number];
+  /** the same on a phone held sideways, for close work: nearer, and the rest by looking up or down */
+  low?: [number, number];
   /** where stepping back leads; the middle of the room if left out */
   back?: string;
   /** how far you can look aside and up or down, in degrees */
@@ -48,11 +50,11 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'bird', at: from(BIRD, BRD, [0, 1.4, 1.0]), to: from(BIRD, BRD, [0, 1.015, 0.02]), fit: [0.68, 0.6], yaw: 14, pitch: 14 },
   // the Receptionist
   { id: 'reception', at: from(RECEPTION, REC, [0, 1.36, 1.5]), to: from(RECEPTION, REC, [0, 0.95, 0.15]), fit: [0.8, 1.22], yaw: 20, pitch: 22 },
-  { id: 'gears', at: from(RECEPTION, REC, [0, 1.42, 0.98]), to: from(RECEPTION, REC, [0, 0.83, 0.2]), fit: [0.58, 0.76], back: 'reception', yaw: 6, pitch: 10, blur: 0.35 },
+  { id: 'gears', at: from(RECEPTION, REC, [0, 1.42, 0.98]), to: from(RECEPTION, REC, [0, 0.83, 0.2]), fit: [0.58, 0.76], low: [0.58, 0.66], back: 'reception', yaw: 6, pitch: 12, blur: 0.35 },
   { id: 'till', at: from(RECEPTION, REC, [0, 1.16, 0.95]), to: from(RECEPTION, REC, [0, 0.38, 0.26]), fit: [0.6, 0.45], back: 'reception', yaw: 8, pitch: 8 },
   // the glass cabinet
   { id: 'cabinet', at: [2.02, 1.55, -0.75], to: [2.2, 1.5, -2.45], fit: [1.5, 1.5], yaw: 18, pitch: 20 },
-  { id: 'scale', at: [2.2, 1.47, -1.18], to: [2.2, 1.27, -2.54], fit: [1.24, 0.78], back: 'cabinet', yaw: 8, pitch: 10, blur: 0.4 },
+  { id: 'scale', at: [2.2, 1.47, -1.18], to: [2.2, 1.27, -2.54], fit: [1.24, 0.78], low: [1.24, 0.66], back: 'cabinet', yaw: 8, pitch: 12, blur: 0.4 },
   { id: 'pointer', at: [2.2, 1.34, -1.6], to: [2.2, 1.14, -2.54], fit: [0.58, 0.64], back: 'scale', yaw: 8, pitch: 10, blur: 0.3 },
   { id: 'dial', at: [2.2, 1.37, -1.9], to: [2.2, 1.34, -2.54], fit: [0.32, 0.24], back: 'scale', yaw: 6, pitch: 8, blur: 0.2 },
   { id: 'pan', at: [2.4, 1.31, -1.9], to: [2.4, 1.125, -2.53], fit: [0.2, 0.25], back: 'scale', yaw: 6, pitch: 8, blur: 0.2 },
@@ -73,14 +75,17 @@ const AX = ['x', 'y', 'z'] as const;
 const MAXFOV = 66;
 /** the lens for looking about a room */
 export const openFov = (aspect: number) => (aspect < 0.8 ? 74 : aspect < 1.3 ? 66 : 58);
+/** a phone held sideways: hardly any height, and what you carry stands at the right edge */
+const sideways = (aspect: number) => aspect > 1 && typeof innerHeight === 'number' && innerHeight < 500;
 /** Where the eye goes for a spot, on a screen of this shape; `used` = how much of the height the buttons leave free. */
-export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = 0.84): Pose {
+export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = sideways(aspect) ? 0.95 : 0.84): Pose {
+  const lying = sideways(aspect), fit = (lying && s.low) || s.fit;
   const at = V(s.at), to = V(s.to), dir = to.clone().sub(at);
   let d = dir.length();
   dir.divideScalar(d);
   const pitch = Math.asin(dir.y), yaw = Math.atan2(-dir.x, -dir.z);
   if (s.free) return { pos: at, yaw, pitch, fov: openFov(aspect), focus: 3 };
-  const half = Math.max(s.fit[1] / used, s.fit[0] / aspect / 0.95) / 2;
+  const half = Math.max(fit[1] / used, fit[0] / aspect / 0.95) / 2;
   let fov = (Math.atan(half / d) * 360) / Math.PI;
   if (fov > MAXFOV) {
     // step back, as far as the walls allow
@@ -93,5 +98,5 @@ export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = 0.84)
   }
   fov = Math.max(20, fov);
   // the things you carry lie along the foot of the screen, so what matters stands a little higher
-  return { pos: at, yaw, pitch: pitch - Math.atan(0.09 * Math.tan((fov * Math.PI) / 360)), fov, focus: d };
+  return { pos: at, yaw, pitch: pitch - Math.atan((lying ? 0.02 : 0.09) * Math.tan((fov * Math.PI) / 360)), fov, focus: d };
 }

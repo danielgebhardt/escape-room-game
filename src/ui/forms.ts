@@ -52,7 +52,8 @@ export function signature(ui: UI): Promise<string | null> {
     const ok = el('button', { class: 'close', text: 'That is my name', click: () => end(d) }); 
     const p = el('div', { class: 'paper sign' }, el('h2', { text: 'Signed' }), el('h3', { text: 'by the Appraiser, with a finger or the mouse' }), c, el('div', { class: 'pair' }, el('button', { class: 'close', text: 'Start again', click: () => { sfx.paper(); clean(); } }), ok), el('button', { class: 'close plain', text: 'Not yet', click: () => end(null) }));
     clean();
-    const shut = ui.veil(p);
+    // a stroke that ends beside the sheet must not close it
+    const shut = ui.veil(p, undefined, () => end(null));
   });
 }
 /** the last card */

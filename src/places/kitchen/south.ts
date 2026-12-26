@@ -1,7 +1,7 @@
 /** The south side: the cook's cupboard, the ice box, her apron, and the cat's dish that goes where the water goes. */
 import * as THREE from 'three';
 import { canvasTexture, card, FELL, paperGround, write } from '../../gfx/draw.ts';
-import { ball, box, cyl, frame, Kit, limbs, piece, torus, tube } from '../../gfx/geo.ts';
+import { ball, box, cyl, frame, Kit, limbs, piece, torus, tube, type V3 } from '../../gfx/geo.ts';
 import type { Mats } from '../../gfx/mats.ts';
 import { sculpt } from '../../gfx/sculpt.ts';
 import { CUPBOARD, D, ICEBOX } from './plan.ts';
@@ -82,5 +82,5 @@ export function buildSouth(m: Mats) {
   const dish = new THREE.Group(), e = new Kit(), g2 = m.plain(0xe6e2d2, 0.18); e.lathe(g2, [[0, 0], [0.085, 0], null, [0.098, 0.004], [0.088, 0.05], [0.083, 0.052], [0.078, 0.046], [0.07, 0.014], [0, 0.01]], [0, -0.022, 0], { seg: 44 }); e.add(m.plain(0x2c5a78, 0.2), torus(0.0885, 0.0022, 44, 6), { at: [0, 0.024, 0], rot: [Math.PI / 2, 0, 0] }); dish.add(e.build());
   const tx = canvasTexture(1024, 96, (x, a, h2) => { x.clearRect(0, 0, a, h2); x.font = `72px ${FELL}`; x.textAlign = 'center'; x.fillStyle = '#2c5a78'; for (let i = 0; i < 2; i++) x.fillText('TUESDAY', a * (0.25 + i * 0.5), 70); });
   const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0915, 0.0975, 0.034, 44, 1, true), new THREE.MeshStandardMaterial({ map: tx, alphaTest: 0.4, roughness: 0.3 })); band.position.y = 0.003; dish.add(band); dish.scale.setScalar(1.25); root.add(dish);
-  return { root, note, pack, fish, swing, ice, frost, dish };
+  return { root, note, pack, fish, lock: { door: doors[1], at: [0.037 - w / 2, 0, 0.0185] as V3 }, swing, ice, frost, dish };
 }

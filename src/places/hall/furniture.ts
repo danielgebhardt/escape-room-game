@@ -23,7 +23,7 @@ function keyCase(m: Mats) {
   k.box(m.velvet, [w, h, 0.01], [0, 0, 0.01], { bevel: 0 });
   k.add(m.mahogany, frame(w - 0.02, h - 0.02, [[0, 0.0], [0, 0.08], [0.012, 0.09], [0.03, 0.09], [0.04, 0.075], [0.045, 0]]), { at: [0, 0, 0] });
   k.add(m.mahogany, strip(w + 0.14, [[0, 0], [0.005, 0.1], [0.02, 0.115], [0.035, 0.115], [0.04, 0]]), { at: [0, h / 2 + 0.03, 0] });
-  const names = [['Kitchen', '(lost; see mold)'], ['Conservatory', '(sent up by air)'], ['Model Room', '(too small to hang)'], ['Nursery', '(not yet)'], ['Winding Room', '(she has it)']];
+  const names = [['Kitchen', '(lost; see mold)'], ['Conservatory', '(sent up by air)'], ['Model Room', '(out of the window)'], ['Nursery', '(not yet)'], ['Winding Room', '(she has it)']];
   const hooks: V3[] = names.map((_, i) => [(i - 2) * 0.122, 0.085, 0.02]);
   names.forEach((n, i) => {
     const [x, y] = hooks[i]; k.add(m.brass, tube([[x, y, 0.012], [x, y - 0.004, 0.036], [x, y + 0.008, 0.044]], 0.0028, 14, 7)); k.lathe(m.brass, [[0, 0], [0.009, 0], [0.007, 0.004], [0, 0.005]], [x, y, 0.014], { rot: [Math.PI / 2, 0, 0], seg: 18 });

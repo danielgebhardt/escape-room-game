@@ -71,7 +71,7 @@ export async function buildRoom(house: House, step: (k: number) => Promise<void>
     plants.years.forEach((g, i) => (g.visible = i === y));
     // the bed
     const v = vine(c.sown, c.pole, y), l = lilyIn(c, y), hot = warm(c.ember, y) && !c.bloom;
-    vines.show(v); lily.show(l); bed.pole.visible = c.pole >= 0 && y >= c.pole; bed.newLabel.visible = y === 0 && c.bulb === 2; bed.oldLabel.visible = y > 0;
+    vines.show(v); lily.show(l); bed.pole.visible = c.pole >= 0 && y >= c.pole; bed.newLabel.visible = y === 0 && c.bulb === 2; bed.oldLabel.visible = y > 0; bed.packet.visible = c.sown >= 0 && y >= c.sown;
     bed.ember.visible = hot; bed.snow.visible = y === 2 && c.plug >= 0 && !hot; bed.melt.visible = y === 2 && c.plug >= 0 && hot; bed.damp.visible = y === 1 && c.wet;
     bed.scorch.visible = y === 3 && c.chain;
     if (hot || y === 0 || y === 2) { spark.position.set(0.42, 0.62, 0.42); spark.color.set(0xff7a30); spark.intensity = hot ? 1.4 : 0; } else { spark.position.set(0.1, 1.75, -1.7); spark.color.set(y === 1 ? 0x9ab8f0 : 0xa8d8c8); spark.intensity = y === 1 ? 1.4 : 4; }

@@ -23,7 +23,7 @@ export const roofAt = (i: number, u: number, v: number): V3 => {
 /** the bed: its rim, and the height of the earth in it */
 export const BED = { r: 0.98, inner: 0.8, rim: 0.44, earth: 0.37 };
 /** in the bed: the beans and the pole in the middle, the lily in front of them, the ember beside it */
-export const LILY: V3 = [-0.06, BED.earth, 0.47], EMBER: V3 = [0.42, BED.earth, 0.36], LABEL: V3 = [-0.4, BED.earth, 0.5];
+export const LILY: V3 = [-0.06, BED.earth, 0.47], EMBER: V3 = [0.42, BED.earth, 0.36], LABEL: V3 = [-0.4, BED.earth, 0.5], /** the empty bean packet, on a stick */ PACKET: V3 = [0.62, BED.earth, 0.04];
 export const POLE = { top: 4.72, foot: 0.2 };
 export const HUB: V3 = [0.92, 1.6, 2.02];
 /** heights of the tree's buds in the four winters, and how far apart its places are */
@@ -38,7 +38,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'dial', at: [0, 0.98, 1.95], to: [0, 0.31, 1.13], fit: [0.5, 0.42], back: 'bed', yaw: 8, pitch: 10 },
   { id: 'lily', at: [0.02, 1.5, 1.95], to: [-0.04, 1.0, 0.44], fit: [1.35, 1.5], back: 'bed', yaw: 14, pitch: 16, blur: 0.4 },
   { id: 'heart', at: [0.0, 1.95, 1.2], to: [-0.06, 1.42, 0.47], fit: [0.75, 0.62], back: 'lily', yaw: 8, pitch: 8, blur: 0.4 },
-  { id: 'lock', at: [0, 1.5, -1.25], to: [0, 1.52, -3.2], fit: [1.42, 2.05], yaw: 18, pitch: 20, blur: 0.3 },
+  { id: 'lock', at: [0, 1.5, -1.25], to: [0, 1.52, -3.2], fit: [1.42, 2.05], low: [1.42, 1.4], yaw: 18, pitch: 24, blur: 0.3 },
   { id: 'niche', at: [0, 2.0, -2.2], to: [0, 2.36, -3.2], fit: [0.62, 0.6], back: 'lock', yaw: 8, pitch: 8 },
   // (a little from the side, because an upright screen stands farther back, where the vine is)
   { id: 'bench', at: [1.42, 1.62, -0.3], to: [2.95, 1.0, 0], fit: [1.5, 0.92], yaw: 22, pitch: 24, blur: 0.35 },

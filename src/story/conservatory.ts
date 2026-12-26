@@ -88,67 +88,67 @@ const STEPS: Step[] = [
     'Four doors, and none of them awake. This room runs on clockwork, like the rest of us.',
     'There is a brass dial on the stone rim of the bed, with a square shaft in the middle.',
     'Pick the winding key, then tap the brass dial on the rim of the bed.'] },
-  { id: 'cv-sow', open: C((c) => c.sown < 0), lines: [
+  { id: 'cv-sow', about: 'vine', can: C((c) => c.wound), open: C((c) => c.sown < 0), lines: [
     'Something is hanging in the top of the roof, and there is no ladder in the house. Madam never bought what she could grow.',
     'In the first winter there is a packet of beans on the potting bench. Read what it says. Beans take their time.',
     'Go through the door marked First Winter, take the beans from the bench, and sow them in the round bed there.'] },
-  { id: 'cv-pole', open: C((c) => c.pole === -2 && !c.cage), lines: [
+  { id: 'cv-pole', about: 'vine', can: C((c) => c.wound), open: C((c) => c.pole === -2 && !c.cage), lines: [
     'Look in on the beans a winter later. They are looking for something.',
     'They want something tall to climb. In the last winter, a long iron bar has come down from the roof.',
     'Go to Last Winter and pick up the iron bar from the floor at the left. What you carry may go back with you.'] },
-  { id: 'cv-stake', open: C((c) => !climbable(c.sown, c.pole, 3)), lines: [
+  { id: 'cv-stake', about: 'vine', can: C((c) => c.wound), open: C((c) => !climbable(c.sown, c.pole, 3)), lines: [
     'A bean decides early what to do with its life.',
     'The shoot is only looking for a hold in the winter after it was sown. A pole that arrives later is only a pole. And it takes three winters to turn a stem into wood.',
     'The beans must be sown in First Winter, and the iron bar must stand in the bed in First or Second Winter. Tap the bed with the bar.'] },
-  { id: 'cv-climb', open: C((c) => !c.cage), lines: [
+  { id: 'cv-climb', about: 'vine', can: C((c) => c.wound), open: C((c) => !c.cage), lines: [
     'Seven years of growing. It would be rude not to use it.',
     'Tonight the stem is as thick as a ladder. It goes all the way up.',
     'In This Winter, tap the vine to climb it, and then tap the birdcage.'] },
-  { id: 'cv-can', open: C((c) => !c.can), lines: [
-    'There are two clay pots by the tap. Compare them in the last winter. Only one of them had been left with water in it.',
+  { id: 'cv-can', about: 'tree', can: C((c) => c.wound), open: C((c) => !c.can), lines: [
+    'There are two clay pots by the faucet. Compare them in the last winter. Only one of them had been left with water in it.',
     'The last winter was a hard one, and water that freezes needs more room than it had. The stone acorn has a small hole in the top. To fill it, you will want something to carry water in.',
     'In First Winter, take the watering can that stands under the lion.'] },
-  { id: 'cv-acorn', open: C((c) => c.acorn < 0), lines: [
+  { id: 'cv-acorn', about: 'tree', can: C((c) => c.wound), open: C((c) => c.acorn < 0), lines: [
     'The note on the bench says not to water the acorn. Madam never forbade a thing that did nothing.',
     'Something rattles in the stone acorn, and nobody has a hammer. The hard winter could do it, if there were water in the acorn by then.',
     'In First Winter, fill the can at the lion’s mouth. Then pour it into the stone acorn, in First or Second Winter.'] },
-  { id: 'cv-caps', open: C((c) => !c.caps), lines: [
+  { id: 'cv-caps', about: 'tree', can: C((c) => c.wound), open: C((c) => !c.caps), lines: [
     'The hard winter has been through here. I would look at the acorn again.',
     'It split. In the last winter it is still frozen shut around what is inside. Tonight it has thawed.',
     'In This Winter, take the small tin that lies in the broken acorn.'] },
-  { id: 'cv-lock', open: C((c) => !c.lock), lines: [
+  { id: 'cv-lock', about: 'tree', can: C((c) => c.wound), open: C((c) => !c.lock), lines: [
     'Watch the tree on the wall through all four winters before you touch it. It has two kinds of buds, and each kind has a habit.',
     'A thin bud grows straight up and turns into a fat one. A fat bud forks, thin to the left and fat to the right. A bud that sleeps under a cap does what the other kind would do. The plates at the top show where a pear or a leaf must arrive. Start there and work down to the first winter.',
     'In First Winter, cap the only bud. In Second Winter, cap both buds. In Last Winter, cap only the bud farthest to the right. Take off every other cap, and then look at the lock in This Winter.'] },
-  { id: 'cv-bulb', open: C((c) => c.bulb === 0), lines: [
+  { id: 'cv-bulb', about: 'tree', open: C((c) => c.bulb === 0), lines: [
     'The Patient Lock has opened. I never thought I would see that. In a manner of speaking.',
     'There is something in the round cupboard above the tree.',
     'Tap the bulb behind the open lock to take it.'] },
-  { id: 'cv-plant', open: C((c) => c.bulb < 2), lines: [
+  { id: 'cv-plant', about: 'lily', can: C((c) => c.bulb === 1), open: C((c) => c.bulb < 2), lines: [
     'The lily has a tag. Madam wrote very exact tags.',
     'It takes four winters, so it has to begin in the first one.',
     'In First Winter, tap the round bed with the bulb.'] },
-  { id: 'cv-warm', open: C((c) => c.bulb < 2 || !warm(c.ember, 0)), lines: [
+  { id: 'cv-warm', about: 'lily', open: C((c) => c.bulb < 2 || !warm(c.ember, 0)), lines: [
     'The tag asks for a warm bed first. The lamps do what they can, but the earth in there is cold.',
     'You carry something that has never gone out. It would not mind being buried for a while.',
     'In First Winter, tap the round bed with the bottled ember. You will get it back.'] },
-  { id: 'cv-wet', open: C((c) => !c.wet), lines: [
+  { id: 'cv-wet', about: 'lily', can: C((c) => c.can), open: C((c) => !c.wet), lines: [
     'After the warm bed, a wet one. See how the lily is doing in its second winter.',
     'Water does not stay in a bed with a fire under it. The ember has done its work after one winter.',
     'In Second Winter, tap the glow in the earth to dig up the ember. Then tap the bed with the full watering can.'] },
-  { id: 'cv-hard', open: C((c) => c.plug < 0 || warm(c.ember, 2)), lines: [
+  { id: 'cv-hard', about: 'lily', open: C((c) => c.plug < 0 || warm(c.ember, 2)), lines: [
     'After the wet bed, a hard one. In the last winter it snowed on everything except the lily.',
     'The roof above the bed is whole. You have seen what freezing water does to a thing that cannot get rid of it. All the water from that roof leaves by one pipe, next to the lion.',
     'Take the putty from the bench in First Winter. Stop up the end of the rain pipe with it, in First or Second Winter. And make sure that the ember is not left in the bed.'] },
-  { id: 'cv-chain', open: C((c) => !c.chain), lines: [
+  { id: 'cv-chain', about: 'lily', can: C((c) => climbable(c.sown, c.pole, 3)), open: C((c) => !c.chain), lines: [
     'Last of all, a shock. There is a good deal of that about tonight, above the roof.',
     'The weathercock on the roof draws the lightning, and there is an iron pole standing in the bed. Something ought to join them.',
     'In This Winter, climb the vine. A chain hangs from the weathercock through the broken glass. Tap it to hook it onto the pole.'] },
-  { id: 'cv-bloom', open: C((c) => !c.bloom), lines: [
+  { id: 'cv-bloom', about: 'lily', open: C((c) => !c.bloom), lines: [
     'Everything is ready. I would stand back a little.',
     'It should happen tonight, and it should happen in the bed.',
     'Go to This Winter and look at the round bed.'] },
-  { id: 'cv-pane', open: C((c) => !c.pane), lines: [
+  { id: 'cv-pane', about: 'lily', open: C((c) => !c.pane), lines: [
     'Oh. Oh, look at that. I beg your pardon. You were asking?',
     'The flower is holding something out to you.',
     'Tap the pane of green glass in the heart of the flower.'] },
@@ -163,7 +163,7 @@ const LOTS: Lot[] = [
   { id: 'cv-bench', name: 'A potting bench', say: 'A potting bench. It has been used every day and wiped down every evening, until one evening.', worth: '3 pounds', note: 'Earth in every drawer.' },
   { id: 'cv-gloves', name: 'A pair of small gloves', say: 'Gardening gloves on a nail, brand new, with "For later" on the tag. They would fit me. They would fit over the ones I have on.', worth: '1 shilling', note: 'Never worn. Bought for somebody.' },
   { id: 'cv-lock', name: 'The Patient Lock', say: 'A small round iron door, shut, with a tree growing up to it. The plate says "The Patient Lock. It cannot be picked, only grown. Allow three winters."', worth: '200 pounds', note: 'Burglars hate gardening.' },
-  { id: 'cv-lion', name: 'A lion with a tap in it', say: 'A lead lion with a tap in his mouth, above a stone basin. He looks as if he had meant to say something first.', worth: '16 pounds', note: 'House trained.' },
+  { id: 'cv-lion', name: 'A lion with a faucet in it', say: 'A lead lion with a faucet in his mouth, above a stone basin. He looks as if he had meant to say something first.', worth: '16 pounds', note: 'Housebroken.' },
   { id: 'cv-acorn', name: 'A stone acorn', say: 'An acorn of solid stone, as big as a head. It is not quite solid: there is a small hole in the top, and something rattles inside.', worth: 'To be decided', note: 'A hard nut.' },
   { id: 'cv-pots', name: 'Two clay pots', say: 'Two clay pots, a twin pair. One was left standing the right way up and is full of water. The other was turned over to dry.', worth: '4 pence', note: 'Twins, but only for a while.' },
   { id: 'cv-pipe', name: 'A rain pipe', say: 'A copper pipe comes down from the gutter at the very top of the roof and ends above the basin. It is the only way out for all that water.', worth: '2 pounds, as copper', note: 'Carries the roof’s opinions down to the basin.' },
@@ -173,8 +173,9 @@ const LOTS: Lot[] = [
   { id: 'cv-pole', name: 'An iron glazing bar', say: 'A long iron bar. The snow on the roof has pushed it out of its place, and nobody has put it back.', worth: '9 pence, as iron', note: 'Longer than the room it came from.' },
   { id: 'cv-statue', name: 'A stone lady', say: 'A lady in stone. She has her back to the room and her hands around something. The base says "Patience."', worth: '65 pounds', note: 'Turns around if you wait. I have seen it. I had help.' },
   { id: 'cv-snail', name: 'A snail', say: 'A snail on the outside of a windowpane, on its way up. It gives the impression of being late.', worth: 'Nothing of value', note: 'Has somewhere to be.' },
-  { id: 'cv-garden', name: 'A garden in the dark', say: 'A garden, a wall, and no other houses. I came in here from a hallway on the second floor.', worth: 'Not included', note: 'I did not ask.' },
-  { id: 'cv-beans', name: 'A packet of ladder beans', say: 'The packet says: "Ladder Beans. A shoot in one winter, a stem in two, a ladder in three. They will climb anything, provided it is there when they look."', worth: 'Tuppence', note: 'Cheaper than a ladder.' },
+  { id: 'cv-garden', name: 'A garden in the dark', say: 'A garden, a wall, and no other houses. I came in here from a hallway, indoors.', worth: 'Not included', note: 'I did not ask.' },
+  { id: 'cv-beans', name: 'A packet of ladder beans', say: 'The packet says: "Ladder Beans. A shoot in one winter, a stem in two, a ladder in three. They will climb anything, provided it is there when they look."', worth: 'Two pence', note: 'Cheaper than a ladder.' },
   { id: 'cv-lily', name: 'A four-winter lily', say: 'A lily as wide as a cartwheel, seven years in the making. I have been standing here for some time.', worth: 'Nothing of value', note: 'I looked for a number. There is no number.' },
 ];
-export const CONSERVATORY: Book = { name: 'The Conservatory of Four Winters', lots: LOTS, steps: STEPS, done: 'Everything in there has grown as far as it is going to tonight.' };
+const MINDS: Record<string, string> = { dome: 'vine', lock: 'tree', niche: 'tree', lion: 'tree', acorn: 'tree', spout: 'lily', lily: 'lily', heart: 'lily' };
+export const CONSERVATORY: Book = { name: 'The Conservatory of Four Winters', lots: LOTS, steps: STEPS, minds: (spot, s) => (spot === 'bed' ? (s.conservatory.bulb ? 'lily' : 'vine') : MINDS[spot]), done: 'Everything in there has grown as far as it is going to tonight.' };

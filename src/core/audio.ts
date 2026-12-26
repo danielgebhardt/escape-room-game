@@ -10,11 +10,15 @@ function hall(c: AudioContext): AudioBuffer {
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += ((Math.random() * 2 - 1) - l) * (0.55 - t * 0.42); d[i] = l * (1 - t) ** 3.2 * (i < 900 ? i / 900 : 1); } }
   return b;
 }
+/** with both volumes at nothing, no sound is even worked out */
+const silent = () => !settings.sound && !settings.music;
 /** Starts the sound; browsers allow it only after a tap. */
 export function rouse() {
-  if (ctx) { if (ctx.state === 'suspended' && !document.hidden) void ctx.resume(); return; }
+  // an iPhone says `interrupted` after a call
+  if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden && !silent()) void ctx.resume().catch(() => {}); return; }
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
+  if (silent()) return;
   try { ctx = new AC(); } catch { return; }
   const c = ctx, g = (v: number, to: AudioNode) => { const x = c.createGain(); x.gain.value = v; x.connect(to); return x; };
   const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 8; lim.connect(c.destination);
@@ -26,10 +30,11 @@ export function rouse() {
 }
 export function volumes() {
   if (!ctx) return;
+  if (silent()) void ctx.suspend(); else if (!document.hidden && ctx.state !== 'running') void ctx.resume().catch(() => {});
   const s = settings.sound / 10, m = settings.music / 10;
   fx.gain.setTargetAtTime(s * s * 1.1, now(), 0.05); bed.gain.setTargetAtTime(s * s * 0.8, now(), 0.05); music.gain.setTargetAtTime(m * m * 0.9, now(), 0.1);
 }
-export const hush = (hidden: boolean) => { if (!ctx) return; if (hidden) void ctx.suspend(); else void ctx.resume(); };
+export const hush = (hidden: boolean) => { if (!ctx) return; if (hidden) void ctx.suspend(); else if (!silent()) void ctx.resume().catch(() => {}); };
 
 interface Tone { f: number; to?: number; t?: number; len?: number; vol?: number; type?: OscillatorType; at?: number; pan?: number; wet?: number; out?: AudioNode; q?: number }
 function out(pan: number, w: number, dest: AudioNode = fx): AudioNode {
@@ -41,14 +46,14 @@ function out(pan: number, w: number, dest: AudioNode = fx): AudioNode {
   return g;
 }
 export function tone(o: Tone) {
-  if (!ctx) return;
+  if (!ctx || silent()) return;
   const c = ctx, t = now() + (o.t ?? 0), len = o.len ?? 0.3, x = c.createOscillator(), g = c.createGain();
   x.type = o.type ?? 'sine'; x.frequency.setValueAtTime(o.f, t); if (o.to) x.frequency.exponentialRampToValueAtTime(o.to, t + len);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol ?? 0.1, t + (o.at ?? 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
   x.connect(g); g.connect(out(o.pan ?? 0, o.wet ?? 0.2, o.out)); x.start(t); x.stop(t + len + 0.05);
 }
 export function hiss(o: { f: number; to?: number; q?: number; t?: number; len?: number; vol?: number; type?: BiquadFilterType; at?: number; pan?: number; wet?: number }) {
-  if (!ctx) return;
+  if (!ctx || silent()) return;
   const c = ctx, t = now() + (o.t ?? 0), len = o.len ?? 0.1, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
   s.buffer = noise; s.loop = true; b.type = o.type ?? 'bandpass'; b.Q.value = o.q ?? 1; b.frequency.setValueAtTime(o.f, t); if (o.to) b.frequency.exponentialRampToValueAtTime(o.to, t + len);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol ?? 0.1, t + (o.at ?? 0.003)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -82,7 +87,7 @@ export const sfx = {
   pan: () => clang(1240, 0.035, 0.7, 0.35),
   bell: (i: number, vol = 1) => { const f = NOTES[i]; for (const [m, v, l] of [[1, 1, 2.4], [2.002, 0.35, 1.6], [2.99, 0.22, 1], [4.21, 0.12, 0.6], [6.8, 0.05, 0.3]]) tone({ f: f * m, vol: 0.13 * v * vol, len: l, wet: 0.6 }); hiss({ f: 6000, q: 2, len: 0.02, vol: 0.05 }); },
   sing: (i: number, t = 0, len = 0.5) => {
-    if (!ctx) return;
+    if (!ctx || silent()) return;
     const f = NOTES[i] * 2, c = ctx, s = now() + t, x = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain();
     x.type = 'triangle'; x.frequency.setValueAtTime(f * 0.9, s); x.frequency.exponentialRampToValueAtTime(f, s + 0.05); l.frequency.value = 26; lg.gain.setValueAtTime(0, s); lg.gain.linearRampToValueAtTime(f * 0.035, s + len * 0.5);
     l.connect(lg); lg.connect(x.frequency); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.13, s + 0.03); g.gain.setValueAtTime(0.13, s + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, s + len);

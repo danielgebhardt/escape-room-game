@@ -16,7 +16,7 @@ for (let n = 0; n < taps; n++) {
   // what can be tapped from here, by the same rules a finger goes by; now and then something from the pockets, or a step back
   const did = await p.evaluate(([a, b, c]) => {
     const N = (window as any).__nov, g = N.game, ui = N.ui;
-    const btn = [...document.querySelectorAll<HTMLElement>('.card button, .paper button, .sheet button, dialog button')].filter((x) => x.offsetParent && !/start|title screen/i.test(x.textContent ?? ''));
+    const btn = [...document.querySelectorAll<HTMLElement>('.card button, .paper button, .sheet button, dialog button')].filter((x) => x.offsetParent && !/start|title screen|game before/i.test(x.textContent ?? ''));
     if (ui.covered) { btn.at(-1)?.click(); return `card: ${btn.at(-1)?.textContent ?? '?'}`; }
     if (g.hand.item) { g.back(); return 'put away'; }
     if (!g.free) return 'busy';

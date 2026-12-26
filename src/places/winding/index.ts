@@ -35,11 +35,14 @@ class Winding extends Place {
   private hands = STOPPED;
   private folds = flat().map(Number);
   private drawing = false;
+  /** somebody has seen enough of the pen */
+  private hurry = false;
 
   constructor(house: House, readonly room: WindingScene) {
     super(house, 'winding', SPOTS, BOUNDS); this.roomy();
     this.noLines = ['That does nothing here, and I think we both knew it.', 'No. But I respect the attempt.', 'It does not belong there.', 'I have tried it. The room was very patient with me.'];
     this.ways(); this.hots();
+    this.e.renderer.domElement.addEventListener('pointerdown', () => { if (this.drawing) this.hurry = true; }, { signal: this.over.signal });
   }
 
   // ---------------------------------------------------------------- starting, stopping
@@ -58,6 +61,7 @@ class Winding extends Place {
     const w = this.s.winding;
     // what the page asks about has been met on the way here
     for (const l of SCHEDULE) if (BUILT.includes(l.room) && !this.s.lots.includes(l.lot)) this.s.lots.push(l.lot);
+    if (w.done && !w.shown) return void this.end_();
     if (w.seen) return;
     w.seen = true; this.keep();
     void this.act(async () => {
@@ -143,7 +147,7 @@ class Winding extends Place {
       },
     });
     if (!was && ready(w)) this.say(w.slip === 1 ? 'The names are in. Below them there is a place for a signature, and I happen to have one.' : 'The names are in. Below them it says "Countersigned, O. Vane," and there is nothing there.');
-    else if (ready(w)) this.say(w.slip < 2 ? 'The place for the countersignature is still empty.' : !w.wax ? 'All that is missing is the seal. There is a stub of red wax in the spoon.' : w.breath < 3 ? 'The wax is soft. "Sealed with her breath," it says.' : 'Named, countersigned and sealed. The rest is up to the Mainspring and me.');
+    else if (ready(w)) this.say(w.slip < 2 ? 'The place for the countersignature is still empty.' : !w.wax ? 'All that is missing is the seal. There is a stub of red wax in the spoon.' : w.breath < 3 ? 'The wax is soft. "Sealed with her breath," it says.' : 'Named, countersigned and sealed. I can still hear it: "Sign it with your own name."');
   }
   private async paste() {
     const w = this.s.winding, d = this.room.desk; this.ui.select(null);
@@ -196,32 +200,37 @@ class Winding extends Place {
   // ---------------------------------------------------------------- the signing machine
   private notch(y: number) { return clamp(Math.round(1 + (reach(1) - (y - SIGNER_AT.pivot) / Math.cos(SWING * REST)) / (reach(1) - reach(2))), 1, NOTCHES); }
   private weigh(side: 0 | 1, n: number) { const t = this.s.winding.set, k = side ? 'up' : 'across'; if (t[k] === n) return false; t[k] = n; this.room.signer.set(t); sfx.notch(); return true; }
+  /** how high a weight stands */
+  private high(side: 0 | 1) { const t = this.s.winding.set; return SIGNER_AT.pivot + reach(side ? t.up : t.across) * Math.cos(SWING * REST); }
+  /** the weight follows the finger from wherever that took hold of it, and its number stands clear of the thumb */
   private slide(side: 0 | 1): Drag {
-    const x = SIGNER[0] - 0.05, plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), -x), p = new THREE.Vector3();
-    return { move: (_x, _y, ray) => { if (ray.intersectPlane(plane, p)) this.weigh(side, this.notch(p.y)); }, end: () => this.keep() };
+    const x = SIGNER[0] - 0.05, plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), -x), p = new THREE.Vector3(), y0 = this.high(side); let off: number | null = null;
+    return { move: (_x, _y, ray) => { if (!ray.intersectPlane(plane, p)) return; off ??= y0 - p.y; this.weigh(side, this.notch(p.y + off)); this.count(side); }, end: () => this.keep() };
   }
+  private count(side: 0 | 1) { const t = this.s.winding.set, q = this.touch.where(side ? 'up' : 'across'); if (q) this.ui.count(side ? t.up : t.across, q.x, q.y); }
   private async pull() {
     const w = this.s.winding, g = this.room.signer, set = { ...w.set }; if (this.drawing) return;
     await this.act(async () => {
-      this.drawing = true; this.look('w-signer', true); sfx.notch(); void tween(0.3, (k) => { g.push.position.y = SIGNER_AT.base + 0.002 - 0.008 * Math.sin(k * Math.PI); });
+      this.drawing = true; this.hurry = false; g.clean(); this.look('w-signer', true); sfx.notch(); void tween(0.3, (k) => { g.push.position.y = SIGNER_AT.base + 0.002 - 0.008 * Math.sin(k * Math.PI); });
       const [u0, v0] = pen(set, 0); await tween(0.35, (k) => g.lean(lerp(REST, u0, k), lerp(REST, v0, k)));
       let a = 0, beat = [0, 0];
-      await tween(6.4, (k) => {
-        const [u, v] = pen(set, k); g.lean(u, v); if (k > a) { g.line(set, a, k); a = k; }
-        [set.across, set.up].forEach((n, q) => { const b = Math.floor(k * n * 2 - (q ? set.late / 4 : 0)); if (b !== beat[q]) { beat[q] = b; sfx.tick(q ? 0.7 : 1.1); } });
+      // a tap on the way, and it is done at once
+      for (let i = 0; i < 20 && a < 1; i++) await tween(this.hurry ? 0.01 : 0.32, (q) => {
+        const k = this.hurry ? 1 : (i + q) / 20, [u, v] = pen(set, k); g.lean(u, v); if (k > a) { g.line(set, a, k); a = k; }
+        [set.across, set.up].forEach((n, q) => { const b = Math.floor(k * n * 2 - (q ? set.late / 4 : 0)); if (b !== beat[q]) { beat[q] = b; if (!this.hurry) sfx.tick(q ? 0.7 : 1.1); } });
       }, ease.lin);
       await tween(0.35, (k) => g.lean(lerp(u0, REST, k), lerp(v0, REST, k))); this.drawing = false;
       const hit = MARKS.findIndex((q) => same(q, set)), next = hit >= 0 && hit === w.marks;
       if (next) {
         w.marks++; this.keep(); await wait(0.4); sfx.right(); g.show(w.marks, w.slip === 0);
         this.say(w.marks === 1 ? 'That is the first of the three. The machine has copied it onto the slip below.' : w.marks === 2 ? 'That is the second one, and it has gone onto the slip next to the first.' : 'And there is the third. The slip has the whole signature on it now.'); await wait(1.6);
-      } else await wait(1.8); // long enough to compare it with the plate
-      sfx.slide(0.9); await tween(0.9, (k) => { g.roll(k); g.wipe(k); }, ease.lin); g.clean(); await tween(0.4, (k) => g.roll(1 - k)); g.roll(0);
+      } else for (let i = 0; i < 6 && !(this.hurry && i > 1); i++) await wait(0.3); // long enough to compare it with the plate
+      sfx.slide(0.9); await tween(0.9, (k) => { g.roll(k); g.wipe(k); }, ease.lin); g.clean(); if (!next) g.line(set, 0, 1, true); await tween(0.4, (k) => g.roll(1 - k)); g.roll(0);
       if (next) return;
       if (hit >= 0 && w.marks === MARKS.length) this.say('Very neat. The slip already has that one.');
       else if (hit >= 0 && hit < w.marks) this.say('That is one of hers, but it is on the slip already.');
       else if (hit > w.marks) this.say('That is one of hers. But she signed from the top left, and another one comes before it.');
-      else if (this.once('w-wrong')) this.say('A roller has wiped it away. The machine is particular about her handwriting.');
+      else if (this.once('w-wrong')) this.say('A roller has wiped it away, all but a gray trace. The machine is particular about her handwriting.');
     });
     this.keep();
   }
@@ -269,6 +278,7 @@ class Winding extends Place {
     w.sign = path; w.done = true; this.keep(); this.book(); sfx.pen();
     await this.end_();
   }
+  /** How it ends. Whoever leaves in the middle sees it again. */
   private async end_() {
     const s = this.s;
     await this.act(async () => {
@@ -280,6 +290,7 @@ class Winding extends Place {
     const m = Math.max(1, Math.round(s.time / 60)), n = Object.entries(s.hints).filter(([k]) => k !== 'greet').reduce((a, [, v]) => a + v, 0), all = PLACES.flatMap((p) => BOOKS[p].lots);
     sfx.great();
     await finale(this.ui, { title: 'Nothing of Value', line: 'Everything in the house shall remain with the house.', sign: s.winding.sign, rows: [['Time in the house', m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${Math.floor(m / 60)} h ${m % 60} min`], ['Things appraised', `${all.filter((l) => s.lots.includes(l.id)).length} of ${all.length}`], ['Hints from the butler', n ? String(n) : 'None']] });
+    s.winding.shown = true; this.keep();
     this.say('I think I will stay and look around for a while. There is no hurry any more.');
   }
 
@@ -309,7 +320,7 @@ class Winding extends Place {
     }
     add('head', [PAGE.w, PAGE.head, 0.012], [0, -PAGE.head / 2, 0], ['page'], (i) => void this.smooth(i), { parent: d.lines, on: () => !w().clause }); add('back', [PAGE.w, PAGEH, 0.02], [0, -PAGEH / 2, 0], ['page'], (i) => void this.page(i), { parent: d.turner, on: () => w().clause });
     // the machine
-    for (const side of [0, 1] as const) { const x = (side ? 1 : -1) * SIGNER_AT.x; add(side ? 'up' : 'across', [0.16, 0.56, 0.32], onSigner([x, SIGNER_AT.pivot + 0.24, 0.04]), ['signer'], (i) => { if (i) this.wrong(i); }, { drag: () => this.slide(side) }).tap = (i, hit) => { if (i) return this.wrong(i); this.weigh(side, this.notch(hit.y)); this.keep(); }; }
+    for (const side of [0, 1] as const) { const x = (side ? 1 : -1) * SIGNER_AT.x; add(side ? 'up' : 'across', [0.16, 0.56, 0.32], onSigner([x, SIGNER_AT.pivot + 0.24, 0.04]), ['signer'], (i) => { if (i) this.wrong(i); }, { drag: () => this.slide(side) }).tap = (i, hit) => { if (i) return this.wrong(i); const t = w().set, n = side ? t.up : t.across; if (!this.weigh(side, clamp(n + (hit.y > this.high(side) ? -1 : 1), 1, NOTCHES))) sfx.soft(); this.count(side); this.keep(); }; }
     add('late', [0.06, 0.22, 0.22], onSigner([0, SIGNER_AT.dial, -0.09]), ['signer'], (i) => { if (i) return this.wrong(i); const q = w().set; q.late = (q.late + 1) % LATE.length; r.signer.set(q); sfx.notch(); this.keep(); });
     add('push', [0.16, 0.1, 0.18], onSigner([0, SIGNER_AT.base + 0.02, 0.13]), ['signer'], (i) => { if (i) this.wrong(i); else void this.pull(); }, { first: true });
     add('slip', [0.05, 0.11, 0.19], onSigner([0, SIGNER_AT.slip, -0.09]), ['signer', 'plate'], (i) => { if (i) this.wrong(i); else if (w().slip) this.say('The slot for the slip is empty.'); else this.takeSlip(); });

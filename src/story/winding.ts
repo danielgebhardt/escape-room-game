@@ -35,8 +35,10 @@ export interface WindingState {
   sign: string;
   /** the page is signed: the end */
   done: boolean;
+  /** and the end has been seen to its last card */
+  shown: boolean;
 }
-export const freshWinding = (): WindingState => ({ seen: false, letter: false, tucked: flat(), clause: false, ...blank(), set: start(), marks: 0, slip: 0, wax: false, breath: 0, wound: false, first: false, sign: '', done: false });
+export const freshWinding = (): WindingState => ({ seen: false, letter: false, tucked: flat(), clause: false, ...blank(), set: start(), marks: 0, slip: 0, wax: false, breath: 0, wound: false, first: false, sign: '', done: false, shown: false });
 const whole = (v: unknown, lo: number, hi: number, or: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : or);
 /** Makes sound whatever was stored. */
 export function repairWinding(raw: unknown): WindingState {
@@ -59,6 +61,8 @@ export function repairWinding(raw: unknown): WindingState {
   if (s.breath !== 3) s.wound = false;
   if (!s.wound) s.first = false;
   if (!s.first) { s.done = false; s.sign = ''; }
+  // games from before this was kept have seen it
+  s.shown = s.done && r.shown !== false;
   return s;
 }
 /** the page is filled in, but for its last line */
@@ -90,6 +94,8 @@ export const LAST = {
     '~P.S. The three who became bakers. Did they seem happy to you?',
   ],
 };
+/** the first line of the ledger, once it can be read */
+export const LOT1 = { name: 'The Appraiser', note: 'One of one. Made by O. Vane, who could not be prouder.', worth: 'Nothing of value' };
 /** what she says; the only time she is heard */
 export const HER = 'There you are, dear. Sign it with your own name. You did not think I had left that out?';
 
@@ -115,35 +121,35 @@ const STEPS: Step[] = [
     'There is mail. I am sorry about that. I did not like the way he knocked.',
     'Mr. Sloane has sent something up the tube. It is in the basket by the door.',
     'Tap the basket under the brass tube, and read the letter.'] },
-  { id: 'w-fold', open: (s) => !w(s).clause, lines: [
+  { id: 'w-fold', about: 'page', can: (s) => w(s).letter, open: (s) => !w(s).clause, lines: [
     'Madam wrote that page, and Madam never drew anything only because it was pretty. Look at the margin.',
     'Something in the margin has been pulled much too long. The page is full of creases, and any line of it can be tucked away. What is left should still read like a sentence.',
     'Tap a line to tuck it away. Keep only these: "Whatever the Appraiser," "enters in the ledger," "as being of no value," "shall remain," and "with the house."'] },
-  { id: 'w-schedule', open: (s) => !ready(w(s)), lines: [
+  { id: 'w-schedule', about: 'page', can: (s) => w(s).clause, open: (s) => !ready(w(s)), lines: [
     'She does not ask what the things are called. She asks what they did for somebody.',
     'There is one line for each place you have been, and the small picture in front of it says which. Look through your ledger for that room. When three names are right, the ink dries.',
     `Write in these, from top to bottom: ${SCHEDULE.map((l) => l.called).join(', ')}.`] },
-  { id: 'w-marks', open: (s) => w(s).marks < MARKS.length, lines: [
+  { id: 'w-marks', about: 'signer', open: (s) => w(s).marks < MARKS.length, lines: [
     'Madam did not have the patience to sign things, so she built something that did. Her signature is on the brass plate above it.',
     'One metronome moves the pen from side to side, and the other moves it up and down. Watch how often each one swings while the pen draws one line, and count how often the line touches the side and the top. The dial in the middle holds the second one back a little.',
     'For the O, set both to 1 and the dial to one quarter. For the V, set the left one to 1, the right one to 2, and the dial to nothing. For the knot, set the left one to 2, the right one to 3, and the dial to one eighth.'] },
-  { id: 'w-slip', open: (s) => w(s).slip === 0, lines: [
+  { id: 'w-slip', about: 'signer', open: (s) => w(s).slip === 0, lines: [
     'That is her hand. I would know it anywhere.',
     'The slip with her signature is still in the machine.',
     'Tap the slip of paper in the signing machine to take it.'] },
-  { id: 'w-paste', open: (s) => w(s).slip === 1, lines: [
+  { id: 'w-paste', about: 'page', can: (s) => w(s).slip === 1 && ready(w(s)), open: (s) => w(s).slip === 1, lines: [
     'A signature is not worth much without something to sign.',
     'There is a line on the page for "Countersigned, O. Vane."',
     'Pick the slip, then tap the page on the desk.'] },
-  { id: 'w-wax', open: (s) => !w(s).wax, lines: [
+  { id: 'w-wax', about: 'page', can: (s) => w(s).slip === 2, open: (s) => !w(s).wax, lines: [
     'She was old-fashioned about seals. Red, and warm.',
     'There is a stub of red wax in the spoon next to the page. It has to be melted, and you know a flame that never goes out.',
     'Pick the ember in its bottle, then tap the spoon with the wax. If you left the ember in the hall, it is on the bracket by the door you first came in through.'] },
-  { id: 'w-breath', open: (s) => w(s).breath < 2, lines: [
+  { id: 'w-breath', about: 'page', can: (s) => w(s).wax, open: (s) => w(s).breath < 2, lines: [
     'I have sent something up to you. I hope you do not mind. It has been downstairs long enough.',
     'Look in the basket under the tube.',
     'Tap the small bottle in the basket to take it.'] },
-  { id: 'w-seal', open: (s) => w(s).breath === 2, lines: [
+  { id: 'w-seal', about: 'page', can: (s) => w(s).breath === 1, open: (s) => w(s).breath === 2, lines: [
     'The page says how it is to be sealed.',
     '"Sealed with her breath." I am told that people usually mean something else by that. She did not.',
     'Pick the held breath, then tap the red wax on the page.'] },
@@ -160,4 +166,5 @@ const STEPS: Step[] = [
     'The ledger has to be signed, and nobody else can do it for you.',
     'Tap the ledger, and sign with your finger or the mouse. Any name will do, as long as it is yours.'] },
 ];
-export const WINDING: Book = { name: 'The Winding Room', lots: LOTS, steps: STEPS, done: 'There is nothing left to hint at. That has never happened to me before. Good morning.' };
+const MINDS: Record<string, string> = { desk: 'page', page: 'page', spoon: 'page', signer: 'signer', plate: 'signer' };
+export const WINDING: Book = { name: 'The Winding Room', lots: LOTS, steps: STEPS, minds: (spot) => MINDS[spot], done: 'There is nothing left to hint at. That has never happened to me before. Good morning.', papers: [{ name: 'A third letter from the firm', read: (s) => s.winding.letter, text: SLOANE }, { name: 'One more letter', read: (s) => s.winding.done, text: LAST }] };

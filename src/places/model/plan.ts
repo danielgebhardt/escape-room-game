@@ -61,7 +61,7 @@ const near = (deg: number, r: number, y: number): V3 => polar(deg, r, y);
 export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'hub', at: [0, 1.6, 0.78], to: [0, 1.28, TABLE.z], fit: [3.6, 2.6], free: true },
   { id: 'table', at: [0, 1.36, -0.12], to: [0, 1.06, -1.6], fit: [1.14, 0.96], yaw: 14, pitch: 14, blur: 0.25 },
-  { id: 'attic', at: [0, 2.14, -1.0], to: [0, 1.29, -1.67], fit: [0.62, 0.54], yaw: 10, pitch: 10, blur: 0.2 },
+  { id: 'attic', at: [0, 2.14, -1.0], to: [0, 1.29, -1.67], fit: [0.62, 0.54], low: [0.62, 0.46], yaw: 10, pitch: 12, blur: 0.2 },
   { id: 'kitchen', at: [0, 0.96, -0.85], to: [0, 0.82, -1.6], fit: [0.56, 0.25], back: 'table', yaw: 8, pitch: 8, blur: 0.35 },
   { id: 'receiving', at: [-0.3, 1.16, -0.85], to: [-0.335, 1.07, -1.6], fit: [0.42, 0.26], back: 'table', yaw: 8, pitch: 8, blur: 0.35 },
   { id: 'smallhall', at: [0, 1.14, -0.85], to: [0, 1.07, -1.6], fit: [0.27, 0.26], back: 'table', yaw: 8, pitch: 8, blur: 0.35 },

@@ -184,7 +184,7 @@ const STEPS: Step[] = [
     'The gate at the end of the hall has a brass lock.',
     'Pick the stair key, then tap the lock of the iron gate.'] },
 ];
-export const HALL: Book = { name: 'The Hall of Other Weather', lots: LOTS, steps: STEPS, done: 'The hall has nothing left to hide. It will go on having weather, however.' };
+export const HALL: Book = { name: 'The Hall of Other Weather', lots: LOTS, steps: STEPS, done: 'The hall has nothing left to hide. It will go on having weather, however.', papers: [{ name: 'A letter from the firm', read: (s) => s.hall.letter, get text() { return POSTED; } }] };
 
 /** What you say the first time two weathers meet. */
 export const MET: Record<string, string> = {
