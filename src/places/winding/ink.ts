@@ -39,14 +39,23 @@ function moth(): HTMLCanvasElement {
   x.beginPath(); x.ellipse(w / 2, h * 0.47, w * 0.045, h * 0.28, 0, 0, 7); x.fill(); x.beginPath(); x.arc(w / 2, h * 0.19, w * 0.045, 0, 7); x.fill();
   return c;
 }
+/** the piece of the moth that stands beside a line: a sixth of it beside each kept line, and beside the others only what runs on from there */
+function beside(x: Ctx, mo: HTMLCanvasElement, i: number, mx: number, y: number) {
+  const k = kept(i), above = STRIPS.slice(0, i).filter((_, n) => kept(n) >= 0).length;
+  if (k >= 0) x.drawImage(mo, 0, k * lineH, mo.width, lineH, mx, y, mo.width, lineH); else x.drawImage(mo, 0, Math.min(Math.max(0, above * lineH - 1), mo.height - 1), mo.width, 1, mx, y, mo.width, lineH);
+}
+/** the margin line by line, for the page at reading size */
+export function margins(): HTMLCanvasElement[] {
+  const mo = moth(); return STRIPS.map((_, i) => { const c = document.createElement('canvas'); c.width = mo.width; c.height = lineH; beside(c.getContext('2d')!, mo, i, 0, 0); return c; });
+}
 /** the front: the firm's text, and a moth that has been pulled much too long */
 export const front = () => canvasTexture(pw, headH + lineH * N, (x, w, h) => {
   paperGround(x, w, h, '#e2d3ae', '#b89c68');
   write(x, ['PETTIGREW & SLOANE'], w * 0.6, headH * 0.36, 46, {}); write(x, ['Contract, page nine of ten'], w * 0.6, headH * 0.74, 36, { italic: true });
-  const mo = moth(), mx = w * 0.025; let row = 0;
+  const mo = moth(), mx = w * 0.025;
   for (let i = 0; i < N; i++) {
-    const y = headH + i * lineH, k = kept(i);
-    if (k >= 0) { x.drawImage(mo, 0, k * lineH, mo.width, lineH, mx, y, mo.width, lineH); row = (k + 1) * lineH - 1; } else x.drawImage(mo, 0, Math.min(row, mo.height - 1), mo.width, 1, mx, y, mo.width, lineH);
+    const y = headH + i * lineH;
+    beside(x, mo, i, mx, y);
     x.font = `46px ${FELL}, serif`; x.fillStyle = '#2a1c10'; x.textAlign = 'left'; x.textBaseline = 'middle'; const t = quotes(STRIPS[i]), wide = x.measureText(t).width, room = w * 0.71; if (wide > room) x.font = `${Math.floor((46 * room) / wide)}px ${FELL}, serif`; x.fillText(t, w * 0.27, y + lineH / 2);
     const g = x.createLinearGradient(0, y - 7, 0, y + 7); g.addColorStop(0, 'rgba(70,45,15,0)'); g.addColorStop(0.45, 'rgba(70,45,15,.42)'); g.addColorStop(0.55, 'rgba(255,245,215,.5)'); g.addColorStop(1, 'rgba(255,245,215,0)'); x.fillStyle = g; x.fillRect(0, y - 7, w, 14);
   }

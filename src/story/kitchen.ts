@@ -3,7 +3,7 @@ import { docked, FLAGS, HARBOR, HIGH, LOW, PLACES, quay, rests, START, type Boat
 import { CALL } from '../puzzles/pans.ts';
 import { ANSWER, content, LOOSE, nobody, seat, type Seats } from '../puzzles/seating.ts';
 import { onward, type Book, type Lot, type Step } from './book.ts';
-import { hung } from './hall.ts';
+import { emberAway, hung } from './hall.ts';
 import type { State } from './state.ts';
 
 /** `tidepane` hangs in the hall later; keep its name */
@@ -67,6 +67,8 @@ export const freshKitchen = (): KitchenState => ({
 export const seated = (k: KitchenState) => k.cards === 'laid' && content(k.seats);
 /** the fire box stands above the first foot, and under the second */
 export const DROWNS = 2;
+/** and how high it has to stand to run into the pot under its bar */
+export const FILLS = 5;
 const int = (v: unknown, a: number, b: number, or: number) => (typeof v === 'number' && Number.isInteger(v) && v >= a && v <= b ? v : or);
 const one = <T extends string>(v: unknown, of: readonly T[], or: T): T => (of.includes(v as T) ? (v as T) : or);
 /** Makes sound whatever was stored: what comes later needs what comes before. */
@@ -97,11 +99,14 @@ export function repairKitchen(raw: unknown): KitchenState {
   if (s.cupboard) s.cork = true;
   if (s.cards !== 'laid') s.seats = nobody();
   if (!s.pot) s.bar = false;
+  // the sea was over the rim, but the pot had not been seen to fill yet
+  if (s.bar && int(r.tide, LOW, HIGH, s.tide) >= FILLS) s.full = true;
   s.tide = s.served ? 0 : int(r.tide, LOW, HIGH, s.tide);
   if (s.tide >= DROWNS) s.fire = false;
   const b = r.boat;
   s.boat = { x: int(b?.x, 0, PLACES - 1, 0), h: int(b?.h, LOW, HIGH, 0) };
   // it floats, or lies on a quay, or is held under one
+  if (docked(s.boat) && s.boat.h === s.tide) s.docked = true;
   if (s.docked) s.boat = { ...HARBOR };
   else if (docked(s.boat) || !(s.boat.h === s.tide || (s.boat.h > s.tide && quay(s.boat.x, s.boat.h)) || (s.boat.h && s.boat.h < s.tide && quay(s.boat.x, s.boat.h + 1)))) s.boat = s.tide < START.h ? { ...START } : { x: 0, h: s.tide };
   const on = [0, rests(s.boat, s.tide), ...(Array.isArray(r.flags) ? r.flags : [])]; s.flags = FLAGS.filter((i) => s.docked || on.includes(i));
@@ -216,7 +221,9 @@ export function task(k: KitchenState): string | null {
   const own = k.mind && now(k.mind);
   return (own || TOPICS.map(now).find(Boolean))?.id ?? null;
 }
-export const STEPS: Step[] = TASKS.map((t) => ({ id: t.id, open: (s) => task(s.kitchen) === t.id, lines: t.lines }));
+export const STEPS: Step[] = TASKS.map((t) => ({ id: t.id, open: (s) => task(s.kitchen) === t.id, lines: t.lines,
+  // both of these want the flame, and it may be somewhere else in the house
+  last: t.id === 'k_candle' || t.id === 'k_fire' ? (s) => { const away = emberAway(s); return away && `${away} Then ${t.lines[2][0].toLowerCase()}${t.lines[2].slice(1)}`; } : undefined }));
 
 export const SEATNOTE = {
   title: 'Who Sits Where, and Why', sub: 'Mrs. Cobb, cook. Please do not improve on this.',

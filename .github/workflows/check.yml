@@ -1,5 +1,6 @@
 # Every pull request: types, the puzzle rules, a build, the first half of the first room played in a browser by touch,
-# and what differs between devices, on a small phone.
+# what differs between devices, on a small phone,
+# and what has to hold when a page is closed at a bad moment or a game is open twice.
 # The deploy (pages.yml) tests again on main.
 name: Checks
 
@@ -34,3 +35,5 @@ jobs:
         run: npx tsx e2e/play.ts --touch --size=390x844 --to=reception --quick
       - name: What differs from one device to the next, on a small phone
         run: npx tsx e2e/devices.ts --touch --size=375x553
+      - name: Closed at a bad moment, open twice, no room left
+        run: npx tsx e2e/again.ts --touch --size=375x553

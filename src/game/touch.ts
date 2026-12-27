@@ -4,7 +4,7 @@ import type { V3 } from '../gfx/geo.ts';
 import type { Item } from '../story/state.ts';
 
 /** `edge`: held at the left or right edge of the screen, the eye turns that way */
-export interface Drag { edge?: boolean; move: (dx: number, dy: number, ray: THREE.Ray, touch: boolean) => void; end: () => void }
+export interface Drag { edge?: boolean; move: (dx: number, dy: number, ray: THREE.Ray, touch: boolean) => void; end: () => void; /** let go of without meaning to: a second finger came down, or the browser took the touch away. Without it, that counts as `end`. */ cancel?: () => void }
 export interface Hot {
   id: string;
   /** the spots it can be reached from */
@@ -179,7 +179,7 @@ export class Touch {
   private start(e: PointerEvent) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (this.fingers.size === 2) { this.down?.drag?.end(); this.down = null; const [a, b] = [...this.fingers.values()]; this.pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
+    if (this.fingers.size === 2) { const g = this.down?.drag; this.down = null; if (g) (g.cancel ?? g.end)(); const [a, b] = [...this.fingers.values()]; this.pinch = Math.hypot(a.x - b.x, a.y - b.y); return; }
     if (this.down) return;
     this.canvas.setPointerCapture?.(e.pointerId);
     const free = this.free() && !this.held, ahead = !free && this.ahead(), u = free || ahead ? this.under(e.clientX, e.clientY, e.pointerType === 'touch' ? REACH : 0) : null;
@@ -218,7 +218,7 @@ export class Touch {
     const d = this.down;
     if (!d || d.id !== e.pointerId) return;
     this.down = null;
-    if (d.drag) { d.drag.end(); return; }
+    if (d.drag) { if (cancelled && d.drag.cancel) d.drag.cancel(); else d.drag.end(); return; }
     if (d.far || cancelled) return;
     if (e.pointerType === 'touch') this.onTap(e.clientX, e.clientY, !!d.hot?.tap);
     if (d.ahead) { if (d.hot?.tap) this.onAhead(d.hot, d.hit); return; }

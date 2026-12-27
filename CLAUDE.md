@@ -25,9 +25,10 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - Every `e2e/*.ts` plays what is in `dist/`: run `npm run build` first, also after a pull, or it checks the old game.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - `npx tsx e2e/keeping.ts --touch --size=390x844`: Start over, the Back button, leaving in the middle of something, papers in the ledger, bringing back the game before. `tests/keeping.test.ts` has the rules behind it.
+- `npx tsx e2e/again.ts [--part=twice,tide,…] [--touch --size=375x553]`: a game open in two windows, a full storage, a page closed in the middle of a step, something solved before anybody looks, a second finger, and the sheets that show small things at reading size. A new way to lose something gets a part here.
 - `npx tsx e2e/devices.ts [--touch --size=375x553]`: what differs between devices (sound after the first tap, words for a finger or a mouse, trackpad, an iPhone's picture, a game closed in the first moments of a room) and that no button lies over small things or other buttons on a short screen. Run it at 375x553 (an iPhone in Safari) and 320x568 after moving any button.
 - `npx tsx e2e/touch.ts --touch --part=touch|slip`: the ring under a finger, a tap made while walking, the edges of close views; the slip in the hall.
-- `check.yml` runs the tests, a build, half of the first room by touch and `devices.ts` at 375x553 on every pull request.
+- `check.yml` runs the tests, a build, half of the first room by touch, `devices.ts` and `again.ts` at 375x553 on every pull request.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
 
 ## Code map
@@ -36,6 +37,9 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `src/story/`: `state.ts` (what a game remembers, repair of a kept one, what is carried), one file per room (its own state, items, hints, ledger entries), joined in `books.ts`, where `BUILT` lists the rooms that can be entered.
 - `src/game/place.ts`: `Place`, what every room has in common (walking, looking, carrying, hints, saving). `view.ts`: the camera. `spots.ts`: how a spot is framed on any screen. `touch.ts`: invisible boxes that can be tapped or dragged (`first: true` = wins when half hidden). `things.ts` and `src/things/<room>.ts`: what can be carried.
 - `view.round` (a room's open floor): from any spot you can turn all the way round, and what can be tapped from the open floor (`area`) can be tapped from there too (`Touch.floor`, `leads`; `to` on an area = where it leads). `still: true` on a spot turns that off. The hall has its own floor; every other room calls `roomy()`, where spots with a `yaw` under 14 are close work and stay steady. So a tap must never take "not at the hub" to mean "at my own spot".
+- `last` on a `Step`: the third hint worked out from how things stand (where the ember is, where the mouse is). A third hint must work from wherever the player has got to.
+- `ui.closer(text, open)` in a room's `chrome()`: the button for a sheet that shows something small at reading size (`contract`, `seating` in `src/ui/forms.ts`). The sheet changes the same state as the room.
+- `Drag.cancel`: what happens when a second finger comes down or the browser takes the touch away. It must put things back.
 - Hints follow the player: `about` and `can` on a `Step`, and `minds` on a `Book` (the part of the room a spot belongs to), kept as `State.mind`.
 - Whatever has been read can be read again: `papers` on a `Book`, listed in the ledger. A rule the player needs goes there too.
 - Keys: `keyShape` and `keyModel` have the ring at +y, so a key in a lock facing +z needs `rotation.x = +π/2`.
@@ -59,5 +63,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 
 ## Adding to a game that people have saved
 - `nov.before.v1` is the game that Start over or a new game set aside, `nov.damaged.v1` a save that couldn't be read. Both can be brought back; never write over a save without `setAside`.
+- `write` returns `stale` and writes nothing when the kept game is not the one this window last read or wrote: another window has gone on with it (`ui.behind`). So read again right before a kept game is begun, and never in between. While nothing can be kept (`ui.keeps`), the title goes on with the game in memory. `setAside`, `bringBack` and `damaged` say whether there was room: nothing may be replaced when there wasn't.
+- What a step changes is kept in one go at its start, and the animation follows: whatever comes of it (a pan's note, a sale, a bloom) must be in the same `keep`, or happen again in `arrive`. `thaw` (state.ts) is the one rule for the key of ice, in play and in repair.
 - A new field in `State` needs a default in `fresh()` and a line in `repair()`; `carried()` works out the pockets from what has happened, never by hand.
 - A new step needs hints in order (`STEPS`), a line in `WALK` in `tests/story.test.ts`, and a stretch in `e2e/play.ts`.

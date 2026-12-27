@@ -11,6 +11,8 @@ export interface Step {
   id: string; open: (s: State) => boolean; lines: [string, string, string];
   /** the part of the room it belongs to, and whether it can be done yet: the butler starts with what the player is busy with */
   about?: string; can?: (s: State) => boolean;
+  /** the plain answer as things stand, where the usual one doesn't fit what the player has done */
+  last?: (s: State) => string | null;
 }
 /** Something to read. A line that starts with - stands on the right, ~ is small print. */
 export interface PaperText { title: string; sub: string; body: string[] }

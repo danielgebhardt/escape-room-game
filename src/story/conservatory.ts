@@ -1,7 +1,7 @@
 /** The Conservatory of Four Winters: what is remembered, what can be carried, its hints and its ledger entries. */
 import { climbable, grow, inHand, lily, unlocks, warm, type Buried, type Caps, type Lily, type Year } from '../puzzles/winters.ts';
 import { onward, type Book, type Lot, type Step } from './book.ts';
-import { hung } from './hall.ts';
+import { emberAway, hung } from './hall.ts';
 import type { State } from './state.ts';
 
 /** `springpane` hangs in the hall later; keep its name */
@@ -131,7 +131,8 @@ const STEPS: Step[] = [
   { id: 'cv-warm', about: 'lily', open: C((c) => c.bulb < 2 || !warm(c.ember, 0)), lines: [
     'The tag asks for a warm bed first. The lamps do what they can, but the earth in there is cold.',
     'You carry something that has never gone out. It would not mind being buried for a while.',
-    'In First Winter, tap the round bed with the bottled ember. You will get it back.'] },
+    'In First Winter, tap the round bed with the bottled ember. You will get it back.'],
+    last: (s) => { const away = warm(s.conservatory.ember, 0) ? null : emberAway(s); return away && `${away} Then go to First Winter, and tap the round bed with it. You will get it back.`; } },
   { id: 'cv-wet', about: 'lily', can: C((c) => c.can), open: C((c) => !c.wet), lines: [
     'After the warm bed, a wet one. See how the lily is doing in its second winter.',
     'Water does not stay in a bed with a fire under it. The ember has done its work after one winter.',

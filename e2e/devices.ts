@@ -67,12 +67,12 @@ await ok('the mail cannot be seen', await p.evaluate(() => (window as any).__nov
 
 // ---- no button may lie over the small things that have to be tapped, nor over another button, however short the screen is
 const game = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../tests/kept/nursery.json'), 'utf8'));
-for (const [at, spot, name] of [['receiving', 'gears', 'gear'], ['nursery', 'drum', 'card'], ['conservatory', 'lock', 'bud']]) {
+for (const [at, spot, name] of [['receiving', 'scale', 'curio'], ['receiving', 'gears', 'gear'], ['nursery', 'drum', 'card'], ['conservatory', 'lock', 'bud']]) {
   const l = await p.evaluate(async ([s, spot, name]) => {
     const N = (window as any).__nov, run = async (n: number) => { for (let i = 0; i < n; i++) { N.frame(0.05, false); await 0; await 0; await 0; await 0; } };
     let on = false; void N.enter(s.at, s).then(() => { on = true; }); while (!on) { N.frame(0.05, false); await new Promise((r) => setTimeout(r, 0)); }
     const g = N.game; g.begin(s, null); await run(20); void g.view.go(spot, { time: 0.01 }); await run(30); await new Promise((r) => setTimeout(r, 450));
-    const top = (x: number, y: number) => document.elementFromPoint(x, y), things = g.touch.hots.filter((h: any) => h.id.startsWith(name) && /\d$/.test(h.id)), hid: string[] = things.length ? [] : ['nothing at all'];
+    const top = (x: number, y: number) => document.elementFromPoint(x, y), things = g.touch.hots.filter((h: any) => h.id.startsWith(name) && (name === 'curio' || /\d$/.test(h.id))), hid: string[] = things.length ? [] : ['nothing at all'];
     for (const h of things) { const q = g.touch.where(h.id); if (!q || top(q.x, q.y)?.tagName !== 'CANVAS') hid.push(h.id); }
     for (const b of document.querySelectorAll<HTMLElement>('#almanac:not(.gone) button, #back, #tools button')) {
       const r = b.getBoundingClientRect(), at = [[0.5, 0.5], [0.04, 0.5], [0.96, 0.5], [0.5, 0.06], [0.5, 0.94]].map(([x, y]) => top(r.x + r.width * x, r.y + r.height * y)?.closest('button'));

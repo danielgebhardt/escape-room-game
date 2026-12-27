@@ -6,7 +6,7 @@ import { Place, type House } from '../../game/place.ts';
 import type { Drag } from '../../game/touch.ts';
 import { TIME } from '../../gfx/fx.ts';
 import { clamp, lerp, type V3 } from '../../gfx/geo.ts';
-import { flat, folded, joins, N } from '../../puzzles/fold.ts';
+import { flat, folded, joins, N, STRIPS } from '../../puzzles/fold.ts';
 import { enter, SCHEDULE } from '../../puzzles/schedule.ts';
 import { LATE, MARKS, NOTCHES, pen, same } from '../../puzzles/signer.ts';
 import type { PlaceId } from '../../story/book.ts';
@@ -14,10 +14,10 @@ import { BOOKS, BUILT } from '../../story/books.ts';
 import { lot } from '../../story/lots.ts';
 import type { Item, State } from '../../story/state.ts';
 import { dawn, HER, LAST, ready, SLOANE } from '../../story/winding.ts';
-import { appraise, schedule, signature } from '../../ui/forms.ts';
+import { appraise, contract, schedule, signature } from '../../ui/forms.ts';
 import { buildWinding, type WindingScene } from './build.ts';
 import { TOP } from './desk.ts';
-import { badge, INTRO, PAGEH } from './ink.ts';
+import { badge, INTRO, margins, PAGEH } from './ink.ts';
 import { CHAIR, CLOCKS, DESK, DIAL, DOOR, L, LECTERN, PAGE, PANES, SIGNER, SPRING, TUBE, W } from './plan.ts';
 import { reach, SIGNER_AT, SWING } from './signer.ts';
 import { BOUNDS, onDesk, onSigner, SPOTS } from './spots.ts';
@@ -81,6 +81,16 @@ class Winding extends Place {
     return on;
   }
   protected dispose() { this.room.dispose(); }
+  protected chrome() {
+    super.chrome(); if (this.over.signal.aborted) return;
+    const on = this.free && this.view.spot.id === 'page' && !this.s.winding.clause;
+    this.ui.closer(on ? 'Read it up close' : null, () => void this.large());
+  }
+  /** the page at reading size: the same folds, with letters that are big enough on any screen */
+  private async large() {
+    if (!this.free || this.s.winding.clause) return;
+    await contract(this.ui, { title: 'Pettigrew & Sloane', sub: 'Contract, page nine of ten', lines: STRIPS, margin: margins(), tucked: () => this.s.winding.tucked, fold: (i, on) => { void this.tuck(i, on); return this.s.winding.clause; } }); this.chrome();
+  }
 
   // ---------------------------------------------------------------- how things look
   private ink() { const w = this.s.winding; this.room.desk.ink(w.names.map((n) => (n ? lot(n).name : null)), w.dry); }
@@ -285,7 +295,7 @@ class Winding extends Place {
       await wait(1.2); sfx.great(); this.sounds(); await wait(1); await this.view.go('clock', { time: 2.4 }); this.say('Outside, it is getting light.'); await wait(6.5);
       this.look('w-view', true); sfx.tube(); await wait(1); sfx.put(); this.say('One more for the basket. It came up slowly.'); await wait(2.6); await this.view.go('tube');
       await this.ui.paper(LAST); await wait(0.6); await this.view.go('hub', { faceTo: V([0, 2, -L]) });
-      sfx.tube(); sfx.mutter(10); this.say('"Breakfast is at seven," says Mr. Harrow. "I looked for a reason to say no, as I usually do. I could not find one."'); await wait(8);
+      sfx.tube(); sfx.mutter(10); this.say('"Breakfast is at seven," says Mr. Harrow.'); await wait(3.6); this.say('I looked for a reason to say no, as I usually do. I could not find one.'); await wait(6);
     });
     await this.lastCard('Stay for the morning');
     s.winding.shown = true; this.keep();

@@ -10,14 +10,15 @@ import { docked, FLAGS, HARBOR, HIGH, LOW, rests, sail, START } from '../../puzz
 import { called, heard, PANS, rung } from '../../puzzles/pans.ts';
 import { allSeated, FIXED, GUESTS, LOOSE, OPEN, seat, unhappy, type Guest, type Loose } from '../../puzzles/seating.ts';
 import type { PlaceId } from '../../story/book.ts';
-import { DROWNS, GUESTBOOK, HERBS, RECIPE, SEATNOTE, seated, type Herb, type KitchenState, type Topic } from '../../story/kitchen.ts';
+import { DROWNS, FILLS, GUESTBOOK, HERBS, RECIPE, SEATNOTE, seated, type Herb, type KitchenState, type Topic } from '../../story/kitchen.ts';
 import { hasEmber, type Item, type State } from '../../story/state.ts';
 import { boatAt } from './gravy.ts';
 import { handAt, STEP } from './helm.ts';
 import { BOUNDS, BOWL, CUPBOARD, D, DRAIN, FT, HAND, HELM, ICEBOX, LARDER, PANSAT, POT, RANGE, RECIPE as FRAME, seatAt, SHAFT, SPOTS, STAIRS, TABLE, TUBE, W, WINDOW } from './plan.ts';
 import { buildKitchen, type Parts } from './room.ts';
 import { noise } from './sounds.ts';
-import { cardAt, trayAt } from './table.ts';
+import { seating } from '../../ui/forms.ts';
+import { cardAt, signOf, trayAt } from './table.ts';
 import { SEA } from './water.ts';
 import { BELL, DOWN, JAR } from './west.ts';
 
@@ -151,10 +152,13 @@ class Kitchen extends Place {
   }
   private sailing = false;
   private async foot(d: 1 | -1, hurry: boolean) {
-    const k = this.k, r = this.r, from = k.tide, len = hurry ? 0.8 : 1.1, old = { ...k.boat }, out = k.fire && from + d >= DROWNS, filled = k.bar && !k.full && from + d >= 5;
+    const k = this.k, r = this.r, from = k.tide, len = hurry ? 0.8 : 1.1, old = { ...k.boat }, out = k.fire && from + d >= DROWNS, filled = k.bar && !k.full && from + d >= FILLS;
     k.tide = from + d; if (!k.docked) k.boat = sail(k.boat, from, d);
+    // what the pans say belongs to this foot of water: it is kept with it, and heard a moment later
+    const pans = rung(from, k.tide).map((p) => { const mute = k.called; if (!mute) { k.rang = heard(k.rang, p); k.called = called(k.rang); } return { p, rang: k.rang, opens: !mute && k.called }; });
+    this.keep();
     noise.tide(d > 0, len); loop('water', 0.05);
-    for (const p of rung(from, k.tide)) void wait(len * 0.45).then(() => this.ring(p, true));
+    for (const o of pans) void wait(len * 0.45).then(() => { this.ring(o.p, true); this.notes(o.rang); if (o.opens) void this.openLarder(); });
     if (out) void wait(len * 0.8).then(() => this.drown());
     const b = k.boat, moved = b.x !== old.x, a = boatAt(old.x, old.h, old.h < from && !docked(old)), z = boatAt(b.x, b.h, b.h < k.tide);
     this.sailing = true;
@@ -219,13 +223,10 @@ class Kitchen extends Place {
 
   // ---------------------------------------------------------------- the pans and the larder
   private ring(p: number, tide = false) {
-    const k = this.k, q = this.r.pans.pans[p].g; noise.pan(PANS[p], tide ? 1 : 0.7);
+    const q = this.r.pans.pans[p].g; noise.pan(PANS[p], tide ? 1 : 0.7);
     void tween(1.6, (t) => { q.rotation.z = Math.sin(t * 22) * 0.055 * (1 - t) ** 2; q.rotation.x = Math.sin(t * 17) * 0.03 * (1 - t) ** 2; }, ease.lin);
-    if (!tide || k.called) return;
-    k.rang = heard(k.rang, p); this.notes(); void tween(0.25, () => {}, ease.lin);
-    if (called(k.rang)) { k.called = true; this.keep(); void this.openLarder(); }
   }
-  private notes() { this.r.pans.notes.forEach((l, i) => l.forEach((g, s) => { g.visible = this.k.rang[i] === s; })); }
+  private notes(rang = this.k.rang) { this.r.pans.notes.forEach((l, i) => l.forEach((g, s) => { g.visible = rang[i] === s; })); }
   private async openLarder() {
     const door = this.r.pans.door; await wait(0.9); if (this.pump) await this.pump;
     await this.act(async () => {
@@ -295,13 +296,30 @@ class Kitchen extends Place {
       this.say('Six cards, and six empty places.'); this.teach('Tap a card and then a place, or drag the card there.');
     });
   }
+  protected chrome() {
+    super.chrome(); if (this.over.signal.aborted) return;
+    const k = this.k, on = this.free && this.view.spot.id === 'table' && k?.cards === 'laid' && k.ladle === 'dome' && !seated(k);
+    this.ui.closer(on ? 'See every card' : null, () => void this.above());
+  }
+  /** the whole table at reading size, for a screen that shows only a part of it */
+  private async above() {
+    const k = this.k; if (!this.free || k.ladle !== 'dome' || seated(k)) return;
+    this.picked = null; this.cards(0.2);
+    await seating(this.ui, {
+      sitters: GUESTS.map((g) => ({ id: g, name: GUESTBOOK[g].short, sign: signOf(g), loose: (LOOSE as readonly string[]).includes(g) })), at: (g) => this.seatOf(g as Guest), done: () => seated(k),
+      pick: (g) => { sfx.pick(); if (g === 'honor') this.look('k_honor', true); return GUESTBOOK[g as Guest].line; }, put: (g, at) => this.put(g as Loose, at),
+    });
+    this.chrome();
+  }
   private pick(g: Loose) { this.picked = this.picked === g ? null : g; sfx.pick(); this.say(GUESTBOOK[g].line); this.cards(0.18); if (g === 'honor') this.look('k_honor', true); }
-  private put(g: Loose, at: number) {
-    const k = this.k; if (k.ladle !== 'dome' || seated(k)) { this.picked = null; this.cards(0.2); return; }
-    if (at >= 0 && !(OPEN as readonly number[]).includes(at)) { this.picked = null; sfx.soft(); this.say(`${GUESTBOOK[GUESTS.find((x) => this.seatOf(x) === at)!].name} was here first, and stays.`); this.cards(0.3); return; }
+  /** puts a card down, and gives back what there is to say about it */
+  private put(g: Loose, at: number): string {
+    const k = this.k; if (k.ladle !== 'dome' || seated(k)) { this.picked = null; this.cards(0.2); return ''; }
+    if (at >= 0 && !(OPEN as readonly number[]).includes(at)) { this.picked = null; sfx.soft(); const no = `${GUESTBOOK[GUESTS.find((x) => this.seatOf(x) === at)!].name} was here first, and stays.`; this.say(no); this.cards(0.3); return no; }
     k.seats = seat(k.seats, g, at); this.picked = null; noise.tin(); this.cards(0.3); this.mind('table'); this.keep();
-    if (!allSeated(k.seats)) return;
-    if (seated(k)) void this.pleased(); else { const who = unhappy(k.seats)[0]; noise.topple(); this.say(GUESTBOOK[who].mind); }
+    if (!allSeated(k.seats)) return '';
+    if (seated(k)) { void this.pleased(); return ''; }
+    const mind = GUESTBOOK[unhappy(k.seats)[0]].mind; noise.topple(); this.say(mind); return mind;
   }
   private async pleased() {
     await this.act(async () => {
@@ -322,6 +340,7 @@ class Kitchen extends Place {
         if (moved) for (let i = 0; i < 12; i++) { const s = seatAt(i), d = Math.hypot(o.position.x - s[0], (o.position.z - s[2]) * 0.8); if (d < best) { best = d; at = i; } }
         this.put(g, at < 0 && moved && o.position.z < TABLE.z + 0.42 ? k.seats[g] : at);
       },
+      cancel: () => { this.dragged = null; this.cards(0.3); },
     };
   }
   private tapSeat(i: Item | null, n: number) {
@@ -329,7 +348,7 @@ class Kitchen extends Place {
     if (i === 'placecards') return void this.lay();
     if (i === 'soup') return void this.serve(n);
     if (i) return this.wrong(i);
-    if (this.picked) return this.put(this.picked, n);
+    if (this.picked) return void this.put(this.picked, n);
     if (g) { if ((LOOSE as readonly string[]).includes(g) && k.ladle === 'dome' && !seated(k)) this.pick(g as Loose); else if (k.served && g === 'honor') this.say('The soup is still warm. I have decided not to ask how.'); else { sfx.tap(); this.say(GUESTBOOK[g].line); if (g === 'honor') this.look('k_honor', true); } return; }
     if (k.cards === 'laid') this.teach('Tap a card and then a place, or drag the card there.'); else if (!this.look('k_table')) this.say('There is no card at this place. It has a plate, though, so somebody was meant to come.');
   }
@@ -592,7 +611,7 @@ class Kitchen extends Place {
     // the table
     for (let n = 0; n < 12; n++) { const [x, y, z] = seatAt(n); t.add(`seat${n}`, T, [0.48, 0.05, 0.42], [x, y + 0.012, z + (n < 6 ? -0.03 : 0.05)], { at: ['table'], tap: this.calm((i) => this.tapSeat(i, n)) }); }
     for (const g of LOOSE) t.add(`card-${g}`, r.table.cards[g], [0.2, 0.17, 0.12], [0, 0.07, -0.02], { at: ['table'], first: true, on: () => this.k.cards === 'laid' && this.dragged !== g, tap: this.calm((i) => this.tapCard(i, g)), drag: () => this.dragCard(g) });
-    t.add('dome', T, [0.34, 0.24, 0.3], [TABLE.x, TABLE.top + 0.12, TABLE.z], { at: ['table'], tap: this.calm((i) => { if (i || this.k.ladle !== 'dome' || !seated(this.k)) this.takeLadle(i); else this.takeLadle(null); }) });
+    t.add('dome', T, [0.34, 0.24, 0.3], [TABLE.x, TABLE.top + 0.12, TABLE.z], { at: ['table'], on: () => !this.picked, tap: this.calm((i) => { if (i || this.k.ladle !== 'dome' || !seated(this.k)) this.takeLadle(i); else this.takeLadle(null); }) });
     see('stool', T, [3.0, 0.4, 0.3], [TABLE.x, 0.28, TABLE.z + 0.72], ['table'], 'k_stools');
     // the range
     t.add('pot', r.range.pot, [0.56, 0.62, 0.5], [0, 0.28, 0], { at: ['range'], tap: this.calm((i) => this.tapPot(i)), drag: () => (this.pump ? null : this.dragPot()) });

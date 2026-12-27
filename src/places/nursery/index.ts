@@ -131,11 +131,13 @@ class Nursery extends Place {
       const p = V(at(SHE, [0, 1.02, -0.155])); w.visible = true; w.rotation.set(-Math.PI / 2, 0, 0); p.z += 0.018; w.position.copy(p).add(V([0, 0, -0.12]));
       await tween(0.5, (k) => { w.position.z = p.z - 0.12 * (1 - k); }); sfx.gear(); await wait(0.2);
       for (let i = 0; i < 3; i++) { sfx.wind(); await tween(0.95, (k) => { w.rotation.y = -(i + k) * Math.PI; }); await wait(0.12); }
-      n.wound = true; this.keep(); await tween(0.35, (k) => { w.position.z = p.z - 0.14 * k; }); w.visible = false; sfx.pick();
+      // the toys may have been put together before anybody was there to count them
+      const won = sold(n.counter); n.wound = true; if (won) { n.sold = true; n.letter = Math.max(1, n.letter); } this.keep(); await tween(0.35, (k) => { w.position.z = p.z - 0.14 * k; }); w.visible = false; sfx.pick();
       this.say('Something in her has started to tick.'); loop('works', 0.012); await wait(0.9); await this.view.go('counter');
       await tween(0.5, (k) => { r.her.lids(k * 0.35); }); await wait(0.35); await tween(0.2, (k) => { r.her.lids(0.35 * (1 - k)); }); await tween(0.5, (k) => { r.her.lids(k); this.awake = k; }); this.awake = 1; this.blink = 2;
       this.say('"Good evening," she says. "All prices are in pence." Then she begins to count.'); await wait(2.6); await this.view.go('toys');
       for (let i = 0; i < 3; i++) await this.count(i, 1); this.gaze = null;
+      if (won) await this.unbutton();
     });
   }
   /** She reads a toy from the top down, and her number goes up as she does. */
