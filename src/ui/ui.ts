@@ -175,7 +175,7 @@ export class UI {
     this.open.push(me);
     this.say('');
     const shut = () => { if (!v.isConnected || v.classList.contains('gone')) return; v.classList.add('gone'); this.open = this.open.filter((o) => o !== me); removeEventListener('keydown', key, true); setTimeout(() => v.remove(), 360); };
-    const key = (e: KeyboardEvent) => { if (close && this.open.at(-1) === me && (e.key === 'Escape' || (inner.classList.contains('paper') && (e.key === 'Enter' || e.key === ' ') && !e.repeat && !v.contains(document.activeElement)))) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+    const key = (e: KeyboardEvent) => { if (close && this.open.at(-1) === me && (e.key === 'Escape' || (inner.classList.contains('paper') && (e.key === 'Enter' || (e.key === ' ' && inner.scrollHeight <= inner.clientHeight + 4)) && !e.repeat && !v.contains(document.activeElement)))) { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.key === ' ' && this.open.at(-1) === me && !v.contains(document.activeElement)) { e.preventDefault(); inner.scrollBy({ top: inner.clientHeight * (e.shiftKey ? -0.8 : 0.8), behavior: 'smooth' }); } };
     addEventListener('keydown', key, true);
     // the tap that opened the sheet may still have its click to come: only one that began on the sheet counts
     let begun = false;
@@ -280,7 +280,7 @@ export class UI {
       step('Brightness', () => ['Darkest', 'Darker', 'Normal', 'Brighter', 'Brightest'][settings.bright - 1], (d) => { settings.bright = Math.max(1, Math.min(5, settings.bright + d)); });
       const Q = ['auto', 'low', 'medium', 'high'] as const, QN = { auto: 'Automatic', low: 'Light', medium: 'Fine', high: 'Finest' };
       const was = settings.quality;
-      step('Picture', () => QN[settings.quality], (d) => { settings.quality = Q[(Q.indexOf(settings.quality) + d + 4) % 4]; });
+      step('Picture', () => QN[settings.quality], (d) => { settings.quality = Q[(Q.indexOf(settings.quality) + d + 4) % 4]; settings.light = false; });
       step('Battery saver', () => (settings.saver ? 'On' : 'Off'), () => { settings.saver = !settings.saver; });
       step('Text', () => (settings.text === 'large' ? 'Large' : 'Normal'), () => { settings.text = settings.text === 'large' ? 'normal' : 'large'; document.body.classList.toggle('large', settings.text === 'large'); });
       if (document.documentElement.requestFullscreen) c.append(el('div', { class: 'row' }, el('span', { text: 'Full screen' }), el('span', { class: 'set' }, el('button', { text: 'Switch', click: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => {}); } }))));

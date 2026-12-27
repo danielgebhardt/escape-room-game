@@ -12,13 +12,17 @@ await p.addInitScript(`
   localStorage.setItem('nov.settings.v1', localStorage.getItem('test.settings') ?? JSON.stringify({ quality: 'low', sound: 5, music: 0 }));
   { const AC = window.AudioContext; window.__sounds = []; window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__sounds.push(this); } }; }
   if (sessionStorage.getItem('test.iphone')) { Object.defineProperty(navigator, 'userAgent', { get: () => ${JSON.stringify(IPHONE)} }); Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }); }
-  if (sessionStorage.getItem('test.ended')) { sessionStorage.removeItem('test.ended'); sessionStorage.setItem('nov.alive.v1', '1'); }`);
+  if (sessionStorage.getItem('test.ended')) { sessionStorage.removeItem('test.ended'); sessionStorage.setItem('nov.alive.v1', String(Date.now())); }`);
 const lesson = () => p.evaluate(() => document.getElementById('lesson')!.textContent ?? '');
 const ok = async (what: string, yes: boolean) => { if (!yes) await fail(what); };
 
 // ---- the very first tap brings the sound, and the first words fit the hand
 await open('Begin');
 await ok('no sound after the first tap', await p.evaluate(async () => { const c = (window as any).__sounds[0] as AudioContext | undefined; for (let i = 0; i < 20 && c?.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 100)); return c?.state === 'running'; }));
+// an iPhone allows sound only when a finger is lifted: that has to be listened for as well
+await ok('a finger that is lifted does not wake the sound', await p.evaluate(async () => { const c = (window as any).__sounds[0] as AudioContext; await c.suspend(); dispatchEvent(new Event('touchend')); for (let i = 0; i < 20 && c.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 100)); return c.state === 'running'; }));
+// closed while the letter is being read: it is there again
+await run(45); await p.evaluate(() => (window as any).__nov.game.keep()); await open('Continue'); await ok('the letter is gone after closing', (await p.locator('.paper .close').count()) === 1);
 if (TOUCH) await press('.paper .close'); else { await p.keyboard.press('Enter'); }
 await p.waitForTimeout(400); await run(0.1); await settle(); await run(0.2);
 await must('the letter is put down', (s) => s.lots.includes('letter') && s.spot === 'hub');
@@ -38,7 +42,11 @@ await p.evaluate(() => { delete (window as any).innerWidth; (window as any).__no
 if (!TOUCH) {
   // ---- one sweep over a trackpad is one step back, however long it rolls on; sideways it is none
   const go = async (id: string) => { await p.evaluate((i) => void (window as any).__nov.game.view.go(i), id); await run(0.1); await settle(); }, spot = async () => (await state()).spot;
-  const sweep = async (x: number, y: number) => { await p.mouse.move(400, 300); for (let i = 0; i < 12; i++) { await p.mouse.wheel(x, y); await run(0.2); } await settle(); await p.waitForTimeout(300); };
+  const sweep = async (x: number, y: number) => {
+    // two seconds of it, as a trackpad sends it: many small steps that never pause
+    await p.evaluate(async ([x, y]) => { const N = (window as any).__nov, c = N.engine.renderer.domElement as HTMLElement; for (let i = 0; i < 40; i++) { c.dispatchEvent(new WheelEvent('wheel', { deltaX: x, deltaY: y, cancelable: true, bubbles: true })); for (let k = 0; k < 3; k++) { N.frame(0.05, false); await 0; await 0; } await new Promise((r) => setTimeout(r, 40)); } }, [x, y] as const);
+    await run(0.2); await settle(); await p.waitForTimeout(300);
+  };
   await go('moth'); await sweep(30, 4); await ok('a sweep to the side has led away', (await spot()) === 'moth');
   await sweep(0, 30); await ok(`one sweep has led from the moth to ${await spot()}`, (await spot()) === 'desk');
   await sweep(0, 30); await ok('a second sweep has led nowhere', (await spot()) === 'hub');
@@ -66,7 +74,10 @@ for (const [at, spot, name] of [['receiving', 'gears', 'gear'], ['nursery', 'dru
     const g = N.game; g.begin(s, null); await run(20); void g.view.go(spot, { time: 0.01 }); await run(30); await new Promise((r) => setTimeout(r, 450));
     const top = (x: number, y: number) => document.elementFromPoint(x, y), things = g.touch.hots.filter((h: any) => h.id.startsWith(name) && /\d$/.test(h.id)), hid: string[] = things.length ? [] : ['nothing at all'];
     for (const h of things) { const q = g.touch.where(h.id); if (!q || top(q.x, q.y)?.tagName !== 'CANVAS') hid.push(h.id); }
-    for (const b of document.querySelectorAll<HTMLElement>('#almanac:not(.gone) button, #back, #tools button')) { const r = b.getBoundingClientRect(); if (top(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') !== b) hid.push(`the button ${b.title || b.ariaLabel || b.textContent}`); }
+    for (const b of document.querySelectorAll<HTMLElement>('#almanac:not(.gone) button, #back, #tools button')) {
+      const r = b.getBoundingClientRect(), at = [[0.5, 0.5], [0.04, 0.5], [0.96, 0.5], [0.5, 0.06], [0.5, 0.94]].map(([x, y]) => top(r.x + r.width * x, r.y + r.height * y)?.closest('button'));
+      if (at.some((q) => q !== b)) hid.push(`the button ${b.title || b.ariaLabel || b.textContent}`);
+    }
     return hid;
   }, [{ ...game, at, ...(at === 'receiving' ? { layout: {}, face: false, ticket: 'slot', knob: false, fitted: false, door: false } : {}) }, spot, name] as const);
   await run(0.1); await pic(spot); await ok(`at ${spot} something lies over ${l.join(', ')}`, !l.length);

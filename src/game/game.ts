@@ -103,7 +103,8 @@ export class Game extends Place {
     super.set(s);
   }
   protected arrive(from: PlaceId | 'new' | null) {
-    if (from !== 'new') {
+    // closed while the letter was still being read: then the game has not begun yet
+    if (from !== 'new' && (this.s.pocket || this.s.lots.includes('letter'))) {
       this.view.face(from ? V(0.6, 1.4, 2.8) : V(0.45, 1.4, -2.8));
       // the game was closed before the first step
       if (!this.s.said.includes('walk')) this.howTo();

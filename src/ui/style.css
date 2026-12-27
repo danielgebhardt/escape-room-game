@@ -141,6 +141,11 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; bor
   #caption { bottom: calc(var(--low) + 80px); }
   :root:has(#bar > :nth-child(6)) #caption { bottom: calc(var(--low) + 146px); }
 }
+/* the narrowest ones: four things in a row, and hardly any room beside the three buttons */
+@media (max-width: 353px) and (orientation: portrait) and (max-height: 760px) {
+  #back { padding: 0 10px 0 6px; gap: 2px; font-size: .82em; }
+  :root:has(#bar > :nth-child(5)) #caption { bottom: calc(var(--low) + 146px); } :root:has(#bar > :nth-child(9)) #caption { bottom: calc(var(--low) + 214px); }
+}
 /* things to fill in */
 .blank { display: grid; grid-template-columns: 44px 1fr; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid #8a6a3a44; align-items: start; }
 .blank canvas { width: 42px; height: 42px; }

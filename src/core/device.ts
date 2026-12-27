@@ -12,13 +12,13 @@ export const firstPicture = (tooMuch: boolean, d = mine()): Quality => (tooMuch 
 
 /**
  * A phone that runs out of memory ends the page without a word, and loads it again. A page that is closed, left or hidden says so first,
- * so one that was in sight to the last was ended like that. Only asked on a touch screen: a computer copies this note along with a tab.
+ * so one that was in sight until a moment ago was ended like that. Only asked where there is no mouse: a computer copies this note along with a tab.
  */
 export function watchEnd(d = mine()): boolean {
-  if (!d.fingers) return false;
-  const set = (on: boolean) => { try { if (on) sessionStorage.setItem(ALIVE_KEY, '1'); else sessionStorage.removeItem(ALIVE_KEY); } catch { /* then nobody will know */ } };
-  let ended = false; try { ended = sessionStorage.getItem(ALIVE_KEY) === '1'; } catch { /* nothing was kept */ }
-  set(!document.hidden);
+  if (!d.fingers || (typeof matchMedia === 'function' && matchMedia('(any-hover: hover)').matches)) return false;
+  const set = (on: boolean) => { try { if (on) sessionStorage.setItem(ALIVE_KEY, String(Date.now())); else sessionStorage.removeItem(ALIVE_KEY); } catch { /* then nobody will know */ } };
+  let ended = false; try { ended = Date.now() - Number(sessionStorage.getItem(ALIVE_KEY) ?? 0) < 60_000; } catch { /* nothing was kept */ }
+  set(!document.hidden); setInterval(() => { if (!document.hidden) set(true); }, 15_000);
   document.addEventListener('visibilitychange', () => set(!document.hidden));
   addEventListener('pagehide', () => set(false)); addEventListener('pageshow', () => set(!document.hidden));
   return ended;

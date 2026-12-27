@@ -11,4 +11,6 @@
 #almanac.unused button { animation: leaf 1.5s ease-in-out infinite alternate; }
 @keyframes leaf { from { border-color: var(--line); box-shadow: none; } to { border-color: #f2c878; box-shadow: 0 0 18px rgba(240, 185, 95, .75); } }
 /* on a short screen the way back stands up there as well: it goes under the leaves */
-@media (max-width: 620px) and (orientation: portrait) and (max-height: 760px) { :root:has(#almanac:not(.gone)) #back { top: calc(var(--top) + 50px); } :root:has(#almanac:not(.gone)) #lesson { top: calc(var(--top) + 146px); } }
+@media (max-width: 620px) and (orientation: portrait) and (max-height: 760px) { :root:has(#almanac:not(.gone)) #back { top: calc(var(--top) + 50px); } :root:has(#almanac:not(.gone)) :is(#lesson, #entry) { top: calc(var(--top) + 104px); } :root:has(#almanac:not(.gone)):has(#entry:not(.gone)) #lesson { top: calc(var(--top) + 146px); } }
+/* and on the narrowest ones there is no room for four leaves beside the buttons: they go under it */
+@media (max-width: 353px) and (orientation: portrait) { #almanac { top: calc(var(--top) + 54px); } } @media (max-width: 353px) and (orientation: portrait) and (max-height: 760px) { :root:has(#almanac:not(.gone)) #back { top: var(--top); } }

@@ -1,7 +1,7 @@
 /** Opens the house: builds the room, shows the title, runs the frames. */
 import * as THREE from 'three';
 import { endLoops } from './core/audio.ts';
-import { firstPicture, holdOn, watchEnd } from './core/device.ts';
+import { firstPicture, forHand, holdOn, watchEnd } from './core/device.ts';
 import { Engine, TIERS, type Quality } from './core/engine.ts';
 import { handleBack } from './core/back.ts';
 import { goingOn, goOn, goOnToRoom, onLost, strained } from './core/lost.ts';
@@ -33,7 +33,7 @@ async function start() {
     lost = true; load.classList.remove('gone');
     const on = !!place && place.playing; if (on) write(place!.s);
     return on;
-  }, (again) => { load.replaceChildren(el('div', { text: 'The picture was lost. Your game is kept.' }), el('div', { text: 'Tap to go on.' })); load.onclick = again; });
+  }, (again) => { load.replaceChildren(el('div', { text: 'The picture was lost. Your game is kept.' }), el('div', { text: forHand('Tap to go on.') })); load.onclick = again; });
   await step(0.08);
   const mats = makeMats(e.renderer, TIERS[quality].tex);
   await step(0.15);
@@ -97,7 +97,7 @@ async function start() {
   function loop(now: number) {
     requestAnimationFrame(loop);
     if (hook.manual || lost) { last = now; return; }
-    if (innerWidth !== wide || innerHeight !== tall) sized();
+    if ((innerWidth !== wide || innerHeight !== tall) && (window.visualViewport?.scale ?? 1) < 1.01) sized();
     // sixty pictures a second while something moves, thirty while only the rain does
     // (with the battery saver, thirty and fifteen); the title screen only turns slowly
     const gap = now - last, least = settings.saver ? (busy ? 30 : 62) : busy && !roam ? 14 : 30;

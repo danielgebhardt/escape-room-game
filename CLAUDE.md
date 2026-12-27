@@ -4,7 +4,7 @@ An original first-person puzzle adventure (Three.js, TypeScript, Vite), played i
 The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conservatory, the Model Room, the nursery and the Winding Room are finished; the house is outlined in `SPOILERS-story.md`, and what each room must do and how to build one is in `SPOILERS-rooms.md`.
 
 ## Rules
-- The owner plays it without knowing the plot or the solutions: keep both out of replies, PR text, commit messages and pictures.
+- The owner has finished the game (2026-12-26), so replies to them may name plot and solutions. Their family plays it without knowing either: keep both out of PR text, commit messages and anything else that is public.
 - Original story, names, art and music only.
 - Hints only when asked for (the butler's speaking tube), three a step, `src/story/hints.ts`. Nothing else in the game may give an answer away.
 - When something hidden changes, the player must be able to see it. No two puzzles in the house may work the same way.
@@ -25,7 +25,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - Every `e2e/*.ts` plays what is in `dist/`: run `npm run build` first, also after a pull, or it checks the old game.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - `npx tsx e2e/keeping.ts --touch --size=390x844`: Start over, the Back button, leaving in the middle of something, papers in the ledger, bringing back the game before. `tests/keeping.test.ts` has the rules behind it.
-- `npx tsx e2e/devices.ts [--touch --size=375x553]`: what differs between devices (sound after the first tap, words for a finger or a mouse, trackpad, an iPhone's picture, a game closed in the first moments of a room) and that no button lies over small things or other buttons on a short screen. Run it at 375x553 (an iPhone in Safari) after moving any button.
+- `npx tsx e2e/devices.ts [--touch --size=375x553]`: what differs between devices (sound after the first tap, words for a finger or a mouse, trackpad, an iPhone's picture, a game closed in the first moments of a room) and that no button lies over small things or other buttons on a short screen. Run it at 375x553 (an iPhone in Safari) and 320x568 after moving any button.
 - `npx tsx e2e/touch.ts --touch --part=touch|slip`: the ring under a finger, a tap made while walking, the edges of close views; the slip in the hall.
 - `check.yml` runs the tests, a build and half of the first room by touch on every pull request.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
