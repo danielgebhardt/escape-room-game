@@ -103,7 +103,13 @@ export class Game extends Place {
     super.set(s);
   }
   protected arrive(from: PlaceId | 'new' | null) {
-    if (from !== 'new') { this.view.face(from ? V(0.6, 1.4, 2.8) : V(0.45, 1.4, -2.8)); return; }
+    // closed while the letter was still being read: then the game has not begun yet
+    if (from !== 'new' && (this.s.pocket || this.s.lots.includes('letter'))) {
+      this.view.face(from ? V(0.6, 1.4, 2.8) : V(0.45, 1.4, -2.8));
+      // the game was closed before the first step
+      if (!this.s.said.includes('walk')) this.howTo();
+      return;
+    }
     void this.act(async () => {
       await this.view.go('front', { time: 0.01 }); this.view.face(V(0.6, 1.3, 2.8));
       await this.ui.paper(LETTER, false, 'Put the letter down');
@@ -111,9 +117,10 @@ export class Game extends Place {
       sfx.bolt(); await wait(0.5); sfx.bolt(); this.say('The front door has bolted itself behind me. The letter did say that was normal.');
       await wait(2.2);
       await this.view.go('hub', { time: 2.4 });
-      this.ui.teach('Drag to look around. Tap something to walk over to it.'); this.lessonT = 60;
+      this.howTo();
     });
   }
+  private howTo() { this.teach('Drag to look around. Tap something to walk over to it.', 60); }
   protected live(dt: number): boolean {
     this.room.carryTo(this.e.camera);
     this.storm(dt); this.lights(dt); this.weigh(dt); this.remark(dt); this.turnWorks(dt); this.sway();

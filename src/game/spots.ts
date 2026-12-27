@@ -77,8 +77,10 @@ const MAXFOV = 66;
 export const openFov = (aspect: number) => (aspect < 0.8 ? 74 : aspect < 1.3 ? 66 : 58);
 /** a phone held sideways: hardly any height, and what you carry stands at the right edge */
 const sideways = (aspect: number) => aspect > 1 && typeof innerHeight === 'number' && innerHeight < 500;
-/** Where the eye goes for a spot, on a screen of this shape; `used` = how much of the height the buttons leave free. */
-export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = sideways(aspect) ? 0.95 : 0.84): Pose {
+/** how much of the height the buttons leave free: on a short screen held upright they take a bigger part of it */
+const free = (aspect: number) => sideways(aspect) ? 0.95 : aspect < 1 && typeof innerHeight === 'number' ? Math.min(0.84, 1 - 150 / innerHeight) : 0.84;
+/** Where the eye goes for a spot, on a screen of this shape; `used` = how much of the height is free. */
+export function pose(s: Spot, aspect: number, box: Bounds = BOUNDS, used = free(aspect)): Pose {
   const lying = sideways(aspect), fit = (lying && s.low) || s.fit;
   const at = V(s.at), to = V(s.to), dir = to.clone().sub(at);
   let d = dir.length();

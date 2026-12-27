@@ -77,8 +77,14 @@ export class Touch {
     const up = (e: PointerEvent) => this.end(e, e.type === 'pointercancel');
     canvas.addEventListener('pointerup', up, { signal }); canvas.addEventListener('pointercancel', up, { signal });
     canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); if ((e as PointerEvent).pointerType !== 'touch') this.onBack(); }, { signal });
-    let wheel = 0;
-    canvas.addEventListener('wheel', (e) => { e.preventDefault(); const now = performance.now(); if (e.deltaY > 0 && Math.abs(e.deltaY) > 8 && now - wheel > 900) { wheel = now; this.onBack(); } }, { passive: false, signal });
+    // one turn of the wheel, or one sweep over a trackpad with all that rolls on after it, is one step back; sideways, or away from you, is none
+    let last = -1e9, sum = 0, stepped = false;
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault(); const now = performance.now(); if (now - last > 250) { sum = 0; stepped = false; } last = now;
+      // a pinch on a trackpad comes as a wheel with Ctrl held, in small numbers
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) sum += e.deltaY * (e.deltaMode ? 30 : e.ctrlKey ? 4 : 1);
+      if (sum > 40 && !stepped) { stepped = true; this.onBack(); }
+    }, { passive: false, signal });
   }
   /** Makes a box that can be touched, `size` metres big, at `at` in `parent`. */
   add(id: string, parent: THREE.Object3D, size: V3, at: V3, o: { at: string[]; on?: () => boolean; tap?: Hot['tap']; drag?: Hot['drag']; rot?: V3; first?: boolean; kin?: string; shape?: Hot['shape'] }): Hot {

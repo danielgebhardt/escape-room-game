@@ -13,7 +13,7 @@ export function heed(s: State, at: PlaceId, spot: string) { s.mind = BOOKS[at].m
 /** The next hint, or the last one again; without an id once the room has nothing left to do. */
 export function hint(s: State, at: PlaceId): { id: string | null; line: string; n: number; more: boolean } {
   const st = step(s, at);
-  if (!st) return { id: null, line: BOOKS[at].done, n: 0, more: false };
+  if (!st) { const b = BOOKS[at], next = b.next?.(s); return { id: null, line: next ? `${b.done} ${next}` : b.done, n: 0, more: false }; }
   const n = Math.min(s.hints[st.id] ?? 0, 2);
   return { id: st.id, line: st.lines[n], n, more: n < 2 };
 }

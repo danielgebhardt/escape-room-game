@@ -1,6 +1,6 @@
 /** The Conservatory of Four Winters: what is remembered, what can be carried, its hints and its ledger entries. */
 import { climbable, grow, inHand, lily, unlocks, warm, type Buried, type Caps, type Lily, type Year } from '../puzzles/winters.ts';
-import type { Book, Lot, Step } from './book.ts';
+import { onward, type Book, type Lot, type Step } from './book.ts';
 import { hung } from './hall.ts';
 import type { State } from './state.ts';
 
@@ -178,4 +178,4 @@ const LOTS: Lot[] = [
   { id: 'cv-lily', name: 'A four-winter lily', say: 'A lily as wide as a cartwheel, seven years in the making. I have been standing here for some time.', worth: 'Nothing of value', note: 'I looked for a number. There is no number.' },
 ];
 const MINDS: Record<string, string> = { dome: 'vine', lock: 'tree', niche: 'tree', lion: 'tree', acorn: 'tree', spout: 'lily', lily: 'lily', heart: 'lily' };
-export const CONSERVATORY: Book = { name: 'The Conservatory of Four Winters', lots: LOTS, steps: STEPS, minds: (spot, s) => (spot === 'bed' ? (s.conservatory.bulb ? 'lily' : 'vine') : MINDS[spot]), done: 'Everything in there has grown as far as it is going to tonight.' };
+export const CONSERVATORY: Book = { name: 'The Conservatory of Four Winters', lots: LOTS, steps: STEPS, minds: (spot, s) => (spot === 'bed' ? (s.conservatory.bulb ? 'lily' : 'vine') : MINDS[spot]), done: 'Everything in here has grown as far as it is going to tonight.', next: onward };

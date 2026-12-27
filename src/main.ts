@@ -1,6 +1,7 @@
 /** Opens the house: builds the room, shows the title, runs the frames. */
 import * as THREE from 'three';
 import { endLoops } from './core/audio.ts';
+import { firstPicture, forHand, holdOn, watchEnd } from './core/device.ts';
 import { Engine, TIERS, type Quality } from './core/engine.ts';
 import { handleBack } from './core/back.ts';
 import { goingOn, goOn, goOnToRoom, onLost, strained } from './core/lost.ts';
@@ -20,9 +21,10 @@ document.body.append(load);
 /** shows how far along the building is, and lets the page breathe */
 const step = async (k: number) => { bar.style.setProperty('--k', String(k)); await new Promise((r) => (document.hidden ? setTimeout(r, 0) : requestAnimationFrame(() => setTimeout(r, 0)))); };
 
-function pick(): Quality { if (settings.quality !== 'auto') return settings.quality; return strained() || (navigator.hardwareConcurrency ?? 8) < 4 ? 'low' : 'medium'; }
+function pick(): Quality { if (settings.quality !== 'auto') return settings.quality; return firstPicture(strained() || settings.light); }
 
 async function start() {
+  if (watchEnd() && !settings.light) { settings.light = true; keepSettings(); }
   await step(0.03);
   await Promise.all(['24px "IM Fell English"', 'italic 24px "IM Fell English"', '24px "Special Elite"'].map((f) => document.fonts.load(f)));
   const quality = pick(), e = new Engine(document.getElementById('app')!, quality);
@@ -31,7 +33,7 @@ async function start() {
     lost = true; load.classList.remove('gone');
     const on = !!place && place.playing; if (on) write(place!.s);
     return on;
-  }, (again) => { load.replaceChildren(el('div', { text: 'The picture was lost. Your game is kept.' }), el('div', { text: 'Tap to go on.' })); load.onclick = again; });
+  }, (again) => { load.replaceChildren(el('div', { text: 'The picture was lost. Your game is kept.' }), el('div', { text: forHand('Tap to go on.') })); load.onclick = again; });
   await step(0.08);
   const mats = makeMats(e.renderer, TIERS[quality].tex);
   await step(0.15);
@@ -61,12 +63,12 @@ async function start() {
     return true;
   };
   /** everything from the very beginning */
-  const anew = async () => { const old = kept(); if (old) setAside(old); await dark(); const s = fresh(); if ((place!.id !== 'receiving' || place!.broken) && !(await enter('receiving', s))) return; place!.begin(s, 'new'); fadeTo = 1; };
+  const anew = async () => { holdOn(); const old = kept(); if (old) setAside(old); await dark(); const s = fresh(); if ((place!.id !== 'receiving' || place!.broken) && !(await enter('receiving', s))) return; place!.begin(s, 'new'); fadeTo = 1; };
   const kept = () => { const s = read(); return s && (s.pocket || s.time > 30) ? s : null; };
   const title = () => {
     const bad = damaged(), at = kept(), old = !at || at.time < YOUNG ? before() : null;
     const going = (s: State) => { const m = Math.max(1, Math.round(s.time / 60)); return `${m} minute${m === 1 ? '' : 's'} in`; };
-    const resume = (s: State) => { roam = false; void dark().then(async () => { if ((place!.id !== s.at || place!.broken) && !(await enter(s.at, s))) return; place!.begin(s, null); fadeTo = 1; }).catch(failed); };
+    const resume = (s: State) => { holdOn(); roam = false; void dark().then(async () => { if ((place!.id !== s.at || place!.broken) && !(await enter(s.at, s))) return; place!.begin(s, null); fadeTo = 1; }).catch(failed); };
     roam = true;
     ui.title({
       going: at ? going(at) : null,
@@ -95,6 +97,7 @@ async function start() {
   function loop(now: number) {
     requestAnimationFrame(loop);
     if (hook.manual || lost) { last = now; return; }
+    if ((innerWidth !== wide || innerHeight !== tall) && (window.visualViewport?.scale ?? 1) < 1.01) sized();
     // sixty pictures a second while something moves, thirty while only the rain does
     // (with the battery saver, thirty and fifteen); the title screen only turns slowly
     const gap = now - last, least = settings.saver ? (busy ? 30 : 62) : busy && !roam ? 14 : 30;
@@ -121,9 +124,11 @@ async function start() {
     if (slow > 1 && n < 6) { slow = 0; floor = trying ? n + 1 : floor; trying = false; settings.step = n + 1; } else if (quick > 60e3 && n > floor) { quick = 0; trying = true; settings.step = n - 1; } else { if (quick > 20e3) trying = false; return; }
     coarse(settings.step); keepSettings();
   }
-  let busy = true, touched = 0;
+  let busy = true, touched = 0, wide = innerWidth, tall = innerHeight;
+  /** an iPhone that is turned says so before it knows its new size, so the size is also looked at with every picture */
+  function sized() { wide = innerWidth; tall = innerHeight; e.resize(); place?.view.resize(); under = 0; }
   for (const t of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(t, () => { touched = Date.now(); }, { passive: true, capture: true });
-  addEventListener('resize', () => { e.resize(); place?.view.resize(); under = 0; });
+  addEventListener('resize', () => sized());
   document.addEventListener('visibilitychange', () => { under = 0; });
   handleBack(() => onWay || (!!place && (place.playing || ui.covered)), () => { if (onWay) return; if (place?.playing) place.phoneBack(); else ui.goBack(); });
   if (settings.step || settings.saver) coarse(settings.step);

@@ -156,7 +156,7 @@ export abstract class Place {
     if (this.spots[to].free) { sfx.step(); void this.view.go(to, { faceTo: new THREE.Vector3(...s.to) }); } else void this.view.go(to);
   }
   private key(k: KeyboardEvent) {
-    if (!this.playing || this.ui.covered) return;
+    if (!this.playing || this.ui.covered || k.ctrlKey || k.metaKey || k.altKey) return;
     if (k.key === 'Escape' || k.key === 'Backspace') { k.preventDefault(); if (this.ui.selected) this.ui.select(null); else this.back(); return; }
     const d = { ArrowLeft: [60, 0], a: [60, 0], ArrowRight: [-60, 0], d: [-60, 0], ArrowUp: [0, 40], w: [0, 40], ArrowDown: [0, -40], s: [0, -40] }[k.key];
     if (d && this.free) this.view.look(d[0], d[1]);

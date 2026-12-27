@@ -45,7 +45,7 @@ if (rooms.includes('again')) {
   // with somebody looking on, it tries three times, then asks
   for (let i = 0; i < 3; i++) { await away(false); await p.evaluate(() => { (window as any).__nov.manual = true; }); log(`lost while playing, ${i + 1}`); }
   await p.evaluate(() => (window as any).__nov.engine.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
-  await p.locator('#load', { hasText: 'Tap to go on' }).click(); await p.waitForFunction('!window.__nov', null, { timeout: 5000 }).catch(() => null); await ready(); log('after three times it waits for a tap');
+  await p.locator('#load', { hasText: /(Tap|Click) to go on/ }).click(); await p.waitForFunction('!window.__nov', null, { timeout: 5000 }).catch(() => null); await ready(); log('after three times it waits for a tap');
 }
 const bad = errors.filter((e) => !/context|WebGL/i.test(e)); if (bad.length) await fail(bad.join('\n'));
 log('the picture comes back'); await done(0);

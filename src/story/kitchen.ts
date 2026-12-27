@@ -2,7 +2,7 @@
 import { docked, FLAGS, HARBOR, HIGH, LOW, PLACES, quay, rests, START, type Boat } from '../puzzles/gravy.ts';
 import { CALL } from '../puzzles/pans.ts';
 import { ANSWER, content, LOOSE, nobody, seat, type Seats } from '../puzzles/seating.ts';
-import type { Book, Lot, Step } from './book.ts';
+import { onward, type Book, type Lot, type Step } from './book.ts';
 import { hung } from './hall.ts';
 import type { State } from './state.ts';
 
@@ -288,4 +288,4 @@ const LOTS: Lot[] = [
   { id: 'k_lamps', name: 'Three ship\'s lamps', say: 'Three ship\'s lamps, sealed against the wet. They came on when I came in, and nobody has explained that.', worth: '4 pounds', note: 'They seem to know me.' },
   { id: 'k_soup', name: 'A bowl of soup', say: '', worth: 'Nothing of value', note: 'It was for somebody. That was the whole of it.' },
 ];
-export const KITCHEN: Book = { name: 'The Kitchen Below the Tide', lots: LOTS, steps: STEPS, done: 'The kitchen has nothing more to ask of you. It would like you to stay for supper.', papers: [{ name: 'The cook’s note about the seats', read: (s) => s.kitchen.paper, text: SEATNOTE, hand: true }, { name: 'The recipe', read: (s) => s.lots.includes('k_recipe'), text: RECIPE }] };
+export const KITCHEN: Book = { name: 'The Kitchen Below the Tide', lots: LOTS, steps: STEPS, done: 'The kitchen has nothing more to ask of you. It would like you to stay for supper.', next: onward, papers: [{ name: 'The cook’s note about the seats', read: (s) => s.kitchen.paper, text: SEATNOTE, hand: true }, { name: 'The recipe', read: (s) => s.lots.includes('k_recipe'), text: RECIPE }] };
