@@ -279,18 +279,18 @@ export class UI {
       vol('sound'); vol('music');
       step('Brightness', () => ['Darkest', 'Darker', 'Normal', 'Brighter', 'Brightest'][settings.bright - 1], (d) => { settings.bright = Math.max(1, Math.min(5, settings.bright + d)); });
       const Q = ['auto', 'low', 'medium', 'high'] as const, QN = { auto: 'Automatic', low: 'Light', medium: 'Fine', high: 'Finest' };
-      const was = settings.quality;
+      const was = settings.quality, light = settings.light, other = () => settings.quality !== was || (was === 'auto' && settings.light !== light);
       step('Picture', () => QN[settings.quality], (d) => { settings.quality = Q[(Q.indexOf(settings.quality) + d + 4) % 4]; settings.light = false; });
       step('Battery saver', () => (settings.saver ? 'On' : 'Off'), () => { settings.saver = !settings.saver; });
       step('Text', () => (settings.text === 'large' ? 'Large' : 'Normal'), () => { settings.text = settings.text === 'large' ? 'normal' : 'large'; document.body.classList.toggle('large', settings.text === 'large'); });
       if (document.documentElement.requestFullscreen) c.append(el('div', { class: 'row' }, el('span', { text: 'Full screen' }), el('span', { class: 'set' }, el('button', { text: 'Switch', click: () => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => {}); } }))));
       c.append(el('p', { text: this.keeps ? 'Your game is saved after everything you do.' : 'This browser is not letting the game be saved. It will be lost when you close the page.' }));
       (c.lastChild as HTMLElement).style.cssText = 'color:var(--dim);font-size:.86em;text-align:center;margin:12px 0 4px';
-      const end = () => { shut(); done(); if (settings.quality !== was) o.quality(); };
-      if (o.card) c.append(el('button', { class: 'wide', text: 'See the closing card', click: () => { end(); if (settings.quality === was) o.card!(); } }));
+      const end = () => { shut(); done(); if (other()) o.quality(); };
+      if (o.card) c.append(el('button', { class: 'wide', text: 'See the closing card', click: () => { end(); if (!other()) o.card!(); } }));
       const again = el('button', { class: 'wide', text: 'Start the game over' });
       again.onclick = () => void this.startOver().then((yes) => { if (yes) { shut(); done(); o.restart(); } });
-      c.append(again, el('button', { class: 'wide', text: 'Title screen', click: () => { shut(); done(); o.quit(settings.quality !== was); } }), el('div', { class: 'foot' }, el('button', { class: 'wide main', text: 'Back to the room', click: end })));
+      c.append(again, el('button', { class: 'wide', text: 'Title screen', click: () => { shut(); done(); o.quit(other()); } }), el('div', { class: 'foot' }, el('button', { class: 'wide main', text: 'Back to the room', click: end })));
       const shut = this.veil(c, end);
     });
   }

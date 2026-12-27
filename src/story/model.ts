@@ -192,7 +192,7 @@ const STEPS: Step[] = [
     'Whatever is set down in the attic of the model stands in this room, twelve times as large.',
     'Pick the tiny key and tap a free star in the attic of the model. Step back, and take the key from the same star in this room.'] },
 ];
-export const MODEL: Book = { name: 'The Model Room', lots: LOTS, steps: STEPS, done: 'There is nothing more to find in here, in either size.', next: (s) => (s.hall.gate ? onward(s) : 'You have the stair key now. It opens the gate at the end of the hall. Do take care on your way down, for all our sakes.'), papers: [{ name: 'The sheet from the cupboard', read: (s) => s.model.box, get text() { return AUDIENCE; } }, { name: 'The label on the tin', read: (s) => s.model.tin, get text() { return TIN; } }, { name: 'A letter from the firm', read: (s) => s.model.mail === 2, get text() { return MAIL; } }] };
+export const MODEL: Book = { name: 'The Model Room', lots: LOTS, steps: STEPS, done: 'There is nothing more that you have to do in here, in either size.', next: (s) => (s.hall.gate ? onward(s) : 'You have the stair key now. It opens the gate at the end of the hall. Do take care on your way down, for all our sakes.'), papers: [{ name: 'The sheet from the cupboard', read: (s) => s.model.box, get text() { return AUDIENCE; } }, { name: 'The label on the tin', read: (s) => s.model.tin, get text() { return TIN; } }, { name: 'A letter from the firm', read: (s) => s.model.mail === 2, get text() { return MAIL; } }] };
 
 /** what lies in the cupboard with the figures */
 export const AUDIENCE = {

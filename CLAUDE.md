@@ -27,7 +27,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `npx tsx e2e/keeping.ts --touch --size=390x844`: Start over, the Back button, leaving in the middle of something, papers in the ledger, bringing back the game before. `tests/keeping.test.ts` has the rules behind it.
 - `npx tsx e2e/devices.ts [--touch --size=375x553]`: what differs between devices (sound after the first tap, words for a finger or a mouse, trackpad, an iPhone's picture, a game closed in the first moments of a room) and that no button lies over small things or other buttons on a short screen. Run it at 375x553 (an iPhone in Safari) and 320x568 after moving any button.
 - `npx tsx e2e/touch.ts --touch --part=touch|slip`: the ring under a finger, a tap made while walking, the edges of close views; the slip in the hall.
-- `check.yml` runs the tests, a build and half of the first room by touch on every pull request.
+- `check.yml` runs the tests, a build, half of the first room by touch and `devices.ts` at 375x553 on every pull request.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
 
 ## Code map

@@ -21,7 +21,7 @@ for (const s of list) {
     n.run = run;
     const m = await import(/* @vite-ignore */ '/src/story/state.ts' as string);
     const f = m.fresh();
-    const own = JSON.parse(st || '{}'), full = { ...f, ...own, said: ['walk', 'back', 'use', ...(own.said ?? [])] };
+    const own = JSON.parse(st || '{}'), full = { ...f, ...own, said: ['walk', 'back', 'use', ...(own.said ?? [])], lots: ['letter', ...(own.lots ?? [])] };
     // a room's own part of the state may be given in part
     for (const k of ['hall', 'kitchen', 'conservatory', 'model', 'nursery', 'winding']) full[k] = { ...f[k], seen: true, ...own[k] };
     const [room, spot2] = sp.includes(':') ? sp.split(':') : ['receiving', sp];
