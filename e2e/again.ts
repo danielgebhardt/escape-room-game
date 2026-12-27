@@ -62,8 +62,9 @@ if (part('full')) {
 }
 if (part('memory')) {
   // nothing can be kept: the title screen goes on with what was played, not with what was kept long ago
-  await from(FIRST); await p.evaluate(() => { const n = (window as any).__nov; Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; n.game.s.lamp = true; n.game.s.time = 1500; n.game.keep(); n.ui.onMenu(); });
+  await from(FIRST); await p.evaluate(() => { const n = (window as any).__nov; (window as any).__put = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('QuotaExceededError'); }; n.game.s.lamp = true; n.game.s.time = 1500; n.game.keep(); n.ui.onMenu(); });
   await p.waitForTimeout(500); await push('.veil:not(.gone) button:has-text("Title screen")'); await run(3); await p.waitForTimeout(600); await push('#title button:has-text("Continue")'); await run(3); await settle(); await must('the game goes on from memory', (s) => s.lamp && s.time >= 1500);
+  await p.evaluate(() => { Storage.prototype.setItem = (window as any).__put; });
 }
 if (part('butler')) {
   // rung for in the middle of something, he lets its last line be read
