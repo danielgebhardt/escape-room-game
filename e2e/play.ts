@@ -3,7 +3,7 @@
  *   npx tsx e2e/play.ts [--size=1280x760|390x844|844x390] [--touch] [--shots=<dir>] [--from=reception|--to=reception: one half only] [--quick: never closes and reopens the page]
  * The game's clock is stepped by hand without drawing, so a run takes about a minute even without a graphics card.
  */
-import { arg, back, click, drag, fail, finish, H, home, item, must, open, p, path_, pic, point, reload, run, settle, state, store, tap, TOUCH, use, W, where } from './kit.ts';
+import { arg, back, click, drag, fail, finish, H, home, item, must, open, p, path_, pic, point, press, reload, run, settle, state, store, tap, TOUCH, use, W, where } from './kit.ts';
 
 /** the game as it stands before the last machine */
 const HALFWAY = { v: 1, time: 900, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, turn: 0, tilt: 0, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
@@ -16,8 +16,8 @@ await click('Put the letter down'); await run(6); await settle();
 await must('begun, in the middle of the room', (s) => s.spot === 'hub' && s.lots.includes('letter'));
 await pic('hub');
 // a hint, only when asked for
-await p.locator('button[aria-label="Ask the butler for a hint"]').click(); await p.waitForTimeout(300);
-for (let i = 0; i < 3; i++) await p.locator('.voice .main').click();
+await press('button[aria-label="Ask the butler for a hint"]'); await p.waitForTimeout(300);
+for (let i = 0; i < 3; i++) await press('.voice .main');
 if (!/pocket/i.test((await p.locator('.voice .line').textContent()) ?? '')) await fail('the third hint does not say what to do');
 await click('Thank you, that is all');
 // the coat

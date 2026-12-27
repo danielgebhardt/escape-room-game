@@ -178,4 +178,4 @@ const LOTS: Lot[] = [
   { id: 'cv-lily', name: 'A four-winter lily', say: 'A lily as wide as a cartwheel, seven years in the making. I have been standing here for some time.', worth: 'Nothing of value', note: 'I looked for a number. There is no number.' },
 ];
 const MINDS: Record<string, string> = { dome: 'vine', lock: 'tree', niche: 'tree', lion: 'tree', acorn: 'tree', spout: 'lily', lily: 'lily', heart: 'lily' };
-export const CONSERVATORY: Book = { name: 'The Conservatory of Four Winters', lots: LOTS, steps: STEPS, minds: (spot, s) => (spot === 'bed' ? (s.conservatory.bulb ? 'lily' : 'vine') : MINDS[spot]), done: 'Everything in there has grown as far as it is going to tonight.' };
+export const CONSERVATORY: Book = { name: 'The Conservatory of Four Winters', lots: LOTS, steps: STEPS, minds: (spot, s) => (spot === 'bed' ? (s.conservatory.bulb ? 'lily' : 'vine') : MINDS[spot]), done: 'Everything in here has grown as far as it is going to tonight.', next: (s) => (s.hall.gate ? null : 'What you found here belongs in the hall. Ask me again there.') };

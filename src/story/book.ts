@@ -16,5 +16,5 @@ export interface Step {
 export interface PaperText { title: string; sub: string; body: string[] }
 /** What has been read stays in the ledger to be read again, so that no rule has to be remembered. */
 export interface Paper { name: string; read: (s: State) => boolean; text: PaperText; /** written by hand */ hand?: boolean }
-/** `done` is what the butler says once every step of the room is behind you. */
-export interface Book { name: string; lots: Lot[]; steps: Step[]; done: string; papers?: Paper[]; /** the part of the room that belongs to a spot (see `Step.about`) */ minds?: (spot: string, s: State) => string | undefined }
+/** `done` is what the butler says once every step of the room is behind you, and `next` where to go from there, as long as there is somewhere to go. */
+export interface Book { name: string; lots: Lot[]; steps: Step[]; done: string; next?: (s: State) => string | null; papers?: Paper[]; /** the part of the room that belongs to a spot (see `Step.about`) */ minds?: (spot: string, s: State) => string | undefined }

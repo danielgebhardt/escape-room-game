@@ -6,3 +6,5 @@ export const BEFORE_KEY = 'nov.before.v1', DAMAGED_KEY = 'nov.damaged.v1';
 export const SETTINGS_KEY = 'nov.settings.v1';
 /** in the session only: the page is loading itself again (`core/lost.ts`) */
 export const AGAIN_KEY = 'nov.again.v1';
+/** in the session only: the page is in sight (`core/device.ts`) */
+export const ALIVE_KEY = 'nov.alive.v1';

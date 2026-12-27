@@ -3,6 +3,7 @@ import { chromium, type CDPSession } from 'playwright';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { ANSWER } from '../src/puzzles/gears.ts';
 
 export const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1];
 export const [W, H] = (arg('size') ?? '1280x760').split('x').map(Number), TOUCH = process.argv.includes('--touch'), SHOTS = arg('shots'), QUICK = process.argv.includes('--quick');
@@ -70,6 +71,8 @@ export async function path_(pts: number[][]) {
 }
 export async function item(i: string) { const l = p.locator(`#bar [data-item="${i}"]`); if (!(await l.count())) await fail(`${i} is not among the things carried`); if (TOUCH) await l.tap(); else await l.click(); await run(0.1); }
 export async function use(i: string, on: string, most = 30) { await item(i); await tap(on, most); }
+/** a button of the page, with whatever this run has: a mouse's click right after a finger's tap is taken for the same tap */
+export async function press(css: string) { const l = p.locator(css); if (TOUCH) await l.tap(); else await l.click(); }
 export async function click(text: string) { const l = p.locator('button', { hasText: text }).last(); if (TOUCH) await l.tap(); else await l.click(); await p.waitForTimeout(380); await run(0.1); await settle(); }
 export async function back() { await click('Step back'); }
 export async function home() { for (let i = 0; i < 4 && (await state()).spot !== 'hub'; i++) await back(); }
@@ -90,6 +93,8 @@ export async function reload(what: string) { if (QUICK) return; const a = await 
 
 /** Begins from a stored game instead of the very start. `--with=<file>`: from the game another run kept with `--keep=<file>`, at this one's door (`tools/house.ts` plays the whole house like that). */
 export const store = (own_: { at?: string; [k: string]: unknown }) => { const f = arg('with'), kept = f ? JSON.parse(fs.readFileSync(f, 'utf8')) : null, s = kept ? { ...kept, at: own_.at ?? kept.at } : own_; return p.addInitScript(`if (!localStorage.getItem('nov.save.v1')) localStorage.setItem('nov.save.v1', ${JSON.stringify(JSON.stringify(s))});`); };
+/** a game at the door of the hall, with the first room behind it */
+export const DOOR = { v: 1, at: 'hall', time: 1800, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 export async function finish(what: string) { const k = arg('keep'); if (k) fs.writeFileSync(k, (await p.evaluate(() => { (window as any).__nov.game.keep(); return localStorage.getItem('nov.save.v1'); })) ?? ''); if (errors.length) await fail('there were errors on the page'); log(`${what} at ${W}x${H}${TOUCH ? ' by touch' : ''}`); await done(0); }
 process.on('unhandledRejection', (e) => void fail(String(e).slice(0, 700)));
 process.on('uncaughtException', (e) => void fail(String(e).slice(0, 700)));

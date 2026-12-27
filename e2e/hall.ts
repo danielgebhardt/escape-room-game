@@ -3,12 +3,10 @@
  *   npx tsx e2e/hall.ts [--size=390x844] [--touch] [--shots=<dir>] [--from=wings|gate] [--to=wings|model] [--quick]
  */
 import { repairModel } from '../src/story/model.ts';
-import { ANSWER } from '../src/puzzles/gears.ts';
 import { repairKitchen } from '../src/story/kitchen.ts';
 import { repairConservatory } from '../src/story/conservatory.ts';
-import { arg, back, click, finish, home, must, open, p, pic, reload, run, settle, state, store, tap, use } from './kit.ts';
+import { arg, back, click, DOOR, finish, home, must, open, p, pic, reload, run, settle, state, store, tap, use } from './kit.ts';
 
-const DOOR = { v: 1, at: 'hall', time: 1800, pocket: true, cabinet: true, pan: ['breath', 'word', 'wishbone', 'apology'], scale: true, lamp: true, moth: true, sheet: true, fire: true, table: { clock: 250, globe: 20, bust: 45, candles: [true, false, true, true, false] }, painted: true, key: true, bird: true, song: true, egg: true, eggOpen: true, gear: true, staff: true, layout: { ...ANSWER }, face: true, ticket: 'given', knob: true, fitted: true, door: true, lots: ['letter', 'coat'], said: ['walk', 'back', 'hand', 'use', 'ember'] };
 /** the conservatory, when it has given what it has to give */
 const GROWN = repairConservatory({ seen: true, pane: true });
 const COOKED = repairKitchen({ seen: true, pane: true });

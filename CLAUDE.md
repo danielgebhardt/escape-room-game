@@ -25,6 +25,7 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - Every `e2e/*.ts` plays what is in `dist/`: run `npm run build` first, also after a pull, or it checks the old game.
 - `npx tsx tools/see.ts <dir> "name=room:spot|{state}|code"`: pictures of any spot in any state (needs the dev server). `window.__nov` is the hook for all of these.
 - `npx tsx e2e/keeping.ts --touch --size=390x844`: Start over, the Back button, leaving in the middle of something, papers in the ledger, bringing back the game before. `tests/keeping.test.ts` has the rules behind it.
+- `npx tsx e2e/devices.ts [--touch --size=375x553]`: what differs between devices (sound after the first tap, words for a finger or a mouse, trackpad, an iPhone's picture, a game closed in the first moments of a room) and that no button lies over small things or other buttons on a short screen. Run it at 375x553 (an iPhone in Safari) after moving any button.
 - `npx tsx e2e/touch.ts --touch --part=touch|slip`: the ring under a finger, a tap made while walking, the edges of close views; the slip in the hall.
 - `check.yml` runs the tests, a build and half of the first room by touch on every pull request.
 - Every push to `main` tests, builds and deploys to https://danielgebhardt.github.io/escape-room-game/ (`.github/workflows/pages.yml`).
@@ -50,6 +51,10 @@ The Receiving Room, the Hall of Other Weather (the hub), the kitchen, the Conser
 - `src/gfx/discard.ts`: `discard` takes a thing off the graphics card with its materials, `release` leaves materials that others share.
 - `src/ui/`: buttons, captions, papers, ledger, menu, title; `forms.ts` = sheets to fill in. Any new sheet opens through `ui.veil()`, which ignores the click of the tap that opened it. Text goes through `quotes()`, because the typeface draws straight quotes as closing ones.
 - `src/core/lost.ts`: what was painted on the graphics card (`matgen.ts`, reflections, pictures of things) is gone once the browser takes the card back, so the page then loads itself again and goes on with the game.
+- `src/core/device.ts`: how fine the picture starts, noticing that the page ran out of memory (`nov.alive.v1`), asking the browser to keep the save, and `forHand` (lines are written with "Tap"; mouse players read "Click").
+- Short screens held upright (up to 760 px, an iPhone in Safari): the way back stands at the top left, under the almanac if that is there; `pose` leaves room for the buttons in pixels.
+- A scene that opens a room must come again if the game was closed before it was over: keep what it has given only once it is there (`arrive` in the hall and in `game.ts`).
+- `next` on a `Book`: where the butler sends somebody who asks in a finished room.
 - `src/main.ts`: loading, frame pacing (60 while something moves, 30 otherwise), quality that adapts.
 
 ## Adding to a game that people have saved

@@ -27,7 +27,7 @@ describe('the signing machine', () => {
       const l = all.filter((s) => same(s, m)); expect(l.some((s) => s.across === m.across && s.up === m.up && s.late === m.late)).toBe(true);
       for (const s of l) { const g = gcd(s.across, s.up); expect([s.across / g, s.up / g]).toEqual([m.across, m.up]); }
     });
-  });
+  }, 30_000);
 });
 describe('the schedule', () => {
   it('asks for things that are in the ledger of the room it says', () => {

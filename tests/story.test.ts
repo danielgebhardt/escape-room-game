@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { quotes } from '../src/core/quotes.ts';
 import { ANSWER } from '../src/puzzles/gears.ts';
@@ -44,6 +45,18 @@ describe('hints', () => {
     const s = fresh(); s.hints.coat = 9;
     expect(hint(s, 'receiving')).toMatchObject({ n: 2, more: false });
   });
+});
+
+describe('a room that is finished', () => {
+  const kept = (name: string) => repair(JSON.parse(readFileSync(new URL(`./kept/${name}.json`, import.meta.url), 'utf8')))!;
+  it('never leaves anybody without a word about where to go next', () => {
+    for (const at of ['kitchen', 'conservatory'] as const) { const h = hint(kept(at), at); expect(h.id, at).toBeNull(); expect(h.line).toMatch(/Ask me again there\.$/); expect(hint(kept(at), 'hall').id, at).not.toBeNull(); }
+    const up = kept('nursery');
+    expect(hint(up, 'nursery').line).toMatch(/blue door is open/); expect(hint(up, 'hall').line).toMatch(/through the blue door/);
+    expect(hint({ ...up, nursery: { ...up.nursery, up: false } }, 'hall').line).toMatch(/iron gate is open/); expect(hint(up, 'winding').id).not.toBeNull();
+  });
+  it('has nothing more to add once the house is done', () => { const s = kept('winding'); for (const at of PLACES) expect(hint(s, at).line, at).toBe(BOOKS[at].done); });
+  it('opens as it was kept by an older version', () => { for (const n of ['kitchen', 'conservatory', 'model', 'nursery', 'winding']) { const s = kept(n); expect(repair(JSON.parse(JSON.stringify(s))), n).toEqual(s); expect(s.lots.length, n).toBeGreaterThan(20); } });
 });
 
 describe('a kept game', () => {

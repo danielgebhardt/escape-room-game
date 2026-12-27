@@ -70,11 +70,11 @@ class Hall extends Place {
     if (from === 'kitchen' || from === 'conservatory') { void this.view.go('mid', { time: 0.01, faceTo: V([0, 1.5, -9]) }); return; }
     if (from === 'nursery' || from === 'winding') { void this.view.go('far', { time: 0.01, faceTo: V([0, 1.5, 0]) }); return; }
     if (from === 'model') { void this.view.go('far', { time: 0.01, faceTo: V([0.3, 1.4, -12]) }); return; }
-    if (h.seen) return;
-    h.seen = true; this.keep();
+    // whoever closed the game before the mail had come is still owed it
+    if (h.seen && (h.letter || s.said.includes('h-mail'))) return;
+    const back = h.seen; h.seen = true; this.keep();
     void this.act(async () => {
-      this.say('Four windows, four kinds of weather, and two windows with nothing in them at all.');
-      await wait(4.4);
+      if (!back) { this.say('Four windows, four kinds of weather, and two windows with nothing in them at all.'); await wait(4.4); } else await wait(1);
       sfx.tube(); await wait(0.9);
       const can = this.room.f.mail.can, y = can.position.y; can.visible = true; this.once('h-mail');
       await tween(0.35, (k) => { can.position.y = y + 0.4 * (1 - k); }, ease.in); sfx.put(); this.keep();

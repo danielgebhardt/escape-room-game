@@ -5,6 +5,7 @@ import '@fontsource/im-fell-english/400-italic.css';
 import '@fontsource/special-elite/400.css';
 import './style.css';
 import { hush, rouse, sfx, volumes } from '../core/audio.ts';
+import { forHand } from '../core/device.ts';
 import { keepSettings, settings } from '../core/settings.ts';
 import { GAME_NAME } from '../name.ts';
 import type { Item, State } from '../story/state.ts';
@@ -69,8 +70,8 @@ export class UI {
     this.root.append(this.caption, this.lesson, this.entry, this.warning, this.held, this.bar, this.back, this.tools);
     document.body.append(this.root);
     document.body.classList.toggle('large', settings.text === 'large');
-    addEventListener('pointerdown', () => rouse(), true);
-    addEventListener('keydown', () => rouse(), true);
+    // a finger's touch counts as asking for sound only once it lifts, on an iPhone and elsewhere
+    for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => rouse(), true);
     document.addEventListener('visibilitychange', () => hush(document.hidden));
     this.taps();
   }
@@ -103,7 +104,7 @@ export class UI {
     clearTimeout(this.lineT);
     this.lineT = window.setTimeout(() => this.caption.classList.add('gone'), hold * 1000);
   }
-  teach(text: string | null) { if (text) this.lesson.textContent = quotes(text); this.lesson.classList.toggle('gone', !text); }
+  teach(text: string | null) { if (text) this.lesson.textContent = quotes(forHand(text)); this.lesson.classList.toggle('gone', !text); }
   /** something the player has to know about the game itself, not about the house */
   warn(text: string) { this.warning.textContent = quotes(text); this.warning.classList.remove('gone'); setTimeout(() => this.warning.classList.add('gone'), 14000); }
   private big = el('div', { id: 'count', class: 'gone' });
@@ -174,7 +175,7 @@ export class UI {
     this.open.push(me);
     this.say('');
     const shut = () => { if (!v.isConnected || v.classList.contains('gone')) return; v.classList.add('gone'); this.open = this.open.filter((o) => o !== me); removeEventListener('keydown', key, true); setTimeout(() => v.remove(), 360); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && close && this.open.at(-1) === me) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+    const key = (e: KeyboardEvent) => { if (close && this.open.at(-1) === me && (e.key === 'Escape' || (inner.classList.contains('paper') && (e.key === 'Enter' || e.key === ' ') && !e.repeat && !v.contains(document.activeElement)))) { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
     addEventListener('keydown', key, true);
     // the tap that opened the sheet may still have its click to come: only one that began on the sheet counts
     let begun = false;
@@ -200,7 +201,7 @@ export class UI {
     return new Promise((done) => {
       sfx.paper();
       const p = el('div', { class: 'paper' }); p.style.padding = '14px';
-      c.style.cssText = 'display:block;margin:0 auto;max-width:100%;max-height:calc(100vh - 190px);width:auto;height:auto';
+      c.style.cssText = 'display:block;margin:0 auto;max-width:100%;max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);width:auto;height:auto';
       const end = () => { sfx.paper(); shut(); done(); };
       p.append(c, el('p', { text: line }), el('button', { class: 'close', text: 'Put it away', click: end }));
       (p.children[1] as HTMLElement).style.cssText = 'margin:12px 14px 0;text-align:center';
@@ -237,7 +238,7 @@ export class UI {
         for (const f of BOOKS[q].papers ?? []) if (f.read(s)) t.append(el('tr', { class: 'sheet' }, el('td', {}), el('td', {}, el('button', { class: 'more', text: `Read again: ${f.name}`, click: () => void this.paper(f.text, f.hand) })), el('td', {})));
       }
       const all = BOOKS[at].lots, had = all.filter((l) => ids.includes(l.id)).length;
-      p.append(t, el('p', { class: 'sum', text: had >= all.length ? `Everything in ${the(at)} has been entered.` : `${had} of ${all.length} things in ${the(at)}. Look at something to appraise it.` }), el('p', { class: 'sum', text: 'Tap a line to see what I said about it.' }));
+      p.append(t, el('p', { class: 'sum', text: had >= all.length ? `Everything in ${the(at)} has been entered.` : `${had} of ${all.length} things in ${the(at)}. Look at something to appraise it.` }), el('p', { class: 'sum', text: forHand('Tap a line to see what I said about it.') }));
       const end = () => { sfx.paper(); shut(); done(); };
       p.append(el('button', { class: 'close', text: 'Close the ledger', click: end }));
       const shut = this.veil(p, end);
@@ -251,7 +252,7 @@ export class UI {
       const ask = el('button', { class: 'wide main', text: 'Give me a hint' }), bye = el('button', { class: 'wide', text: 'Thank you, that is all' });
       const c = el('div', { class: 'card voice' }, el('div', { class: 'who', text: 'Mr. Harrow, the late butler' }), line, el('div', { class: 'pair' }, bye, ask));
       const end = () => { shut(); done(); };
-      ask.onclick = () => { const n = next(); line.textContent = quotes(n.line); sfx.mutter(Math.min(16, Math.round(n.line.length / 9))); ask.textContent = 'Tell me more'; ask.classList.toggle('gone', !n.more); };
+      ask.onclick = () => { const n = next(); line.textContent = quotes(forHand(n.line)); sfx.mutter(Math.min(16, Math.round(n.line.length / 9))); ask.textContent = 'Tell me more'; ask.classList.toggle('gone', !n.more); };
       bye.onclick = end;
       sfx.tube(); sfx.mutter(Math.min(12, Math.round(greeting.length / 9)));
       const shut = this.veil(c, end);
