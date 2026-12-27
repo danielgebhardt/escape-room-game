@@ -126,7 +126,9 @@ export class Game extends Place {
     this.storm(dt); this.lights(dt); this.weigh(dt); this.remark(dt); this.turnWorks(dt); this.sway();
     if (this.castNow) { this.room.shadows(); this.castNow = false; }
     if (this.envDue > 0 && !this.view.moving && (this.envDue -= dt) <= 0) this.room.reflect([this.hand.at], 1);
-    return this.works || this.lean.still < 0.3 || this.glowing;
+    // the corner of the note catches the light, for whoever stands at the coat and hasn't seen it
+    const near = this.view.spot.id === 'coat' && !this.s.pocket; (this.room.entry.glint.material as THREE.ShaderMaterial).uniforms.power.value = near ? 0.16 + 0.12 * Math.sin(TIME.value * 2.6) : 0;
+    return near || this.works || this.lean.still < 0.3 || this.glowing;
   }
   protected dispose() { this.room.dispose(); loop('fire', 0); loop('works', 0); }
   private stir() { this.castNow = true; }
@@ -179,7 +181,8 @@ export class Game extends Place {
 
   /** From the middle of the room: where a tap takes you. */
   private places() {
-    const to = (spot: string, first?: string) => (i: Item | null) => { this.ui.select(i); void this.walk(spot, first); };
+    // walking there is not using it yet: say so the first few times
+    const to = (spot: string, first?: string) => (i: Item | null) => { this.ui.select(i); void this.walk(spot, first).then(() => { if (i && this.ui.selected === i && this.view.spot.id === spot && (this.once('near1') || this.once('near2') || this.once('near3'))) this.teach('Now tap the very place where you want to use it.'); }); };
     const a = (id: string, size: V3, at: V3, spot: string, first?: string, rot?: V3) => { const h = this.area(id, size, at, to(spot, first), undefined, rot); h.to = () => spot; h.clear = id === 'window'; };
     a('coat', [1.2, 1.5, 0.35], [2.2, 1.2, 2.65], 'coat', 'coat');
     a('front', [1.3, 2.4, 0.2], [0.6, 1.2, 2.78], 'front', 'front');
@@ -276,7 +279,7 @@ export class Game extends Place {
     for (const k of CURIOS) t.add(`curio-${k}`, cb.curios[k], [0.13, 0.13, 0.12], [0, 0.045, 0], { at: ['scale', 'pointer', 'pan'], first: true, on: () => this.s.pan.includes(k), tap: (i, hit) => { if (i) return this.wrong(i); if (this.s.pan.includes(k)) this.lift(hit); else this.weighOne(k); } });
     // on the shelf each has a sixth of it, from its label up to the shelf above, whatever its own size
     for (const k of CURIOS) { const h = cb.home[k]; t.add(`place-${k}`, cb.root, [0.2, 0.28, 0.04], [h.x, h.y + 0.02, 0.25], { at: ['scale', 'pointer'], first: true, tap: (i) => { if (i) return this.wrong(i); this.weighOne(k); } }); }
-    t.add('scaledrawer', cb.drawer, [0.24, 0.075, 0.1], [0, 0.04, 0.09], { at: ['scale', 'pointer'], on: () => !this.s.scale, tap: (i) => { if (i) return this.wrong(i); this.say('A small drawer in the foot of the scale. It will not open. The scale has not made up its mind yet.'); } });
+    t.add('scaledrawer', cb.drawer, [0.24, 0.075, 0.1], [0, 0.04, 0.09], { at: ['scale', 'pointer'], on: () => !this.s.scale, tap: (i) => { if (i) return this.wrong(i); this.say(this.lean.still < 0.3 ? 'A small drawer in the foot of the scale. The scale is still making up its mind.' : 'A small drawer in the foot of the scale. It will not open while the pointer stands to one side.'); } });
     t.add('ember', this.ember, [0.09, 0.11, 0.09], [0, 0.04, 0.01], { at: ['scale', 'pointer'], on: () => this.ember.visible, tap: () => void this.takeEmber() });
     t.add('scaledial', cb.scale, [0.27, 0.15, 0.05], [0, 0.445, 0.0], { at: ['scale', 'pointer', 'dial'], first: true, tap: (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'dial') return void this.walk('dial', 'scale'); const d = pointer(this.s.pan); this.say(pegged(this.s.pan) ? 'It is past the last mark, resting against its peg.' : `The pointer is ${d ? `on ${Math.abs(d)}, to the ${d < 0 ? 'left' : 'right'}` : 'exactly in the middle'}.`); } });
     t.add('scales', cb.scale, [0.62, 0.5, 0.2], [0, 0.3, -0.06], { at: ['scale', 'pointer'], tap: (i) => { if (i) return this.wrong(i); if (this.view.spot.id === 'scale') return void this.walk('pointer'); if (this.s.pan.length) this.say('The iron weight is still sealed, and the pointer is still honest.'); else this.look('scale'); } });
@@ -293,7 +296,7 @@ export class Game extends Place {
   // ---------------------------------------------------------------- the butler, and things in the hand
   protected async read(i: Item): Promise<boolean> {
     if (i === 'note') { await this.ui.paper(NOTE, true); if (this.once('hand')) { this.say(NOTE.after); this.keep(); } return true; }
-    if (i === 'sheet') { await this.ui.picture(sheetCanvas(), 'Five wires, five bells and five feathers. The colors match the glass.'); return true; }
+    if (i === 'sheet') { await this.ui.picture(sheetCanvas(), 'Five wires, five bells and five feathers. The colors and the studs match the bells.'); return true; }
     return false;
   }
   private twists = 0;
@@ -407,7 +410,8 @@ export class Game extends Place {
   }
   private weigh(dt: number) {
     const l = this.lean, to = pointer(this.s.pan);
-    if (l.still > 3) return;
+    // a scale that is level waits until somebody can see it let go
+    if (l.still > 3 && (this.s.scale || !balanced(this.s.pan))) return;
     for (let i = 0; i < 4; i++) { const h = Math.min(dt, 0.05) / 4; l.v += ((to - l.p) * 26 - l.v * 3.1) * h; l.p += l.v * h; if (Math.abs(l.p) > STOP) { l.p = Math.sign(l.p) * STOP; l.v *= -0.25; } }
     this.poise();
     if (Math.abs(l.v) < 0.12 && Math.abs(l.p - to) < 0.04) { l.still += dt; if (l.still < 0.3) this.stir(); } else { l.still = 0; this.stir(); }
@@ -486,7 +490,7 @@ export class Game extends Place {
   }
   private async takeSheet() {
     this.sheet.visible = false; this.s.sheet = true; this.keep(); this.stir(); sfx.pick();
-    await this.ui.picture(sheetCanvas(), 'Five wires, five bells and five feathers. The colors match the glass.');
+    await this.ui.picture(sheetCanvas(), 'Five wires, five bells and five feathers. The colors and the studs match the bells.');
   }
 
   // ---------------------------------------------------------------- 4: the hearth, the painting and the table by the window
@@ -632,7 +636,7 @@ export class Game extends Place {
   private perch() { this.room.bird.bird.position.x = (this.birdAt - 2) * HOP; }
   /** the tail keeps what he has sung: a feather stands up for each note, in the color of its bell */
   private tail(notes: readonly number[]) {
-    this.room.bird.feathers.forEach((f, i) => { const m = f.userData.enamel as THREE.MeshPhysicalMaterial, n = notes[i]; m.color.setHex(n === undefined ? 0x3a332a : ENAMEL[n]); m.emissive.setHex(n === undefined ? 0 : ENAMEL[n]); m.emissiveIntensity = n === undefined ? 0 : 0.4; const up = n !== undefined; f.rotation.set(up ? UP : -1.25, 0, -(i - 2) * (up ? 0.42 : 0.33)); f.scale.setScalar(up ? 1.7 : 1); });
+    this.room.bird.feathers.forEach((f, i) => { const m = f.userData.enamel as THREE.MeshPhysicalMaterial, n = notes[i]; m.color.setHex(n === undefined ? 0x3a332a : ENAMEL[n]); m.emissive.setHex(n === undefined ? 0 : ENAMEL[n]); m.emissiveIntensity = n === undefined ? 0 : 0.4; (f.userData.studs as THREE.Object3D[]).forEach((o, k) => { o.visible = k === n; }); const up = n !== undefined; f.rotation.set(up ? UP : -1.25, 0, -(i - 2) * (up ? 0.42 : 0.33)); f.scale.setScalar(up ? 1.7 : 1); });
   }
   private flash(i: number, power: number, len = 0.9) { const b = this.room.bird.bells[i], u = (b.ring.material as THREE.ShaderMaterial).uniforms; void tween(len, (k) => { b.glass.emissiveIntensity = power * (1 - k); u.power.value = power * 0.5 * (1 - k); }, ease.out); }
   private strike(i: number) {
@@ -731,7 +735,7 @@ export class Game extends Place {
   private dragGear(id: number) {
     if (this.s.face) return null;
     const q = this.room.reception, g = q.gears[id], s = this.s;
-    for (const [k, v] of Object.entries(s.layout)) if (v === id) delete s.layout[Number(k)];
+    const was = Object.entries(s.layout).find(([, v]) => v === id)?.[0]; if (was !== undefined) delete s.layout[Number(was)];
     this.mesh(); sfx.pick();
     q.plate.attach(g); g.rotation.set(0, 0, 0);
     const n = V(0, 0, 1).applyQuaternion(q.plate.getWorldQuaternion(new THREE.Quaternion())), plane = new THREE.Plane(), p = V(0, 0, 0);
@@ -749,13 +753,13 @@ export class Game extends Place {
         this.stir();
       },
       end: () => {
-       
         if (peg !== null) { s.layout[peg] = id; sfx.gear(); this.rest(id); }
         else { const w = g.getWorldPosition(V(0, 0, 0)); this.rest(id); const to = g.position.clone(); g.position.copy(g.parent!.worldToLocal(w)); const a = g.position.clone(); sfx.soft(); void tween(0.3, (k) => { g.position.lerpVectors(a, to, k); this.stir(); }); }
         this.mesh(); this.keep(); this.stir();
         const m = run(s.layout);
         if (m.jam) { sfx.jam(); this.say('Two of these gears want to turn the same wheel in different directions. Everything has stopped.'); } else if (whole(m)) void this.together();
       },
+      cancel: () => { if (was !== undefined) s.layout[Number(was)] = id; this.rest(id); this.mesh(); this.keep(); this.stir(); },
     };
   }
   /** how each gear on the plate hangs together with the spring: its angle is `k` times the spring's, plus `b` */

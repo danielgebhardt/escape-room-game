@@ -54,7 +54,7 @@ export const SPOTS: Record<string, Spot> = Object.fromEntries(([
   { id: 'till', at: from(RECEPTION, REC, [0, 1.16, 0.95]), to: from(RECEPTION, REC, [0, 0.38, 0.26]), fit: [0.6, 0.45], back: 'reception', yaw: 8, pitch: 8 },
   // the glass cabinet
   { id: 'cabinet', at: [2.02, 1.55, -0.75], to: [2.2, 1.5, -2.45], fit: [1.5, 1.5], yaw: 18, pitch: 20 },
-  { id: 'scale', at: [2.2, 1.47, -1.18], to: [2.2, 1.27, -2.54], fit: [1.24, 0.78], low: [1.24, 0.66], back: 'cabinet', yaw: 8, pitch: 12, blur: 0.4 },
+  { id: 'scale', at: [2.2, 1.47, -1.18], to: [2.2, 1.27, -2.54], fit: [1.24, 0.78], low: [1.24, 0.86], back: 'cabinet', yaw: 8, pitch: 12, blur: 0.4 },
   { id: 'pointer', at: [2.2, 1.34, -1.6], to: [2.2, 1.14, -2.54], fit: [0.58, 0.64], back: 'scale', yaw: 8, pitch: 10, blur: 0.3 },
   { id: 'dial', at: [2.2, 1.37, -1.9], to: [2.2, 1.34, -2.54], fit: [0.32, 0.24], back: 'scale', yaw: 6, pitch: 8, blur: 0.2 },
   { id: 'pan', at: [2.4, 1.31, -1.9], to: [2.4, 1.125, -2.53], fit: [0.2, 0.25], back: 'scale', yaw: 6, pitch: 8, blur: 0.2 },

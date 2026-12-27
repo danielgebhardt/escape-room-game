@@ -1,5 +1,5 @@
 /** The Model Room: what is remembered, what can be carried, its hints and its ledger entries. */
-import { HOME, LAMPED, NOOKS, WAYS, type Inch, type Nook } from '../puzzles/inch.ts';
+import { HOME, LAMPED, NOOKS, plan, WAYS, type Inch, type Nook } from '../puzzles/inch.ts';
 import { aim, content, FIGURES, STARS, type Figure, type Stand } from '../puzzles/watchers.ts';
 import { onward, type Book, type Lot, type Step } from './book.ts';
 import type { State } from './state.ts';
@@ -134,6 +134,12 @@ const LOTS: Lot[] = [
   { id: 'mkitchen', name: 'The kitchen, small', say: 'The kitchen, with seven copper pans I could wear as thimbles. The sea in the window is a painted one. I tapped on it to make sure.', worth: '8 pounds', note: 'Crumbs on the floor. Fresh ones.' },
   { id: 'mconservatory', name: 'The conservatory, small', say: 'The conservatory, all glass and wire. The leaves are cut from paper, and somebody has painted a caterpillar bite into one of them.', worth: '11 pounds', note: 'For one bite. She must have been pleased with it.' },
 ];
+const ROOM: Record<Nook, string> = { kitchen: 'the kitchen', receiving: 'the Receiving Room', hall: 'the hall', conservatory: 'the conservatory', attic: 'the attic' };
+/** what to do with the lamps from here on, whatever has been tried with them before */
+function way(m: ModelState): string | null {
+  const l = plan(m.inch, m.lamps); if (!l) return null;
+  return [`She is in ${ROOM[m.inch.at]} now, so do this in order, and let her run each time.`, ...l.map((q) => (q.from && q.to ? `Move the lamp from ${ROOM[q.from]} to ${ROOM[q.to]}.` : q.to ? `Put a lamp in ${ROOM[q.to]}.` : `Take the lamp out of ${ROOM[q.from!]}.`))].join(' ');
+}
 const STEPS: Step[] = [
   { id: 'mwind', open: (s) => !s.model.wound, lines: [
     'Madam built the model as she built everything else. It wants winding.',
@@ -182,7 +188,8 @@ const STEPS: Step[] = [
   { id: 'minch', open: (s) => !s.model.dined, lines: [
     'Put a doll\'s lamp into the room she is in, and see where she goes. She has her habits.',
     'She leaves a room that is lit and never enters one. She never turns straight back. If she still has a choice, she takes the way that leads toward the kitchen. The attic is her last choice, so leave her no other.',
-    'Take both lamps out. When she is in the kitchen, put a lamp there. Put the other one in the room she runs to, and she will go to the hall. Move the lamp from the kitchen to the room on the far side of the hall. Then put the other lamp in the hall.'] },
+    'Take both lamps out. When she is in the kitchen, put a lamp there. Put the other one in the room she runs to, and she will go to the hall. Move the lamp from the kitchen to the room on the far side of the hall. Then put the other lamp in the hall.'],
+    last: (s) => way(s.model) },
   { id: 'mtake', open: (s) => !s.model.key && s.model.tiny === 0, lines: [
     'She is at dinner, and she will not mind you. Look at what she has round her neck.',
     'There are two of her at the moment, one in the model and one in this room. It is the same key on both. Only the size is different.',

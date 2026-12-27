@@ -58,7 +58,7 @@ export function sheetCanvas(): HTMLCanvasElement {
       const y = base - i * gap;
       x.lineWidth = 3; x.beginPath(); x.moveTo(L + 20, y); x.lineTo(R, y); x.stroke();
       const s = 1.2 - i * 0.12;
-      x.fillStyle = `#${TINT[i].toString(16).padStart(6, '0')}`; x.beginPath(); x.moveTo(L - 34 * s, y + 26 * s); x.quadraticCurveTo(L - 22 * s, y + 8 * s, L - 22 * s, y - 12 * s); x.quadraticCurveTo(L - 16 * s, y - 32 * s, L, y - 34 * s); x.quadraticCurveTo(L + 16 * s, y - 32 * s, L + 22 * s, y - 12 * s); x.quadraticCurveTo(L + 22 * s, y + 8 * s, L + 34 * s, y + 26 * s); x.closePath(); x.fill(); x.lineWidth = 3.500; x.stroke();
+      x.fillStyle = `#${TINT[i].toString(16).padStart(6, '0')}`; x.beginPath(); x.moveTo(L - 34 * s, y + 26 * s); x.quadraticCurveTo(L - 22 * s, y + 8 * s, L - 22 * s, y - 12 * s); x.quadraticCurveTo(L - 16 * s, y - 32 * s, L, y - 34 * s); x.quadraticCurveTo(L + 16 * s, y - 32 * s, L + 22 * s, y - 12 * s); x.quadraticCurveTo(L + 22 * s, y + 8 * s, L + 34 * s, y + 26 * s); x.closePath(); x.fill(); x.fillStyle = '#fff8e2'; x.lineWidth = 1.5; for (let n = 0; n <= i; n++) { x.beginPath(); x.arc(L + (n - i / 2) * 11, y + 14 * s, 4.5, 0, 7); x.fill(); x.stroke(); } x.lineWidth = 3.5; x.stroke();
     }
     // the notes are feathers
     SONG.forEach((n, i) => {

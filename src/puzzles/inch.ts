@@ -20,6 +20,22 @@ export function flees(m: Inch, lit: (r: Nook) => boolean): Nook | null {
 }
 /** Whether she stays only because the one dark way out is the way she came in. */
 export const balks = (m: Inch, lit: (r: Nook) => boolean) => lit(m.at) && !flees(m, lit) && WAYS[m.at].includes(m.from) && !lit(m.from);
+/** a lamp put into a room, taken out of one, or carried from one to another */
+export interface Move { from: Nook | null; to: Nook | null }
+/** The shortest way to the attic from wherever she is now, with the two lamps where they are; null if there is none. The attic has to be dark, and the cheese on its dish. */
+export function plan(m: Inch, lamps: readonly (Nook | null)[]): Move[] | null {
+  type Now = { m: Inch; l: (Nook | null)[]; moves: Move[] };
+  const id = (n: Now) => `${n.m.at} ${n.m.from} ${[...n.l].map(String).sort()}`;
+  const list: Now[] = [{ m, l: [...lamps], moves: [] }], seen = new Set(list.map(id));
+  for (const n of list) for (const k of [0, 1]) for (const to of n.l[k] ? [null] : LAMPED.filter((r) => !n.l.includes(r))) {
+    const l = n.l.map((x, i) => (i === k ? to : x)), run = runs(n.m, (r) => l.includes(r), true), moves = [...n.moves, { from: n.l[k], to }];
+    if (run.dined) return tidy(moves);
+    const next = { m: run.end, l, moves }; if (!seen.has(id(next))) { seen.add(id(next)); list.push(next); }
+  }
+  return null;
+}
+/** taken out of one room and put into another in the next moment: one move */
+const tidy = (l: Move[]): Move[] => l.reduce<Move[]>((a, q) => { const p = a.at(-1); if (p && p.from && !p.to && q.to && !q.from) p.to = q.to; else a.push({ ...q }); return a; }, []);
 /** Every room she runs through until she can rest. With nothing on her dish the attic is no place to stay, and she goes home by a way of her own. */
 export function runs(m: Inch, lit: (r: Nook) => boolean, cheese: boolean): { path: Nook[]; end: Inch; dined: boolean } {
   const path: Nook[] = [];

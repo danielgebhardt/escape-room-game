@@ -9,7 +9,7 @@ import { climbable, dig, feel, grow, inHand, unlocks, vine, warm, YEARS, type Li
 import { keyModel } from '../../room/picture.ts';
 import type { PlaceId } from '../../story/book.ts';
 import { lilyIn } from '../../story/conservatory.ts';
-import { carried, type Item, type State } from '../../story/state.ts';
+import { carried, thaw, type Item, type State } from '../../story/state.ts';
 import { Almanac } from './almanac.ts';
 import { LAMPS, SNAIL } from './extras.ts';
 import { budAt } from './lock.ts';
@@ -72,7 +72,8 @@ export class Conservatory extends Place {
     const c = this.c; this.weather();
     if (from === 'hall') this.view.face(new THREE.Vector3(0, 1.5, -1));
     if (!c.seen) { c.seen = true; this.keep(); setTimeout(() => { if (this.playing && this.id === 'conservatory') this.say('A glasshouse, in a storm, behind a door in a hallway. I am going to need a bigger ledger.'); }, 1200); }
-    else if (from && this.y === 3) void this.settle();
+    // also after the game was closed with the chain hooked and the lightning still to come
+    else if (this.y === 3) void this.settle();
     if (c.cage && !c.bloom && !this.s.said.includes('cv-leaf')) this.leaves();
     if (this.s.hall.bracket && c.bulb === 2 && !c.bloom) this.say('My pocket is cold. I have left the ember in the hall.');
   }
@@ -200,7 +201,7 @@ export class Conservatory extends Place {
     this.put('top', [1.5, 0.7, 1.3], [0, 5.2, -0.1], ['dome'], (i) => { if (i) return this.wrong(i); this.say(c().plug >= 0 ? 'The ice has broken the glass up here, and it is raining in. The weathercock is right above me.' : 'The very top of the roof. All of the glass up here is whole. Above it, the weathercock is creaking.'); });
     // and the rest
     this.put('bar', [0.4, 0.2, 4.6], [-1.72, 0.08, 0.1], ['hub', 'floor'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'floor') return this.to('floor', 'cv-pole')(null); void this.takeBar(); }, () => y() === 2 && c().pole === -2, true);
-    this.put('statueh', [0.55, 1.85, 0.55], [1.14, 0.92, -2.72], ['hub', 'statue'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'statue') return void this.act(() => this.walk('statue')).then(lady); lady(); }); const lady = () => { this.look('cv-statue', true); this.say(['She has her back to the room and her hands around something. The base says "Patience."', 'She has turned a little. I would not have noticed if I had not been here a year ago, a minute ago.', 'She has turned to the side. There is something small in her hands.', 'She has turned all the way around, and she is holding out a stone bulb. It took her seven years.'][y()]); };
+    this.put('statueh', [0.55, 1.85, 0.55], [1.14, 0.92, -2.72], ['hub', 'statue'], (i) => { if (i) return this.wrong(i); if (this.view.spot.id !== 'statue') return void this.act(() => this.walk('statue')).then(lady); lady(); }); const lady = () => { this.look('cv-statue', true); this.say(['She has her back to the room and her hands around something. The base says "Patience."', 'She has turned a little. I would not have noticed if I had not been here a year ago, a minute ago.', 'She has turned to the side. There is something small in her hands.', 'She has turned all the way around, and she is holding out a bulb. It is made of stone, and so are the hands around it. It took her seven years.'][y()]); };
     LAMPS.forEach((p, i) => this.put(`lamp${i}`, [0.34, 0.4, 0.34], p, ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 0) this.look('cv-stove'); else this.say(['', 'The lamps have burned down, and nobody has filled them.', 'Four globes of milk glass, all of them cold.', 'Four dark lamps. One of them has a nest in it.'][y()]); }));
     for (const d of YEARS) this.put(`snail${d}`, [0.22, 0.22, 0.14], SNAIL[d], ['hub', 'lock'], (i) => { if (i) return this.wrong(i); if (this.look('cv-snail')) return; this.say(['The snail has just set out.', 'The snail has made about a foot of progress. It has been a year.', 'The snail has drawn in its horns, but it has not turned back.', 'The snail is nearly at the top. I find that I am proud of it.'][y()]); }, () => y() === d, true);
     for (const i of [0, 2, 6]) this.at(`garden${i}`, i, [2.6, 1.5, 0.06], [0, 2.0, -0.12], ['hub'], (q) => { if (q) return this.wrong(q); if (y() === 3) this.look('cv-garden'); else this.say(['The garden at dusk. There is one light in the house. I think that is where I came in.', 'The garden by moonlight. Nobody has swept the path.', 'Snow, and no footprints in it at all.'][y()]); });
@@ -273,8 +274,8 @@ export class Conservatory extends Place {
     this.wrong(i);
   }
   private async bury(f: () => void, line: string) { await this.act(async () => { this.ui.select(null); snd.dig(); await wait(0.35); f(); this.changed(); await wait(0.4); this.say(line); }); }
-  private setEmber() { const c = this.c; c.ember = dig(c.ember, this.y); if (warm(c.ember, 1)) c.wet = false; this.changed(); }
-  private async digUp() { await this.act(async () => { snd.dig(); await wait(0.5); this.setEmber(); sfx.pick(); this.say(this.y === 0 ? 'I have the ember back. The earth is cooling already.' : 'I have the ember back. It is as warm as on the day I buried it, which may have been today.'); }); }
+  private setEmber() { const c = this.c; c.ember = dig(c.ember, this.y); if (warm(c.ember, 1)) c.wet = false; const ran = thaw(this.s); this.changed(); return ran; }
+  private async digUp() { await this.act(async () => { snd.dig(); await wait(0.5); const ran = this.setEmber(); sfx.pick(); this.say(ran ? 'I have the ember back, and the key of ice has run down my sleeve. All that is left is the wet mold.' : this.y === 0 ? 'I have the ember back. The earth is cooling already.' : 'I have the ember back. It is as warm as on the day I buried it, which may have been today.'); }); }
   private async tapVine() {
     const c = this.c, y = this.y;
     if (climbable(c.sown, c.pole, y)) return this.climb();
@@ -373,7 +374,7 @@ export class Conservatory extends Place {
     }
     await wait(0.6); await this.view.go('lily', { time: 1.6 }); await wait(0.3);
     // seven years, and then it takes about six seconds
-    c.bloom = true; this.keep(); snd.bloom(); r.lily.show('flower'); r.lily.open(0); r.spark.position.set(LILY[0], 1.7, LILY[2] + 0.35); r.spark.color.set(0xe4f0b0);
+    c.bloom = true; thaw(this.s); this.keep(); snd.bloom(); r.lily.show('flower'); r.lily.open(0); r.spark.position.set(LILY[0], 1.7, LILY[2] + 0.35); r.spark.color.set(0xe4f0b0);
     await tween(6, (k) => { r.lily.open(k); r.spark.intensity = 2.6 * Math.sin(k * Math.PI * 0.5); r.sun.shadow.needsUpdate = true; }, ease.io);
     this.changed(); r.spark.position.set(LILY[0], 1.7, LILY[2] + 0.35); r.spark.color.set(0xe4f0b0); r.spark.intensity = 2.6; void tween(3, (k) => { r.spark.intensity = 2.6 * (1 - k); }, ease.io);
     this.look('cv-lily'); await wait(1.2); await this.view.go('heart', { time: 1.8 });

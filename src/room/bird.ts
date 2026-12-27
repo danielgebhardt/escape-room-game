@@ -53,6 +53,8 @@ export function buildBird(m: Mats) {
     dome.position.y = 0.024;
     dome.castShadow = true;
     g.add(dome);
+    // its number in ivory studs on the foot, so that nobody has to go by the colors
+    const pk = new Kit(); for (let n = 0; n <= i; n++) pk.add(m.bone, ball(0.0034, 10), { at: [(n - i / 2) * 0.0095, 0.0045, 0.0405] }); pk.box(m.black, [0.052, 0.007, 0.006], [0, 0.0035, 0.037], { bevel: 0.001 }); g.add(pk.build());
     const ring = halo([0, 0.06, 0.02], 0.24, tint[i], 0);
     g.add(ring);
     bells.push({ g, glass, ring });
@@ -104,7 +106,9 @@ export function buildBird(m: Mats) {
     const enamel = new THREE.MeshPhysicalMaterial({ color: tint[i], roughness: 0.45, emissive: tint[i], emissiveIntensity: 0.05 });
     for (const z of [0.001, -0.0012]) fk.add(enamel, new THREE.SphereGeometry(0.0085, 16, 12), { at: [0, 0.057, z], scale: [1, 1.25, 0.32] });
     f.add(fk.build());
-    f.userData.enamel = enamel;
+    // the same studs, one to five of them, on what he has sung
+    const studs = Array.from({ length: BELLS }, (_, n) => { const g = new Kit(); for (let j = 0; j <= n; j++) g.add(m.bone, ball(0.0019, 8), { at: [0, 0.0135 + (j - n / 2) * 0.0052 + 0.022, 0.0032] }); const o = g.build(); o.visible = false; f.add(o); return o; });
+    f.userData.enamel = enamel; f.userData.studs = studs;
     f.rotation.set(-0.95, 0, -(i - 2) * 0.33);
     feathers.push(f);
     bird.add(f);

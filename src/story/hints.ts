@@ -15,6 +15,6 @@ export function hint(s: State, at: PlaceId): { id: string | null; line: string; 
   const st = step(s, at);
   if (!st) { const b = BOOKS[at], next = b.next?.(s); return { id: null, line: next ? `${b.done} ${next}` : b.done, n: 0, more: false }; }
   const n = Math.min(s.hints[st.id] ?? 0, 2);
-  return { id: st.id, line: st.lines[n], n, more: n < 2 };
+  return { id: st.id, line: (n === 2 && st.last?.(s)) || st.lines[n], n, more: n < 2 };
 }
 export const GREET = ['Welcome ba— Welcome. You may ask me about whatever has you stuck. I will start gently.', 'You rang?', 'I am still here. I am always still here.', 'Yes? I was only haunting the pantry.', 'At your service, within reason.'];

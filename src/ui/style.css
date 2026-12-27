@@ -165,3 +165,29 @@ button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; bor
 .card .mid { text-align: center; font-style: italic; } .card .small { color: var(--dim); font-size: .86em; margin-top: -4px; }
 .signed svg { display: block; width: min(260px, 80%); margin: 0 auto; } .signed path { fill: none; stroke: #f0d8a0; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (orientation: landscape) and (max-height: 560px) { .pad { width: auto; height: 42vh; margin: 0 auto; max-width: 100%; } .sign { padding: 12px 24px 8px !important; } .signed svg { width: 130px; } .card .row.sum { min-height: 34px; } .sign h2 { font-size: 1.2em; } .sign h3 { margin-bottom: .4em; padding-bottom: .2em; } }
+
+/* what is small in the room, at reading size */
+#nearer { pointer-events: auto; position: absolute; right: max(16px, env(safe-area-inset-right)); top: calc(var(--top) + 58px); height: 44px; padding: 0 18px; border-radius: 24px; background: rgba(16, 11, 8, .7); border: 1px solid var(--brass); transition: opacity .35s; white-space: nowrap; }
+#nearer:hover { background: rgba(50, 34, 20, .85); }
+#nearer:not(.gone) ~ #entry { top: calc(var(--top) + 110px); }
+@media (max-width: 900px) and (orientation: portrait) {
+  #nearer { right: max(12px, env(safe-area-inset-right)); }
+  :root:has(#nearer:not(.gone)) #lesson { top: calc(var(--top) + 112px); } :root:has(#nearer:not(.gone)):has(#entry:not(.gone)) #lesson { top: calc(var(--top) + 176px); }
+}
+@media (orientation: landscape) and (max-height: 560px) { #nearer { left: var(--pad); right: auto; top: var(--top); } #nearer:not(.gone) ~ #entry { top: calc(var(--top) + 60px); } :root:has(#nearer:not(.gone)) #lesson { top: calc(var(--top) + 54px); } :root:has(#nearer:not(.gone)):has(#entry:not(.gone)) #lesson { top: calc(var(--top) + 104px); } }
+.contract, .seating { padding-left: 14px; padding-right: 14px; width: min(560px, 100%); }
+.contract h3 { margin-bottom: 0; } .contract .foot, .seating .foot { margin-left: -14px; margin-right: -14px; }
+.fold { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; width: 100%; height: calc(var(--size) * 2.5); text-align: left; line-height: 1.12; border-top: 1px solid #46280f55; box-shadow: inset 0 1px 0 #fff6; }
+.fold:hover { background: rgba(90, 58, 22, .12); }
+.fold canvas { width: 62px; height: 100%; display: block; }
+.crease { position: relative; height: 0; z-index: 1; }
+.corner { position: absolute; right: 0; top: -20px; width: 46px; height: 40px; background: linear-gradient(225deg, #8a6a3a 0 46%, #f0e2ba 48%); border-bottom-left-radius: 6px; box-shadow: -2px 2px 5px #0005; font-size: .8em; text-align: left; padding: 14px 0 0 7px; box-sizing: border-box; }
+.seats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; padding: 8px; border-radius: 8px; background: linear-gradient(90deg, #9a7040, #b58a54 50%, #9a7040); }
+.seats > b { font-weight: 400; font-style: italic; text-align: center; color: #24140a; line-height: 1.1; }
+.seat { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 6px; min-height: 44px; padding: 2px 6px; text-align: left; line-height: 1.05; border-radius: 4px; background: #cfc8ac; box-sizing: border-box; }
+.seat canvas { width: 34px; height: 34px; display: block; }
+.seat.loose { background: #f1ead0; box-shadow: 0 1px 4px #0006; } .seat.empty { background: #fff2; border: 1.5px dashed #3a2410aa; }
+.seat.on { outline: 3px solid #b0481c; }
+.tray { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; padding: 8px 8px 0; }
+@media (orientation: landscape) and (max-height: 560px) { .seating { width: min(800px, 100%); padding-top: 8px; } .seating .both { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .seating h2 { display: none; } .seats { gap: 3px 10px; padding: 4px 8px; } .contract { width: min(700px, 100%); padding-top: 10px; } .fold { height: 40px; } }
+@media (orientation: portrait) and (max-height: 640px) { .seating { padding-top: 10px; } .seating h2 { display: none; } .seating .foot .sum { margin: 0; padding: 0 14px 8px; font-size: .86em; line-height: 1.15; } }

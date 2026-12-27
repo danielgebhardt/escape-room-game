@@ -135,7 +135,7 @@ const STEPS: Step[] = [
     'Pick the dust sheet, tap the cradle with it, and wait a moment.'] },
   { id: 'n-toys', open: ({ nursery: n }) => !n.sold, lines: [
     'She can tell you what anything costs. Watch her numbers while she counts, sir or madam. She begins at the head.',
-    'Some pieces cost her nothing at all. Compare each piece with the one above it. And everything that is painted red costs a penny.',
+    'Some pieces cost her nothing at all. Compare each piece with the one above it. And each thing on them that turns adds one penny, whatever it is made of. All of those are painted red.',
     'For 16: brass head, wooden body, tin foot. For 14: wooden head, brass body, brass foot. For 11: tin head, tin body, wooden foot.'] },
   { id: 'n-marbles', open: ({ nursery: n }) => !n.priced, lines: [
     'There is a little door in her chest, with three empty places behind it. Madam never got the rest of her to stay in.',

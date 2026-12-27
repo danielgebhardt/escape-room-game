@@ -1,5 +1,6 @@
 /** The Hall of Other Weather: what is remembered, what can be carried, its hints and its ledger entries. */
 import { drift, GROWN, PAIRS, WEATHERS, type Weather } from '../puzzles/weather.ts';
+import { inHand, warm } from '../puzzles/winters.ts';
 import type { Book, Lot, Step } from './book.ts';
 import type { State } from './state.ts';
 
@@ -52,14 +53,21 @@ export function repairHall(raw: unknown): HallState {
   if (s.green === 1 && s.balloon.at === 0) s.green = 2;
   if (s.model === 2 && s.size < GROWN) s.size = GROWN;
   s.gate = r.gate === true;
-  // ice does not keep next to a flame
-  if (s.ice === 3 && (!s.bracket || s.open.includes('noon'))) s.ice = 1;
   return s;
 }
 /** What of this room's things is in your pockets, going by what has happened. */
 export const carriedHall = ({ hall: h }: State): Partial<Record<HallItem, boolean>> => ({ mold: h.ice === 1, moldwater: h.ice === 2, icekey: h.ice === 3, pull: h.pull === 1, greenkey: h.green === 2, modelkey: h.model === 1 });
 /** whether a pane that was won in another room already hangs here */
 export const hung = (s: State, p: Pane) => s.hall.panes.includes(p);
+
+/** Where the ember is when it isn't in your pocket, and how to get it back; null if you carry it. */
+export function emberAway(s: State): string | null {
+  const c = s.conservatory;
+  if (s.hall.bracket) return 'The ember is in the iron bracket by the entrance of the hall. Tap it there to take it back.';
+  if (inHand(c.ember) || c.bloom) return null;
+  // the lily wants it out again after one winter
+  return `The ember is in the round bed of the conservatory. In ${warm(c.ember, 0) || warm(c.ember, 1) ? 'Second Winter' : warm(c.ember, 2) ? 'Last Winter' : 'This Winter'}, tap the glow in the earth to dig it up.`;
+}
 
 const LOTS: Lot[] = [
   { id: 'h-cords', name: 'Six cords', say: 'Six cords on a rail, each with a little enamel sign. Their lines run along the ceiling and down to the windows.', worth: '3 pounds', note: 'Pull their weight.' },
@@ -105,7 +113,7 @@ const STEPS: Step[] = [
     'A mold is only half of a key. The other half is whatever you pour into it.',
     'You have a window full of water, sir or madam, and it costs nothing.',
     'Open the rain window. Then pick the mold and tap the rain window with it.'] },
-  { id: 'h-flame', open: (s) => s.hall.ice === 2 && !s.hall.bracket, lines: [
+  { id: 'h-flame', open: (s) => s.hall.ice === 2 && !emberAway(s), lines: [
     'Water in the shape of a key needs to be a good deal colder.',
     'You will want the snow. But there is something warm among your things, and ice will not set beside it.',
     'Leave the bottled ember in the iron bracket by the entrance. Pick the ember, then tap the bracket.'] },

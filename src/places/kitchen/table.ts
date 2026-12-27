@@ -37,6 +37,13 @@ export function cardFace(g: Guest, back = false): THREE.CanvasTexture {
     if (g === 'trill') { x.strokeStyle = 'rgba(20,14,10,.7)'; x.lineWidth = 2.5; for (const [a, b, d, e] of [[0, 0, 70, 46], [w, 0, w - 60, 60], [w, h, w - 80, h - 40]]) { x.beginPath(); x.moveTo(a, b); x.lineTo((a + d) / 2 + 9, (b + e) / 2 - 7); x.lineTo(d, e); x.stroke(); } }
   });
 }
+/** a guest's sign by itself, with spectacles under it for those who wear them */
+export function signOf(g: Guest): HTMLCanvasElement {
+  const c = document.createElement('canvas'), x = c.getContext('2d')!, ink = (LOOSE as readonly string[]).includes(g) ? '#7a2418' : '#24463e'; c.width = c.height = 128;
+  x.translate(64, 56); x.scale(0.82, 0.82); x.fillStyle = x.strokeStyle = ink; x.lineWidth = 7; x.lineJoin = x.lineCap = 'round'; x.save(); SIGN[g](x); x.restore();
+  if (GLASSES.includes(g)) { x.strokeStyle = '#2a1a10'; x.lineWidth = 5; for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 18, 68, 13, 0, 7); x.stroke(); } x.beginPath(); x.arc(0, 66, 6, Math.PI, 0); x.stroke(); }
+  return c;
+}
 export const CARD = { w: 0.186, h: 0.124, lean: -0.5 };
 /** a tin card on a small foot, leaning back */
 export function cardModel(m: Mats, g: Guest) {

@@ -173,7 +173,8 @@ export function buildEntry(m: Mats) {
   const pk = new Kit();
   pk.box(m.cloth, [0.13, 0.13, 0.014], [0, -0.05, 0], { bevel: 0.006 }); pk.box(m.cloth, [0.138, 0.038, 0.018], [0, 0.022, 0.004], { bevel: 0.007 }); pk.box(m.black, [0.112, 0.004, 0.012], [0, 0.043, 0.002], { bevel: 0.001 });
   pocket.add(pk.build());
-  const note = card(canvasTexture(128, 128, (c, a, b) => paperGround(c, a, b, '#e8dcb8', '#c8b080')), 0.045, 0.045); note.position.set(0.02, 0.052, 0.0); note.rotation.z = 0.2; pocket.add(note);
+  const note = card(canvasTexture(128, 128, (c, a, b) => paperGround(c, a, b, '#e8dcb8', '#c8b080')), 0.062, 0.07); note.position.set(0.016, 0.06, 0.0); note.rotation.z = 0.2; pocket.add(note);
+  const glint = halo([0.016, 0.072, 0.02], 0.17, 0xffe2a4, 0); pocket.add(glint);
   coat.add(pocket);
   root.add(coat);
 
@@ -193,6 +194,6 @@ export function buildEntry(m: Mats) {
   const glow = halo([0, T + 0.09, 0], 0.9, 0xff9a40, 0.16);
   lant.add(flame, glow);
   root.add(lant);
-  return { root, coat, pocket, note, mat, lantern: lant, flame, glow, umbrella: [UMB, 0.3, 0.2] as V3, coatX: cx - 0.12 };
+  return { root, coat, pocket, note, glint, mat, lantern: lant, flame, glow, umbrella: [UMB, 0.3, 0.2] as V3, coatX: cx - 0.12 };
 }
 export { box, limbs, egg };

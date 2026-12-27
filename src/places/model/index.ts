@@ -123,6 +123,8 @@ class ModelRoom extends Place {
     const q = this.q;
     if (!q.seen) { q.seen = true; this.keep(); void this.act(async () => { await wait(0.9); this.say('This is the house. That is to say, this is a model of it, in a room of it. I would like to sit down, but I have read the notice about sitting down.'); }); }
     else if (from && q.key && this.once('mback')) this.say('The Model Room. Everything is the size I left it.');
+    // closed right after the last of the five was set down
+    this.judge();
   }
 
   // ---------------------------------------------------------------- every frame
@@ -369,6 +371,7 @@ class ModelRoom extends Place {
         this.arrange(); this.keep(); if (isFigure(o)) this.thump(); else sfx.put();
         if (ok) { if (isFigure(o) && this.once('mbig')) this.say('Something very heavy has just been set down behind me.'); this.judge(); }
       },
+      cancel: () => { this.mark.visible = false; this.arrange(); },
     };
   }
 

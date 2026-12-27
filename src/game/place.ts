@@ -12,7 +12,7 @@ import { PLACES, type PlaceId } from '../story/book.ts';
 import { BOOKS } from '../story/books.ts';
 import { GREET, heed, hint } from '../story/hints.ts';
 import { lot } from '../story/lots.ts';
-import { carried, fresh, ITEMS, write, type Item, type State } from '../story/state.ts';
+import { carried, fresh, ITEMS, stale, write, type Item, type State } from '../story/state.ts';
 import { finale } from '../ui/forms.ts';
 import type { UI } from '../ui/ui.ts';
 import type { Bounds, Spot } from './spots.ts';
@@ -79,8 +79,9 @@ export abstract class Place {
     ui.onPutAway = () => void this.putAway();
     for (const i of ITEMS) ui.names[i] = THINGS[i].name;
     addEventListener('keydown', (k) => this.key(k), { signal });
-    addEventListener('visibilitychange', () => { if (document.hidden && this.playing) this.keep(); }, { signal });
+    addEventListener('visibilitychange', () => { if (!this.playing) return; if (document.hidden) this.keep(); else this.behind(); }, { signal });
     addEventListener('pagehide', () => { if (this.playing) this.keep(); }, { signal });
+    for (const t of ['storage', 'focus', 'pageshow']) addEventListener(t, () => this.behind(), { signal });
   }
 
   // ---------------------------------------------------------------- what a room must bring
@@ -109,8 +110,11 @@ export abstract class Place {
     this.ui.show({ back: on && !this.busy && !this.view.moving && this.view.spot.id !== 'hub', tools: on, bar: on });
   }
   keep() { this.s.has = carried(this.s); this.pictures(this.s.has); this.ui.carry(this.s.has);
-    const ok = write(this.s); if (!ok && this.ui.keeps) this.ui.warn('This browser is not letting the game be saved. You can go on playing, but the game will be lost when you close the page.'); this.ui.keeps = ok;
+    const ok = write(this.s); if (ok === 'stale') return this.behind();
+    if (!ok && this.ui.keeps) this.ui.warn('This browser is not letting the game be saved. You can go on playing, but the game will be lost when you close the page.'); this.ui.keeps = ok;
   }
+  /** The game has gone on in another window. This one must not write its older state over that, so all it can do is catch up. */
+  private behind() { if (this.playing && stale()) this.ui.behind(() => { goOn(); location.reload(); }); }
   protected once(id: string) { if (this.s.said.includes(id)) return false; this.s.said.push(id); return true; }
   protected say(t: string) { this.ui.say(t); }
   protected teach(t: string | null, hold = 6) { this.ui.teach(t); this.lessonT = t ? hold : 0; }
@@ -185,21 +189,32 @@ export abstract class Place {
   /** On the way to another room: nothing here answers any more. */
   depart() { this.keep(); this.playing = false; this.chrome(); }
   /** Leaves the room for good; the next visit builds it anew. */
-  end() { this.playing = false; cut(); LIGHTNING.value = 0; this.chrome(); this.over.abort(); this.dispose(); }
+  end() { this.playing = false; cut(); LIGHTNING.value = 0; this.chrome(); this.over.abort(); this.ui.closer(null); this.dispose(); }
 
   tick(dt: number): boolean {
     TIME.value += dt;
     if (this.playing) this.s.time += dt;
     if (this.lessonT > 0 && (this.lessonT -= dt) <= 0) this.ui.teach(null);
     this.view.tick(dt); if (this.next && !this.view.moving) this.follow(); this.touch.tick(dt); this.hand.tick(TIME.value);
+    if (this.ui.covered !== this.hidden) { this.hidden = this.ui.covered; this.chrome(); }
+    // rung for in the middle of something: he waits for its last line to be read, but not for long, and not once the player goes on with something else
+    if (this.rung > 0) { this.rung -= dt; if (this.free) { if ((this.waited += dt) > 3.5 || !this.ui.speaking) void this.ask(); } else if (this.waited) this.rung = 0; }
     const live = this.live(dt);
     ambient(dt);
     return live || moving() || !this.view.settled || !!this.hand.item;
   }
 
   // ---------------------------------------------------------------- hints, and things in the hand
+  /** seconds for which the butler still remembers being rung for while something was going on */
+  private rung = 0;
+  /** and for how long the player has been free again since */
+  private waited = 0;
+  /** a sheet lay over the room a moment ago */
+  private hidden = false;
   async ask() {
-    if (this.busy || this.ui.covered || !this.playing) return;
+    if (this.ui.covered || !this.playing) return;
+    if (this.busy) { this.rung = 12; this.waited = 0; sfx.tap(); return; }
+    this.rung = 0;
     if (this.hand.item) await this.putAway();
     this.ui.teach(null);
     if (this.id === 'receiving' && !this.s.lots.includes('tube')) { this.s.lots.push('tube'); this.keep(); }

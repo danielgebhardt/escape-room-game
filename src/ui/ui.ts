@@ -43,6 +43,7 @@ export class UI {
   private warning = el('div', { id: 'warning', class: 'gone' });
   private entry = el('div', { id: 'entry', class: 'gone' });
   private bar = el('div', { id: 'bar' });
+  private nearer = el('button', { id: 'nearer', class: 'gone' });
   private tools = el('div', { id: 'tools', class: 'gone' });
   private back: HTMLButtonElement;
   private held = el('div', { id: 'held', class: 'gone' });
@@ -67,7 +68,7 @@ export class UI {
     this.back = el('button', { id: 'back', class: 'gone', html: ICON.back + '<span>Step back</span>', click: () => this.onBack() });
     this.book = el('button', { class: 'round', label: 'The ledger', html: ICON.book, click: () => { this.book.classList.remove('new'); this.onLedger(); } });
     this.tools.append(this.book, el('button', { class: 'round', label: 'Ask the butler for a hint', html: ICON.ask, click: () => this.onAsk() }), el('button', { class: 'round', label: 'Menu', html: ICON.menu, click: () => this.onMenu() }));
-    this.root.append(this.caption, this.lesson, this.entry, this.warning, this.held, this.bar, this.back, this.tools);
+    this.root.append(this.nearer, this.caption, this.lesson, this.entry, this.warning, this.held, this.bar, this.back, this.tools);
     document.body.append(this.root);
     document.body.classList.toggle('large', settings.text === 'large');
     // a finger's touch counts as asking for sound only once it lifts, on an iPhone and elsewhere
@@ -159,6 +160,10 @@ export class UI {
     for (const c of this.bar.children) c.classList.toggle('on', (c as HTMLElement).dataset.item === i);
     this.onSelect(i);
   }
+  /** A button beside the way back that opens what is small here at reading size; null takes it away. */
+  closer(text: string | null, open?: () => void) { this.nearer.classList.toggle('gone', !text); this.nearer.onclick = text ? () => open?.() : null; if (text) this.nearer.textContent = text; }
+  /** whether a line is still being read */
+  get speaking() { return !this.caption.classList.contains('gone'); }
   /** a thing held up: its name, a line about it, a way to put it down */
   holding(name: string | null, line = '') {
     this.held.classList.toggle('gone', !name);
@@ -293,6 +298,12 @@ export class UI {
       c.append(again, el('button', { class: 'wide', text: 'Title screen', click: () => { shut(); done(); o.quit(other()); } }), el('div', { class: 'foot' }, el('button', { class: 'wide main', text: 'Back to the room', click: end })));
       const shut = this.veil(c, end);
     });
+  }
+  private passed = false;
+  /** The game has gone on in another window; there is only one thing left to do in this one. */
+  behind(go: () => void) {
+    if (this.passed) return; this.passed = true;
+    this.veil(el('div', { class: 'card ask' }, el('h2', { text: 'This game is open twice' }), el('p', { text: 'The game has gone on in another window since you were last in this one. Nothing is lost, but this window has to catch up first.' }), el('button', { class: 'wide main', text: 'Go on from there', click: go })));
   }
   title(o: { going: string | null; begin: () => void; resume: () => void; /** a game that was put aside, and how to go back to it */ before?: { going: string; back: () => void } | null; note?: string }) {
     const nav = el('nav');
